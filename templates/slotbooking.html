@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Parking Slot - Smart Parking</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo">
+            <i class="fa-solid fa-square-parking"></i><br>
+            Smart Parking
+        </div>
+        <div class="menu">
+            <a href="/home"><i class="fa fa-house"></i> <span>Home</span></a>
+            <a href="/dashboard"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
+            <a href="/slotbooking" class="active"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
+            <a href="/parking"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
+            <a href="/payment"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
+            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
+            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
+            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
+            <a href="/customer-care"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
+            <a href="/settings"><i class="fa fa-gear"></i> <span>Settings</span></a>
+            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+        <div class="topbar">
+            <div class="topbar-left">
+                <h2>📅 Book a Parking Slot</h2>
+                <div class="topbar-time" id="currentTime">Loading...</div>
+            </div>
+
+            <div class="profile-container">
+                <button class="profile-btn" onclick="toggleProfile()">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>{{ user.username if user else 'Admin' }}</span>
+                    <i class="fa-solid fa-caret-down"></i>
+                </button>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <div class="profile-header">
+                        <i class="fa-solid fa-circle-user"></i>
+                        <h3>{{ user.username if user else 'Admin' }}</h3>
+                        <p>{{ user.role if user else 'Super Administrator' }}</p>
+                    </div>
+                    <hr>
+                    <a href="/settings"><i class="fa-solid fa-gear"></i> Profile Settings</a>
+                    <a href="/logout" style="color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                </div>
+            </div>
+        </div>
+
+        <div style="padding: 24px;">
+            <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px;">
+                <!-- BOOKING FORM -->
+                <div class="panel" style="margin:0;">
+                    <h3><i class="fa-solid fa-car-side" style="color:#2563eb;"></i> Reservation Details</h3>
+                    <form id="bookingForm" onsubmit="handleBookingSubmit(event)">
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-id-card"></i> Vehicle Registration Number</label>
+                            <input type="text" id="vehicleNumber" class="form-control" placeholder="e.g. KA01AB1234" required style="text-transform: uppercase;">
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                            <div class="form-group">
+                                <label><i class="fa-solid fa-car"></i> Vehicle Type</label>
+                                <select id="vehicleType" class="form-control" onchange="calculateFee()">
+                                    <option value="Standard">Standard 4-Wheeler (Car/SUV)</option>
+                                    <option value="EV">Electric Vehicle (EV)</option>
+                                    <option value="Compact">Compact / Hatchback</option>
+                                    <option value="Two-Wheeler">Two-Wheeler</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label><i class="fa-solid fa-clock"></i> Duration</label>
+                                <select id="durationHours" class="form-control" onchange="calculateFee()">
+                                    <option value="1">1 Hour</option>
+                                    <option value="2" selected>2 Hours</option>
+                                    <option value="3">3 Hours</option>
+                                    <option value="4">4 Hours</option>
+                                    <option value="6">6 Hours</option>
+                                    <option value="8">8 Hours</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-calendar"></i> Entry Date & Time</label>
+                            <input type="datetime-local" id="entryTime" class="form-control" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-location-dot"></i> Select Parking Slot</label>
+                            <select id="slotSelect" class="form-control" required onchange="highlightSlot(this.value)">
+                                <option value="">-- Choose an Available Slot --</option>
+                                {% for slot in available_slots %}
+                                    <option value="{{ slot.slot_id }}" data-number="{{ slot.slot_number }}">
+                                        {{ slot.slot_number }} ({{ slot.slot_type }})
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- LIVE RATE SUMMARY -->
+                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 20px;">
+                            <div style="display:flex; justify-content:space-between; margin-bottom: 8px;">
+                                <span style="color:#64748b;">Rate per hour:</span>
+                                <strong>₹{{ hourly_rate }}</strong>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; margin-bottom: 8px;">
+                                <span style="color:#64748b;">Selected Duration:</span>
+                                <strong id="summaryDuration">2 Hours</strong>
+                            </div>
+                            <hr style="border:none; border-top:1px solid #e2e8f0; margin: 10px 0;">
+                            <div style="display:flex; justify-content:space-between; font-size: 16px;">
+                                <strong>Total Estimated Fee:</strong>
+                                <strong style="color:#2563eb; font-size: 18px;" id="totalFee">₹60</strong>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 14px; font-size: 15px;">
+                            <i class="fa-solid fa-credit-card"></i> Proceed to Payment
+                        </button>
+                    </form>
+                </div>
+
+                <!-- AVAILABLE SLOTS VISUAL PICKER -->
+                <div class="panel" style="margin:0;">
+                    <h3><i class="fa-solid fa-map-pin" style="color:#2563eb;"></i> Available Spaces</h3>
+                    <p style="font-size: 13px; color:#64748b; margin-bottom: 15px;">
+                        Click on any green slot below to select it for reservation:
+                    </p>
+
+                    <div style="font-size: 12.5px; font-weight: 600; color: #475569; margin-bottom: 8px;">Section A</div>
+                    <div class="slots-grid" style="margin-bottom: 16px;">
+                        {% for slot in all_slots if 'A' in slot.slot_number %}
+                            <div class="slot {% if slot.status == 'Available' %}g{% elif slot.status == 'Occupied' %}r{% else %}y{% endif %}"
+                                 id="slotCard_{{ slot.slot_number }}"
+                                 onclick="selectSlotCard('{{ slot.slot_id }}', '{{ slot.slot_number }}', '{{ slot.status }}')">
+                                {{ slot.slot_number }}
+                                <span>{{ slot.status }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div style="font-size: 12.5px; font-weight: 600; color: #475569; margin-bottom: 8px;">Section B</div>
+                    <div class="slots-grid">
+                        {% for slot in all_slots if 'B' in slot.slot_number %}
+                            <div class="slot {% if slot.status == 'Available' %}g{% elif slot.status == 'Occupied' %}r{% else %}y{% endif %}"
+                                 id="slotCard_{{ slot.slot_number }}"
+                                 onclick="selectSlotCard('{{ slot.slot_id }}', '{{ slot.slot_number }}', '{{ slot.status }}')">
+                                {{ slot.slot_number }}
+                                <span>{{ slot.status }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="slot-legend" style="margin-top: 20px;">
+                        <div class="legend-item"><div class="legend-dot g"></div> Available</div>
+                        <div class="legend-item"><div class="legend-dot r"></div> Occupied</div>
+                        <div class="legend-item"><div class="legend-dot y"></div> Reserved</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            © 2026 Smart Parking Management System • Safe & Secure Booking Gateway
+        </div>
+    </div>
+
+    <script src="/static/js/script.js"></script>
+    <script>
+        const HOURLY_RATE = {{ hourly_rate }};
+
+        // Set default datetime to now
+        window.addEventListener("DOMContentLoaded", () => {
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById("entryTime").value = now.toISOString().slice(0, 16);
+
+            // Check if slot query parameter is passed
+            const urlParams = new URLSearchParams(window.location.search);
+            const preSlot = urlParams.get('slot');
+            if (preSlot) {
+                const select = document.getElementById("slotSelect");
+                for (let option of select.options) {
+                    if (option.getAttribute("data-number") === preSlot) {
+                        select.value = option.value;
+                        highlightSlot(option.value);
+                        break;
+                    }
+                }
+            }
+            calculateFee();
+        });
+
+        function calculateFee() {
+            const duration = parseInt(document.getElementById("durationHours").value) || 2;
+            const total = duration * HOURLY_RATE;
+            document.getElementById("summaryDuration").innerText = `${duration} Hours`;
+            document.getElementById("totalFee").innerText = `₹${total}`;
+        }
+
+        function selectSlotCard(slotId, slotNumber, status) {
+            if (status !== 'Available') {
+                alert(`Slot ${slotNumber} is currently ${status}. Please select a green available slot.`);
+                return;
+            }
+            const select = document.getElementById("slotSelect");
+            select.value = slotId;
+            highlightSlot(slotId);
+        }
+
+        function highlightSlot(slotId) {
+            document.querySelectorAll(".slot").forEach(el => el.style.outline = "none");
+            const select = document.getElementById("slotSelect");
+            const selectedOption = select.options[select.selectedIndex];
+            if (selectedOption && selectedOption.getAttribute("data-number")) {
+                const num = selectedOption.getAttribute("data-number");
+                const card = document.getElementById(`slotCard_${num}`);
+                if (card) {
+                    card.style.outline = "3px solid #2563eb";
+                    card.style.transform = "scale(1.1)";
+                }
+            }
+        }
+
+        async function handleBookingSubmit(e) {
+            e.preventDefault();
+            const vehicleNumber = document.getElementById("vehicleNumber").value.trim().toUpperCase();
+            const slotId = document.getElementById("slotSelect").value;
+            const duration = parseInt(document.getElementById("durationHours").value) || 2;
+            const entryTime = document.getElementById("entryTime").value;
+
+            if (!slotId) {
+                alert("Please select a parking slot.");
+                return;
+            }
+
+            const totalAmount = duration * HOURLY_RATE;
+
+            try {
+                const res = await fetch("/api/book-slot", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        vehicle_number: vehicleNumber,
+                        slot_id: slotId,
+                        duration_hours: duration,
+                        entry_time: entryTime,
+                        amount: totalAmount
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    window.location.href = `/payment?booking_id=${data.booking_id}`;
+                } else {
+                    alert(data.error || "Booking failed.");
+                }
+            } catch (err) {
+                alert("Error connecting to server. Please try again.");
+            }
+        }
+    </script>
+</body>
+</html>

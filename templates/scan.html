@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>ESP32 Gate Scanner - Smart Parking</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <!-- Lightweight HTML5 QR Code Scanner Library -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; font-family: 'Poppins', sans-serif; }
+        body {
+            background: #0f172a;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 16px;
+            width: 100%;
+            max-width: 480px;
+        }
+        .header h1 {
+            font-size: 20px;
+            color: #38bdf8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .header p {
+            font-size: 13px;
+            color: #94a3b8;
+        }
+        .reader-card {
+            width: 100%;
+            max-width: 480px;
+            background: #1e293b;
+            border-radius: 18px;
+            padding: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 1px solid #334155;
+            text-align: center;
+        }
+        #qr-reader {
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px dashed #38bdf8;
+            background: #0f172a;
+        }
+        .status-box {
+            margin-top: 16px;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            background: #334155;
+            color: #e2e8f0;
+            transition: 0.3s;
+        }
+        .status-box.open {
+            background: #16a34a;
+            color: white;
+            animation: pulse 0.5s infinite alternate;
+        }
+        .status-box.error {
+            background: #dc2626;
+            color: white;
+        }
+        @keyframes pulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.02); }
+        }
+        .info-card {
+            margin-top: 16px;
+            width: 100%;
+            max-width: 480px;
+            background: #1e293b;
+            border-radius: 14px;
+            padding: 14px;
+            font-size: 12.5px;
+            color: #94a3b8;
+            line-height: 1.6;
+            border: 1px solid #334155;
+        }
+        .btn-test {
+            margin-top: 12px;
+            width: 100%;
+            padding: 12px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-test:active {
+            background: #1d4ed8;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1><i class="fa-solid fa-microchip"></i> ESP32 Gate Scanner</h1>
+        <p>Your Phone Camera as Entrance Barrier Scanner</p>
+    </div>
+
+    <div class="reader-card">
+        <div id="qr-reader"></div>
+
+        <div id="statusBox" class="status-box">
+            <i class="fa-solid fa-camera"></i> Point camera at any QR Code...
+        </div>
+
+        <button class="btn-test" onclick="simulateDummyScan()">
+            <i class="fa-solid fa-play"></i> Simulate Dummy Scan (Open Gate Now)
+        </button>
+    </div>
+
+    <div class="info-card">
+        <strong><i class="fa-solid fa-circle-info" style="color:#38bdf8;"></i> How This Prototype Works:</strong>
+        <ul style="margin-left: 18px; margin-top: 6px;">
+            <li>Hold your phone camera up to the QR pass on your laptop screen.</li>
+            <li>Scanning any QR pass (or dummy QR) signals the Flask server.</li>
+            <li>Flask triggers the <strong>ESP32</strong> over Wi-Fi, turning on the LED and opening the barrier servo for 5 seconds!</li>
+        </ul>
+    </div>
+
+    <script>
+        let isProcessing = false;
+
+        // Audio Beep
+        function playBeep() {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = "sine";
+                osc.frequency.value = 880;
+                gain.gain.value = 0.2;
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                setTimeout(() => osc.stop(), 200);
+            } catch(e) {}
+        }
+
+        async function onScanSuccess(decodedText, decodedResult) {
+            if (isProcessing) return;
+            isProcessing = true;
+            playBeep();
+
+            const status = document.getElementById("statusBox");
+            status.className = "status-box open";
+            status.innerHTML = `<i class="fa-solid fa-door-open"></i> QR Detected! Opening ESP32 Gate...`;
+
+            try {
+                const res = await fetch("/api/gate/scan", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ qr_data: decodedText })
+                });
+                const data = await res.json();
+                status.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${data.message || 'Gate Opened! Barrier Arm UP'}`;
+            } catch (err) {
+                status.className = "status-box error";
+                status.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Error communicating with gate`;
+            }
+
+            setTimeout(() => {
+                status.className = "status-box";
+                status.innerHTML = `<i class="fa-solid fa-camera"></i> Ready for next vehicle scan...`;
+                isProcessing = false;
+            }, 6000);
+        }
+
+        function simulateDummyScan() {
+            onScanSuccess("SMART-PARK:DUMMY-SCANNER-TEST", null);
+        }
+
+        // Initialize Camera Scanner
+        window.addEventListener("DOMContentLoaded", () => {
+            const html5QrCode = new Html5Qrcode("qr-reader");
+            const config = { fps: 10, qrbox: { width: 220, height: 220 } };
+
+            html5QrCode.start(
+                { facingMode: "environment" },
+                config,
+                onScanSuccess
+            ).catch(err => {
+                console.warn("Front camera fallback:", err);
+                html5QrCode.start({ facingMode: "user" }, config, onScanSuccess)
+                    .catch(e => {
+                        document.getElementById("statusBox").innerHTML =
+                            "Camera access restricted. Use the 'Simulate Dummy Scan' button below!";
+                    });
+            });
+        });
+    </script>
+</body>
+</html>

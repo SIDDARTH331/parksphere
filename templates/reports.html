@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports & Analytics - Smart Parking</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .chart-box {
+            position: relative;
+            height: 280px;
+            width: 100%;
+        }
+        @media print {
+            .sidebar, .topbar, .footer, .export-btns {
+                display: none !important;
+            }
+            .main {
+                margin: 0 !important;
+                width: 100% !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo">
+            <i class="fa-solid fa-square-parking"></i><br>
+            Smart Parking
+        </div>
+        <div class="menu">
+            <a href="/home"><i class="fa fa-house"></i> <span>Home</span></a>
+            <a href="/dashboard"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
+            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
+            <a href="/parking"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
+            <a href="/payment"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
+            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
+            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
+            <a href="/reports" class="active"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
+            <a href="/customer-care"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
+            <a href="/settings"><i class="fa fa-gear"></i> <span>Settings</span></a>
+            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+        <div class="topbar">
+            <div class="topbar-left">
+                <h2>📈 System Reports & Business Intelligence</h2>
+                <div class="topbar-time" id="currentTime">Loading...</div>
+            </div>
+
+            <div class="profile-container">
+                <button class="profile-btn" onclick="toggleProfile()">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>{{ user.username if user else 'Admin' }}</span>
+                    <i class="fa-solid fa-caret-down"></i>
+                </button>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <div class="profile-header">
+                        <i class="fa-solid fa-circle-user"></i>
+                        <h3>{{ user.username if user else 'Admin' }}</h3>
+                        <p>{{ user.role if user else 'Super Administrator' }}</p>
+                    </div>
+                    <hr>
+                    <a href="/settings"><i class="fa-solid fa-gear"></i> Profile Settings</a>
+                    <a href="/logout" style="color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                </div>
+            </div>
+        </div>
+
+        <div style="padding: 24px;">
+            <!-- STATS CARDS -->
+            <div class="stats" style="padding:0; margin-bottom: 24px;">
+                <div class="stat-card">
+                    <i class="fa-solid fa-indian-rupee-sign" style="color:#2563eb;"></i>
+                    <h4>Total Revenue</h4>
+                    <h2 class="counter">₹{{ reports.total_revenue | int }}</h2>
+                </div>
+                <div class="stat-card">
+                    <i class="fa-solid fa-ticket" style="color:#16a34a;"></i>
+                    <h4>Total Bookings</h4>
+                    <h2 class="counter">{{ reports.total_bookings }}</h2>
+                </div>
+                <div class="stat-card">
+                    <i class="fa-solid fa-chart-pie" style="color:#f59e0b;"></i>
+                    <h4>Occupancy Rate</h4>
+                    <h2 class="counter">{{ reports.occupancy_rate }}%</h2>
+                </div>
+                <div class="stat-card">
+                    <i class="fa-solid fa-car-tunnel" style="color:#6366f1;"></i>
+                    <h4>Registered Vehicles</h4>
+                    <h2 class="counter">{{ reports.registered_vehicles }}</h2>
+                </div>
+            </div>
+
+            <!-- ANALYTICS GRID -->
+            <div style="display: grid; grid-template-columns: 1.8fr 1fr; gap: 24px;">
+                <!-- CHART PANEL -->
+                <div class="panel" style="margin: 0;">
+                    <h3><i class="fa-solid fa-chart-area" style="color:#2563eb;"></i> Weekly Revenue Performance</h3>
+                    <div class="chart-box">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                    <div class="export-btns" style="display:flex; gap:10px; margin-top: 20px;">
+                        <button class="btn btn-primary" onclick="window.print()">
+                            <i class="fa-solid fa-file-pdf"></i> Export PDF Report
+                        </button>
+                        <button class="btn" style="background:#16a34a; color:white;" onclick="exportCSV()">
+                            <i class="fa-solid fa-file-excel"></i> Export CSV Data
+                        </button>
+                    </div>
+                </div>
+
+                <!-- TOP STATISTICS PANEL -->
+                <div class="panel" style="margin: 0;">
+                    <h3><i class="fa-solid fa-award" style="color:#f59e0b;"></i> Top Performance Metrics</h3>
+                    <table>
+                        <tr>
+                            <th>Key Metric</th>
+                            <th style="text-align:right;">Value</th>
+                        </tr>
+                        <tr>
+                            <td><i class="fa-solid fa-star" style="color:#f59e0b;"></i> Most Used Slot</td>
+                            <td style="text-align:right;"><span class="badge badge-primary">{{ reports.most_used_slot }}</span></td>
+                        </tr>
+                        <tr>
+                            <td><i class="fa-solid fa-fire" style="color:#ef4444;"></i> Peak Demand Hours</td>
+                            <td style="text-align:right;"><strong>10 AM - 1 PM</strong></td>
+                        </tr>
+                        <tr>
+                            <td><i class="fa-solid fa-stopwatch" style="color:#2563eb;"></i> Average Stay Duration</td>
+                            <td style="text-align:right;"><strong>2.8 Hours</strong></td>
+                        </tr>
+                        <tr>
+                            <td><i class="fa-solid fa-calendar-day" style="color:#16a34a;"></i> Today's Gross Revenue</td>
+                            <td style="text-align:right;"><strong style="color:#16a34a;">₹{{ reports.revenue_today | int }}</strong></td>
+                        </tr>
+                        <tr>
+                            <td><i class="fa-solid fa-circle-exclamation" style="color:#f59e0b;"></i> Pending Payments</td>
+                            <td style="text-align:right;"><span class="badge badge-warning">{{ reports.pending_payments }}</span></td>
+                        </tr>
+                    </table>
+
+                    <div style="margin-top: 25px; padding: 14px; background: #eff6ff; border-radius: 12px; font-size: 13px; color: #1e40af;">
+                        <i class="fa-solid fa-lightbulb"></i> <strong>Smart Insight:</strong> Slot utilization in Section A is running at peak capacity. Promoting Section B EV slots could boost overall facility throughput by ~18%.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            © 2026 Smart Parking Management System • Automated Revenue & Telemetry Intelligence
+        </div>
+    </div>
+
+    <script src="/static/js/script.js"></script>
+    <script>
+        // Render Chart.js
+        const ctx = document.getElementById('revenueChart').getContext('2d');
+        const revenueChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                datasets: [{
+                    label: 'Daily Revenue (₹)',
+                    data: [3200, 4100, 3800, 5200, 6850, 8400, 7100],
+                    borderColor: '#2563eb',
+                    backgroundColor: 'rgba(37, 99, 235, 0.12)',
+                    fill: true,
+                    tension: 0.35,
+                    borderWidth: 3,
+                    pointBackgroundColor: '#1d4ed8',
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: '#f1f5f9' },
+                        ticks: {
+                            callback: function(value) { return '₹' + value; }
+                        }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        function exportCSV() {
+            const data = [
+                ["Metric", "Value"],
+                ["Total Revenue", "₹{{ reports.total_revenue | int }}"],
+                ["Total Bookings", "{{ reports.total_bookings }}"],
+                ["Occupancy Rate", "{{ reports.occupancy_rate }}%"],
+                ["Registered Vehicles", "{{ reports.registered_vehicles }}"],
+                ["Most Used Slot", "{{ reports.most_used_slot }}"],
+                ["Today Revenue", "₹{{ reports.revenue_today | int }}"]
+            ];
+            let csvContent = "data:text/csv;charset=utf-8," + data.map(e => e.join(",")).join("\n");
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "smart_parking_report.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>

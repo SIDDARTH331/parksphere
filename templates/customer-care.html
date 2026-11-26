@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Customer Care - Smart Parking</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .chat-main-container {
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 160px);
+            margin: 24px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+        .chat-header {
+            padding: 18px 24px;
+            background: #14213d;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .chat-feed {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            background: #f8fafc;
+        }
+        .quick-chips {
+            padding: 12px 24px;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+        }
+        .chip {
+            background: #eff6ff;
+            color: #2563eb;
+            border: 1px solid #bfdbfe;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12.5px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: 0.2s;
+        }
+        .chip:hover {
+            background: #2563eb;
+            color: white;
+        }
+        .chat-footer {
+            padding: 18px 24px;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo">
+            <i class="fa-solid fa-square-parking"></i><br>
+            Smart Parking
+        </div>
+        <div class="menu">
+            <a href="/home"><i class="fa fa-house"></i> <span>Home</span></a>
+            <a href="/dashboard"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
+            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
+            <a href="/parking"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
+            <a href="/payment"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
+            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
+            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
+            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
+            <a href="/customer-care" class="active"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
+            <a href="/settings"><i class="fa fa-gear"></i> <span>Settings</span></a>
+            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+        <div class="topbar">
+            <div class="topbar-left">
+                <h2>🤖 24×7 Smart AI Assistant</h2>
+                <div class="topbar-time" id="currentTime">Loading...</div>
+            </div>
+
+            <div class="profile-container">
+                <button class="profile-btn" onclick="toggleProfile()">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>{{ user.username if user else 'Admin' }}</span>
+                    <i class="fa-solid fa-caret-down"></i>
+                </button>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <div class="profile-header">
+                        <i class="fa-solid fa-circle-user"></i>
+                        <h3>{{ user.username if user else 'Admin' }}</h3>
+                        <p>{{ user.role if user else 'Super Administrator' }}</p>
+                    </div>
+                    <hr>
+                    <a href="/settings"><i class="fa-solid fa-gear"></i> Profile Settings</a>
+                    <a href="/logout" style="color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-main-container">
+            <div class="chat-header">
+                <div style="display:flex; align-items:center; gap: 12px;">
+                    <i class="fa-solid fa-robot" style="font-size: 26px; color:#00d4ff;"></i>
+                    <div>
+                        <h4 style="font-size: 16px; margin:0;">Antigravity AI Concierge</h4>
+                        <span style="font-size: 12px; opacity: 0.8;"><i class="fa-solid fa-circle" style="color:#22c55e; font-size: 9px;"></i> Online • Instant Answers</span>
+                    </div>
+                </div>
+                <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;" onclick="clearChat()">
+                    <i class="fa-solid fa-trash"></i> Clear Chat
+                </button>
+            </div>
+
+            <div class="chat-feed" id="chatMessages">
+                <div class="chat-bubble bot">
+                    <strong>🤖 AI Assistant:</strong> Welcome to the Smart Parking Management Support! I can assist you with parking slot availability, pricing tariffs, QR pass generation, UPI payments, and gate sensor operations. How can I help you right now?
+                </div>
+            </div>
+
+            <!-- QUICK SUGGESTION CHIPS -->
+            <div class="quick-chips">
+                <span class="chip" onclick="askQuick('What are the hourly parking rates?')">💰 Parking Charges</span>
+                <span class="chip" onclick="askQuick('Are there any slots available right now?')">🅿 Available Slots</span>
+                <span class="chip" onclick="askQuick('How do I generate and use my QR pass?')">📱 QR Code Pass</span>
+                <span class="chip" onclick="askQuick('What payment methods are supported?')">💳 UPI Payments</span>
+                <span class="chip" onclick="askQuick('What are the facility operating hours?')">⏰ Operating Hours</span>
+            </div>
+
+            <div class="chat-footer">
+                <input type="text" id="chatMessageInput" class="form-control" placeholder="Ask anything about parking, bookings, QR passes, or payments..." style="flex:1;">
+                <button type="button" class="btn btn-primary" onclick="sendChatMessage()">
+                    <i class="fa-solid fa-paper-plane"></i> Send
+                </button>
+            </div>
+        </div>
+
+        <div class="footer">
+            © 2026 Smart Parking Management System • Powered by Intelligent Conversational Engine
+        </div>
+    </div>
+
+    <script src="/static/js/script.js"></script>
+    <script>
+        function askQuick(promptText) {
+            const input = document.getElementById("chatMessageInput");
+            input.value = promptText;
+            sendChatMessage();
+        }
+
+        function clearChat() {
+            const container = document.getElementById("chatMessages");
+            container.innerHTML = `
+                <div class="chat-bubble bot">
+                    <strong>🤖 AI Assistant:</strong> Chat cleared. How can I assist you with your parking today?
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>

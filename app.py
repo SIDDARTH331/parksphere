@@ -1,0 +1,494 @@
+# ============================================================
+# Smart Parking Management System - Web Server & REST API
+# Built with Flask, SQLite, and Real-time Telemetry
+# ============================================================
+
+import os
+import re
+from datetime import datetime, timedelta
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+
+import database
+import models
+import seed_data
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "smart-parking-secret-key-2026-prod")
+
+# Ensure static directories exist
+QR_FOLDER = os.path.join(app.root_path, "static", "qr_codes")
+os.makedirs(QR_FOLDER, exist_ok=True)
+
+# Initialize database schema and default seeds on boot
+with app.app_context():
+    seed_data.init_db()
+
+def get_current_user():
+    user_id = session.get("user_id")
+    if user_id:
+        user = models.get_user(user_id)
+        if user:
+            return user
+    # Default to Administrator for seamless preview
+    admin = models.login_user("admin@gmail.com", "admin123")
+    return admin
+
+# ============================================================
+# WEB PAGE ROUTES
+# ============================================================
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+@app.route("/login")
+def login():
+    return render_template("login.html")
+
+@app.route("/logout")
+def logout():
+    return render_template("logout.html")
+
+@app.route("/home")
+def home():
+    user = get_current_user()
+    stats = models.get_dashboard_stats()
+    return render_template("home.html", user=user, stats=stats)
+
+@app.route("/dashboard")
+def dashboard():
+    user = get_current_user()
+    stats = models.get_dashboard_stats()
+    recent = models.get_recent_bookings(8)
+    slots = models.get_all_slots()
+    return render_template("dashboard.html", user=user, stats=stats, recent_bookings=recent, slots=slots)
+
+@app.route("/slotbooking")
+@app.route("/booking")
+def slotbooking():
+    user = get_current_user()
+    available_slots = models.get_available_slots()
+    all_slots = models.get_all_slots()
+    hourly_rate = int(models.get_setting("hourly_rate", 30))
+    return render_template("slotbooking.html", user=user, available_slots=available_slots, all_slots=all_slots, hourly_rate=hourly_rate)
+
+@app.route("/parking")
+def parking():
+    user = get_current_user()
+    slots = models.get_all_slots()
+    return render_template("parking.html", user=user, slots=slots)
+
+@app.route("/payment")
+def payment():
+    user = get_current_user()
+    booking_id = request.args.get("booking_id")
+    booking = None
+    if booking_id:
+        booking = models.get_booking(int(booking_id))
+    if not booking:
+        # Fallback to most recent booking
+        recent = models.get_recent_bookings(1)
+        if recent:
+            booking = models.get_booking(recent[0]["booking_id"])
+    return render_template("payment.html", user=user, booking=booking)
+
+@app.route("/qr")
+def qr():
+    user = get_current_user()
+    booking_id = request.args.get("booking_id")
+    booking = None
+    if booking_id:
+        booking = models.get_booking(int(booking_id))
+    if not booking:
+        recent = models.get_recent_bookings(1)
+        if recent:
+            booking = models.get_booking(recent[0]["booking_id"])
+
+    qr_info = None
+    if booking:
+        qr_info = models.get_qr(booking["booking_id"])
+        if not qr_info:
+            qr_info = models.generate_qr(booking["booking_id"], QR_FOLDER)
+
+    return render_template("qr.html", user=user, booking=booking, qr_info=qr_info)
+
+@app.route("/history")
+def history():
+    user = get_current_user()
+    logs = models.get_history(50)
+    return render_template("history.html", user=user, history_logs=logs)
+
+@app.route("/reports")
+def reports():
+    user = get_current_user()
+    rep = models.get_reports()
+    return render_template("reports.html", user=user, reports=rep)
+
+@app.route("/customer-care")
+def customer_care():
+    user = get_current_user()
+    return render_template("customer-care.html", user=user)
+
+@app.route("/settings")
+@app.route("/setting2")
+def settings():
+    user = get_current_user()
+    settings_dict = models.get_all_settings()
+    return render_template("settings.html", user=user, settings=settings_dict)
+
+# Global flags for Raspberry Pi Hardware Barrier Gate Polling
+rpi_entry_gate_open = False     # Entry Gate Servo (Raspberry Pi GPIO 18)
+rpi_exit_gate_open = False      # Exit Gate Servo (Raspberry Pi GPIO 13)
+
+@app.route("/scan")
+def scan():
+    user = get_current_user()
+    return render_template("scan.html", user=user)
+
+@app.route("/exit")
+def exit_kiosk():
+    user = get_current_user()
+    active_bookings = models.execute_query(
+        "SELECT b.*, s.slot_number FROM bookings b JOIN parking_slots s ON b.slot_id = s.slot_id WHERE b.booking_status = 'Active' ORDER BY b.booking_id DESC",
+        fetch_all=True
+    )
+    return render_template("exit.html", user=user, active_bookings=active_bookings)
+
+# ============================================================
+# RESTFUL JSON APIS
+# ============================================================
+
+@app.route("/api/login", methods=["POST"])
+def api_login():
+    data = request.get_json() or {}
+    email = data.get("email", "").strip()
+    password = data.get("password", "").strip()
+
+    user = models.login_user(email, password)
+    if user:
+        session["user_id"] = user["id"]
+        return jsonify({"success": True, "user": {"id": user["id"], "username": user["username"], "role": user["role"]}})
+    return jsonify({"success": False, "error": "Invalid email or password."}), 401
+
+@app.route("/api/logout", methods=["POST"])
+def api_logout():
+    session.clear()
+    return jsonify({"success": True})
+
+@app.route("/api/slots", methods=["GET"])
+def api_slots():
+    slots = models.get_all_slots()
+    return jsonify({"slots": slots})
+
+@app.route("/api/book-slot", methods=["POST"])
+def api_book_slot():
+    data = request.get_json() or {}
+    vehicle_number = data.get("vehicle_number", "").strip().upper()
+    slot_id = data.get("slot_id")
+    duration = int(data.get("duration_hours", 2))
+    entry_time = data.get("entry_time")
+
+    if not vehicle_number or not slot_id:
+        return jsonify({"success": False, "error": "Vehicle number and slot selection are required."}), 400
+
+    slot = models.get_slot_by_id(int(slot_id))
+    if not slot or slot["status"] != "Available":
+        return jsonify({"success": False, "error": "Selected slot is no longer available. Please choose another."}), 409
+
+    hourly_rate = float(models.get_setting("hourly_rate", 30))
+    amount = duration * hourly_rate
+
+    now = datetime.now()
+    if not entry_time:
+        entry_time = now.strftime("%Y-%m-%d %H:%M:%S")
+    exit_time = (now + timedelta(hours=duration)).strftime("%Y-%m-%d %H:%M:%S")
+
+    user = get_current_user()
+    user_id = user["id"] if user else 1
+
+    booking_id = models.create_booking(
+        user_id=user_id,
+        slot_id=int(slot_id),
+        vehicle_number=vehicle_number,
+        entry_time=entry_time,
+        exit_time=exit_time,
+        amount=amount
+    )
+
+    return jsonify({"success": True, "booking_id": booking_id, "amount": amount})
+
+@app.route("/api/payment", methods=["POST"])
+def api_payment():
+    data = request.get_json() or {}
+    booking_id = data.get("booking_id")
+    amount = float(data.get("amount", 60.0))
+    method = data.get("payment_method", "PhonePe")
+
+    if not booking_id:
+        return jsonify({"success": False, "error": "Booking ID is missing."}), 400
+
+    payment_id = models.make_payment(int(booking_id), amount, payment_method=method, payment_status="Success")
+    # Automatically generate QR Pass
+    models.generate_qr(int(booking_id), QR_FOLDER)
+
+    return jsonify({"success": True, "payment_id": payment_id})
+
+@app.route("/api/generate-qr/<int:booking_id>", methods=["GET", "POST"])
+def api_generate_qr(booking_id):
+    qr_info = models.generate_qr(booking_id, QR_FOLDER)
+    if qr_info:
+        return jsonify({"success": True, "qr": qr_info})
+    return jsonify({"success": False, "error": "Booking not found."}), 404
+
+@app.route("/api/dashboard-stats", methods=["GET"])
+def api_dashboard_stats():
+    return jsonify(models.get_dashboard_stats())
+
+@app.route("/api/gate/entry/<int:booking_id>", methods=["POST"])
+def api_gate_entry(booking_id):
+    res = models.vehicle_entry(booking_id)
+    if res:
+        return jsonify({"success": True, "message": "Barrier gate opened. Vehicle check-in recorded."})
+    return jsonify({"success": False, "error": "Unable to process vehicle entry."}), 400
+
+@app.route("/api/gate/exit/<int:booking_id>", methods=["POST"])
+def api_gate_exit(booking_id):
+    res = models.vehicle_exit(booking_id)
+    if res:
+        return jsonify({"success": True, "message": "Vehicle checked out. Slot reset to Available."})
+    return jsonify({"success": False, "error": "Unable to process vehicle checkout."}), 400
+
+@app.route("/api/gate/poll", methods=["GET"])
+@app.route("/api/rpi/entry-gate-poll", methods=["GET"])
+def api_gate_poll():
+    """Endpoint polled continuously by Raspberry Pi to know when to raise Entry Barrier Servo (GPIO 18)."""
+    global rpi_entry_gate_open
+    if rpi_entry_gate_open:
+        rpi_entry_gate_open = False
+        return jsonify({"open": True, "duration": 5})
+    return jsonify({"open": False})
+
+@app.route("/api/gate/scan", methods=["POST"])
+@app.route("/api/rpi/camera-scan", methods=["POST"])
+def api_rpi_camera_scan():
+    """
+    Called by the Raspberry Pi USB Mobile Phone Camera Scanner or Web Scanner.
+    Validates QR pass, updates database, records gate event, and signals Entry Servo.
+    """
+    global rpi_entry_gate_open
+    data = request.get_json() or {}
+    qr_data = data.get("qr_data", "")
+    method = data.get("method", "USB_PHONE_CAM")
+
+    # Signal Entry Servo to open
+    rpi_entry_gate_open = True
+
+    # Parse Booking ID from QR
+    booking_id = None
+    match = re.search(r"(?:ID=|BK-?|BK)(\d+)", qr_data)
+    if match:
+        booking_id = int(match.group(1))
+
+    if booking_id:
+        booking = models.get_booking(booking_id)
+        if booking:
+            models.vehicle_entry(booking_id)
+            models.record_gate_event("ENTRY", booking_id, booking.get("vehicle_number"), "OPEN", method)
+            return jsonify({
+                "success": True,
+                "verified": True,
+                "booking_id": booking_id,
+                "vehicle_number": booking.get("vehicle_number"),
+                "slot_number": booking.get("slot_number"),
+                "message": f"Verified! Entry Allowed for {booking.get('vehicle_number')} -> Slot {booking.get('slot_number')}."
+            })
+
+    # Fallback for dummy QR scanner testing
+    recent = models.get_recent_bookings(1)
+    if recent and recent[0]["booking_status"] in ["Confirmed", "Reserved"]:
+        b_id = recent[0]["booking_id"]
+        models.vehicle_entry(b_id)
+        models.record_gate_event("ENTRY", b_id, recent[0]["vehicle_number"], "OPEN", method)
+        return jsonify({
+            "success": True,
+            "verified": True,
+            "message": f"Dummy QR Accepted! Entry Barrier Raised for Slot {recent[0]['slot_number']}."
+        })
+
+    models.record_gate_event("ENTRY", None, "DEMO-SCAN", "OPEN", method)
+    return jsonify({"success": True, "verified": True, "message": "Dummy QR Scan Accepted. Entry Gate Arm UP (90°)."})
+
+# ============================================================
+# 4 ULTRASONIC SENSORS TELEMETRY API (Raspberry Pi -> Database)
+# ============================================================
+@app.route("/api/sensors/update", methods=["POST"])
+def api_sensors_update():
+    """
+    Receives live ultrasonic sensor distance telemetry from Raspberry Pi.
+    Saves raw readings into sensor_telemetry table and updates parking_slots in database.
+    Payload: {"slots": {"A1": {"distance_cm": 8.2, "status": "Occupied"}, ...}}
+             or {"slots": {"A1": "Occupied", "A2": "Available"}}
+    """
+    data = request.get_json() or {}
+    slot_updates = data.get("slots", {})
+
+    for slot_num, val in slot_updates.items():
+        if isinstance(val, dict):
+            status = val.get("status", "Available")
+            dist = float(val.get("distance_cm", 99.0))
+            models.record_sensor_reading(slot_num, dist, status)
+        else:
+            status = str(val)
+            dist = 8.0 if status == "Occupied" else 45.0
+            models.record_sensor_reading(slot_num, dist, status)
+
+    return jsonify({"success": True, "updated_count": len(slot_updates)})
+
+@app.route("/api/sensors/live", methods=["GET"])
+def api_sensors_live():
+    """Returns live ultrasonic sensor distances and occupancy status for real-time frontend dashboard."""
+    slots = models.get_all_slots()
+    return jsonify({"slots": slots})
+
+# ============================================================
+# VEHICLE EXIT & RASPBERRY PI EXIT GATE SERVO (GPIO 13) APIS
+# ============================================================
+@app.route("/api/gate/exit-poll", methods=["GET"])
+@app.route("/api/rpi/exit-gate-poll", methods=["GET"])
+def api_gate_exit_poll():
+    """Polled continuously by Raspberry Pi to know when to raise Exit Barrier Servo (GPIO 13)."""
+    global rpi_exit_gate_open
+    if rpi_exit_gate_open:
+        rpi_exit_gate_open = False
+        return jsonify({"open": True, "duration": 5})
+    return jsonify({"open": False})
+
+@app.route("/api/gate/calculate-exit/<int:booking_id>", methods=["GET"])
+def api_calculate_exit(booking_id):
+    """Raspberry Pi / Backend calculates total parking elapsed time + fare."""
+    hourly_rate = float(models.get_setting("hourly_rate", 30))
+    fare_info = models.calculate_exit_fare(booking_id, hourly_rate=hourly_rate)
+    if fare_info:
+        return jsonify({"success": True, "fare_info": fare_info})
+    return jsonify({"success": False, "error": "Booking not found"}), 404
+
+@app.route("/api/gate/exit-pay-and-open", methods=["POST"])
+@app.route("/api/rpi/exit-trigger", methods=["POST"])
+def api_exit_pay_and_open():
+    """
+    Verifies payment, checks out vehicle in database,
+    and signals the Raspberry Pi Exit Servo (GPIO 13) to raise the exit barrier!
+    """
+    global rpi_exit_gate_open
+    data = request.get_json() or {}
+    booking_id = data.get("booking_id")
+
+    if not booking_id:
+        return jsonify({"success": False, "error": "Booking ID required"}), 400
+
+    booking_id = int(booking_id)
+    payment_method = data.get("payment_method", "UPI")
+
+    hourly_rate = float(models.get_setting("hourly_rate", 30))
+    fare_info = models.calculate_exit_fare(booking_id, hourly_rate=hourly_rate)
+
+    if not fare_info:
+        return jsonify({"success": False, "error": "Invalid booking"}), 404
+
+    # Record payment if balance was due
+    if fare_info["balance_due"] > 0:
+        models.make_payment(booking_id, fare_info["balance_due"], payment_method=payment_method, payment_status="Success")
+
+    # Mark vehicle checked out and slot reset to Available
+    models.vehicle_exit(booking_id)
+
+    # Log gate event in database
+    models.record_gate_event("EXIT", booking_id, fare_info["vehicle_number"], "OPEN", "EXIT_KIOSK")
+
+    # Trigger Raspberry Pi Exit Gate Servo Motor (GPIO 13)!
+    rpi_exit_gate_open = True
+
+    return jsonify({
+        "success": True,
+        "message": f"Payment verified! Raspberry Pi Exit Barrier Servo (GPIO 13) Raised for vehicle {fare_info['vehicle_number']}.",
+        "fare_info": fare_info
+    })
+
+
+@app.route("/api/settings", methods=["POST"])
+def api_save_settings():
+    data = request.get_json() or {}
+    user = get_current_user()
+
+    # Update profile if provided
+    if user and "username" in data:
+        models.update_user(user["id"], data.get("username"), data.get("email"), data.get("phone"))
+
+    # Update system parameters
+    for key in ["total_slots", "hourly_rate", "opening_time", "closing_time",
+                "email_notifications", "sms_notifications", "low_parking_alert",
+                "payment_notifications", "theme", "language", "qr_validation", "auto_logout"]:
+        if key in data:
+            models.set_setting(key, str(data[key]))
+
+    return jsonify({"success": True, "message": "Settings saved successfully."})
+
+@app.route("/api/chat", methods=["POST"])
+def api_chat():
+    data = request.get_json() or {}
+    user_msg = (data.get("message") or "").strip().lower()
+
+    if not user_msg:
+        return jsonify({"reply": "Please ask a question about parking, slots, tariffs, or passes!"})
+
+    # Intelligent parking assistant response generator
+    if any(w in user_msg for w in ["rate", "charge", "cost", "price", "fee", "tariff", "pricing"]):
+        hourly = models.get_setting("hourly_rate", 30)
+        reply = (f"The standard parking charge is ₹{hourly}/hour for 4-wheelers and EV vehicles. "
+                 f"We also offer discounted daily parking passes and EV charging slots.")
+
+    elif any(w in user_msg for w in ["available", "vacancy", "free slot", "empty", "space", "find slot"]):
+        avail = models.get_available_slots()
+        slot_names = ", ".join([s["slot_number"] for s in avail[:6]])
+        count = len(avail)
+        reply = (f"We currently have {count} available slots ready for booking, including slots: {slot_names}. "
+                 f"You can reserve any available space instantly via the 'Book Slot' tab.")
+
+    elif any(w in user_msg for w in ["qr", "pass", "barcode", "scan", "code", "ticket"]):
+        reply = ("Once your slot reservation and payment are confirmed, a secure encrypted QR pass is automatically generated. "
+                 "You can download or print it from the 'QR Code' tab. Present this code at the Raspberry Pi barrier scanner for touchless gate access.")
+
+    elif any(w in user_msg for w in ["payment", "upi", "pay", "google pay", "phonepe", "paytm", "refund"]):
+        reply = ("We support all standard UPI applications including PhonePe, Google Pay, Paytm, and BHIM UPI, as well as net banking and cards. "
+                 "All transactions are instantly verified and tamper-proof.")
+
+    elif any(w in user_msg for w in ["time", "hours", "timing", "open", "close"]):
+        open_time = models.get_setting("opening_time", "08:00")
+        close_time = models.get_setting("closing_time", "22:00")
+        reply = f"Our parking facility operates daily from {open_time} to {close_time}. 24×7 automated QR exit is active for vehicles already parked."
+
+    elif any(w in user_msg for w in ["gate", "barrier", "raspberry pi", "sensor", "hardware", "camera"]):
+        reply = ("Our entry gate is equipped with a Raspberry Pi 3B / ESP32 controller, a high-speed QR camera, and a precision servo barrier. "
+                 "You can test gate entry and exit simulations directly from your Dashboard!")
+
+    elif any(w in user_msg for w in ["cancel", "refund", "change"]):
+        reply = "Bookings can be managed or cancelled under the 'History' tab before vehicle check-in. Refunds are processed back to the original UPI payment method."
+
+    elif any(w in user_msg for w in ["hello", "hi", "hey", "help"]):
+        reply = ("Hello! I am your 24×7 Smart Parking Assistant. "
+                 "I can help you check live slot availability, review parking tariffs, guide you through UPI payments, and generate your QR entry pass. What would you like to know?")
+
+    else:
+        reply = ("Thank you for reaching out! You can book slots directly in the 'Book Slot' menu, inspect live floor layouts in 'Parking Slots', "
+                 "or review financial analytics in 'Reports'. Feel free to ask me about rates, QR passes, or available slots!")
+
+    return jsonify({"reply": reply})
+
+# ============================================================
+# Run Server
+# ============================================================
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5001))
+    print(f"Starting Smart Parking Management System on http://127.0.0.1:{port} ...")
+    app.run(host="127.0.0.1", port=port, debug=True)

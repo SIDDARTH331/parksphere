@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Smart Parking</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo">
+            <i class="fa-solid fa-square-parking"></i><br>
+            Smart Parking
+        </div>
+        <div class="menu">
+            <a href="/home"><i class="fa fa-house"></i> <span>Home</span></a>
+            <a href="/dashboard" class="active"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
+            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
+            <a href="/parking"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
+            <a href="/payment"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
+            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
+            <a href="/exit"><i class="fa fa-door-open"></i> <span>Exit Gate</span></a>
+            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
+            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
+            <a href="/customer-care"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
+            <a href="/settings"><i class="fa fa-gear"></i> <span>Settings</span></a>
+            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+        <div class="topbar">
+            <div class="topbar-left">
+                <h2>📊 Live Parking Dashboard</h2>
+                <div class="topbar-time" id="currentTime">Loading...</div>
+            </div>
+
+            <div class="profile-container">
+                <button class="profile-btn" onclick="toggleProfile()">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>{{ user.username if user else 'Admin' }}</span>
+                    <i class="fa-solid fa-caret-down"></i>
+                </button>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <div class="profile-header">
+                        <i class="fa-solid fa-circle-user"></i>
+                        <h3>{{ user.username if user else 'Admin' }}</h3>
+                        <p>{{ user.role if user else 'Super Administrator' }}</p>
+                    </div>
+                    <hr>
+                    <a href="/settings"><i class="fa-solid fa-gear"></i> Profile Settings</a>
+                    <a href="/logout" style="color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- STATS GRID -->
+        <div class="stats" style="margin-top: 24px;">
+            <div class="stat-card">
+                <i class="fa-solid fa-square-parking" style="color:#22c55e;"></i>
+                <h4>Available Slots</h4>
+                <h2 class="counter">{{ stats.available_slots }}</h2>
+            </div>
+            <div class="stat-card">
+                <i class="fa-solid fa-car" style="color:#ef4444;"></i>
+                <h4>Occupied Slots</h4>
+                <h2 class="counter">{{ stats.occupied_slots }}</h2>
+            </div>
+            <div class="stat-card">
+                <i class="fa-solid fa-clock" style="color:#f59e0b;"></i>
+                <h4>Reserved Slots</h4>
+                <h2 class="counter">{{ stats.reserved_slots }}</h2>
+            </div>
+            <div class="stat-card">
+                <i class="fa-solid fa-indian-rupee-sign" style="color:#2563eb;"></i>
+                <h4>Today's Revenue</h4>
+                <h2 class="counter">₹{{ stats.revenue_today | int }}</h2>
+            </div>
+        </div>
+
+        <!-- CONTENT GRID -->
+        <div style="display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; padding: 0 24px 24px;">
+            <!-- RECENT ACTIVITY TABLE -->
+            <div class="panel" style="margin:0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <h3><i class="fa-solid fa-clock-rotate-left"></i> Live Activity Feed</h3>
+                    <a href="/history" style="font-size: 13px; color: #2563eb; text-decoration: none; font-weight: 500;">View All →</a>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Vehicle</th>
+                                <th>Slot</th>
+                                <th>Time</th>
+                                <th>Status</th>
+                                <th>Gate Simulator</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for b in recent_bookings %}
+                            <tr>
+                                <td><strong>{{ b.vehicle_number }}</strong></td>
+                                <td><span class="badge badge-primary">{{ b.slot_number }}</span></td>
+                                <td style="font-size: 12.5px; color:#64748b;">{{ b.entry_time or b.booking_time }}</td>
+                                <td>
+                                    {% if b.booking_status == 'Active' %}
+                                        <span class="badge badge-danger">Inside</span>
+                                    {% elif b.booking_status == 'Completed' %}
+                                        <span class="badge badge-success">Completed</span>
+                                    {% else %}
+                                        <span class="badge badge-warning">{{ b.booking_status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if b.booking_status == 'Confirmed' or b.booking_status == 'Reserved' %}
+                                        <button class="btn btn-primary" style="padding: 4px 8px; font-size: 11px;" onclick="triggerVehicleEntry({{ b.booking_id }})">
+                                            <i class="fa-solid fa-door-open"></i> Gate Entry
+                                        </button>
+                                    {% elif b.booking_status == 'Active' %}
+                                        <button class="btn btn-danger" style="padding: 4px 8px; font-size: 11px;" onclick="triggerVehicleExit({{ b.booking_id }})">
+                                            <i class="fa-solid fa-door-closed"></i> Gate Exit
+                                        </button>
+                                    {% else %}
+                                        <span style="font-size: 11px; color:#94a3b8;">Checked Out</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: #94a3b8;">No recent bookings found.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PARKING LAYOUT MATRIX -->
+            <div class="panel" style="margin:0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <h3><i class="fa-solid fa-grip"></i> Parking Layout</h3>
+                    <span style="font-size: 12px; color: #64748b;">Live Sensor Grid</span>
+                </div>
+
+                <p style="font-size: 12.5px; color:#64748b; margin-bottom: 12px;">
+                    Click any available slot to initiate an instant booking.
+                </p>
+
+                <!-- SECTION A -->
+                <div style="font-size: 13px; font-weight: 600; color: #475569; margin-top: 10px;">Section A (Standard 4-Wheelers)</div>
+                <div class="slots-grid">
+                    {% for slot in slots if 'A' in slot.slot_number %}
+                        <div class="slot {% if slot.status == 'Available' %}g{% elif slot.status == 'Occupied' %}r{% else %}y{% endif %}"
+                             onclick="window.location.href='/slotbooking?slot={{ slot.slot_number }}'"
+                             title="{{ slot.slot_number }}: {{ slot.status }}">
+                            {{ slot.slot_number }}
+                            <span>{{ slot.status }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <!-- SECTION B -->
+                <div style="font-size: 13px; font-weight: 600; color: #475569; margin-top: 16px;">Section B (EV & Compact)</div>
+                <div class="slots-grid">
+                    {% for slot in slots if 'B' in slot.slot_number %}
+                        <div class="slot {% if slot.status == 'Available' %}g{% elif slot.status == 'Occupied' %}r{% else %}y{% endif %}"
+                             onclick="window.location.href='/slotbooking?slot={{ slot.slot_number }}'"
+                             title="{{ slot.slot_number }}: {{ slot.status }}">
+                            {{ slot.slot_number }}
+                            <span>{{ slot.status }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <!-- LEGEND -->
+                <div class="slot-legend">
+                    <div class="legend-item"><div class="legend-dot g"></div> Available</div>
+                    <div class="legend-item"><div class="legend-dot r"></div> Occupied</div>
+                    <div class="legend-item"><div class="legend-dot y"></div> Reserved</div>
+        </div>
+
+        <!-- 4-ULTRASONIC SENSORS LIVE TELEMETRY RADAR -->
+        <div class="panel" style="margin: 0 24px 24px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
+                <h3><i class="fa-solid fa-satellite-dish" style="color:#2563eb;"></i> Live 4-Ultrasonic Sensor Radar (Raspberry Pi HC-SR04)</h3>
+                <span class="badge badge-success" style="font-size: 11px;"><i class="fa-solid fa-circle fa-beat"></i> Live Telemetry Active</span>
+            </div>
+            <p style="font-size: 13px; color:#64748b; margin-bottom: 16px;">
+                Raspberry Pi directly monitors distance in parking bays A1, A2, A3, and A4. Distance &lt; 15 cm automatically marks the slot as Occupied in MySQL/SQLite.
+            </p>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px;" id="ultrasonicCards">
+                {% for s in slots if s.slot_number in ['A1', 'A2', 'A3', 'A4'] %}
+                <div style="background:#f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; text-align: center;">
+                    <div style="font-size: 16px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">Slot {{ s.slot_number }}</div>
+                    <div style="font-size: 13px; color: #64748b; margin-bottom: 8px;">Sensor HC-SR04</div>
+                    <div style="font-size: 24px; font-weight: 700; color: {% if s.status == 'Occupied' %}#ef4444{% else %}#22c55e{% endif %};" id="dist_{{ s.slot_number }}">
+                        {{ s.distance_cm or 45.0 }} cm
+                    </div>
+                    <div style="margin-top: 8px;">
+                        {% if s.status == 'Occupied' %}
+                            <span class="badge badge-danger" id="badge_{{ s.slot_number }}">🚗 Vehicle Parked</span>
+                        {% else %}
+                            <span class="badge badge-success" id="badge_{{ s.slot_number }}">🟩 Space Clear</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="footer">
+            © 2026 Smart Parking Management System • Live telemetry & slot sensors active
+        </div>
+    </div>
+
+    <script src="/static/js/script.js"></script>
+</body>
+</html>

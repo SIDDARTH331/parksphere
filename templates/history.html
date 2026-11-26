@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parking History - Smart Parking</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo">
+            <i class="fa-solid fa-square-parking"></i><br>
+            Smart Parking
+        </div>
+        <div class="menu">
+            <a href="/home"><i class="fa fa-house"></i> <span>Home</span></a>
+            <a href="/dashboard"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
+            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
+            <a href="/parking"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
+            <a href="/payment"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
+            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
+            <a href="/history" class="active"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
+            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
+            <a href="/customer-care"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
+            <a href="/settings"><i class="fa fa-gear"></i> <span>Settings</span></a>
+            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+        <div class="topbar">
+            <div class="topbar-left">
+                <h2>🕒 Parking & Activity History</h2>
+                <div class="topbar-time" id="currentTime">Loading...</div>
+            </div>
+
+            <div class="profile-container">
+                <button class="profile-btn" onclick="toggleProfile()">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>{{ user.username if user else 'Admin' }}</span>
+                    <i class="fa-solid fa-caret-down"></i>
+                </button>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <div class="profile-header">
+                        <i class="fa-solid fa-circle-user"></i>
+                        <h3>{{ user.username if user else 'Admin' }}</h3>
+                        <p>{{ user.role if user else 'Super Administrator' }}</p>
+                    </div>
+                    <hr>
+                    <a href="/settings"><i class="fa-solid fa-gear"></i> Profile Settings</a>
+                    <a href="/logout" style="color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                </div>
+            </div>
+        </div>
+
+        <div style="padding: 24px;">
+            <!-- SEARCH & FILTER TOOLBAR -->
+            <div class="panel" style="margin: 0 0 24px 0; display:flex; justify-content:space-between; align-items:center; gap: 15px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap: 10px; flex:1; max-width: 450px;">
+                    <input type="text" id="historySearch" class="form-control" placeholder="Search by Vehicle No (e.g. KA01) or Slot..." onkeyup="filterHistoryTable()">
+                </div>
+                <div>
+                    <a href="/slotbooking" class="btn btn-primary" style="padding: 8px 18px; font-size: 13.5px;">
+                        <i class="fa-solid fa-calendar-plus"></i> New Reservation
+                    </a>
+                </div>
+            </div>
+
+            <!-- HISTORY TABLE -->
+            <div class="panel" style="margin: 0;">
+                <div class="table-responsive">
+                    <table id="historyTable">
+                        <thead>
+                            <tr>
+                                <th>Log ID</th>
+                                <th>Booking ID</th>
+                                <th>Vehicle</th>
+                                <th>Slot</th>
+                                <th>Action Performed</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in history_logs %}
+                            <tr>
+                                <td>#{{ item.history_id }}</td>
+                                <td><a href="/qr?booking_id={{ item.booking_id }}" style="color:#2563eb; text-decoration:none; font-weight:600;">#BK-{{ item.booking_id }}</a></td>
+                                <td><strong>{{ item.vehicle_number or 'N/A' }}</strong></td>
+                                <td><span class="badge badge-primary">{{ item.slot_number or 'N/A' }}</span></td>
+                                <td>{{ item.action }}</td>
+                                <td style="color:#64748b; font-size: 13px;">{{ item.action_time }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: #94a3b8; padding: 20px;">No history records found.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            © 2026 Smart Parking Management System • Tamper-proof Audit Logging
+        </div>
+    </div>
+
+    <script src="/static/js/script.js"></script>
+    <script>
+        function filterHistoryTable() {
+            const query = document.getElementById("historySearch").value.toLowerCase();
+            const rows = document.querySelectorAll("#historyTable tbody tr");
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(query) ? "" : "none";
+            });
+        }
+    </script>
+</body>
+</html>

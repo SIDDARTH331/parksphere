@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment - Smart Parking</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .pay-wrap {
+            max-width: 1000px;
+            margin: 24px auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 18px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.06);
+        }
+        .pay-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-top: 20px;
+        }
+        .pay-card {
+            background: #f8fafc;
+            padding: 24px;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+        }
+        .pay-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+        .pay-row:last-child {
+            border-bottom: none;
+        }
+        .apps {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin: 18px 0;
+        }
+        .app-item {
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 14px 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+            font-size: 13px;
+        }
+        .app-item.selected,
+        .app-item:hover {
+            border-color: #2563eb;
+            background: #eff6ff;
+            transform: translateY(-2px);
+        }
+        .app-icon {
+            font-size: 26px;
+            margin-bottom: 6px;
+        }
+        @media (max-width: 768px) {
+            .pay-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo">
+            <i class="fa-solid fa-square-parking"></i><br>
+            Smart Parking
+        </div>
+        <div class="menu">
+            <a href="/home"><i class="fa fa-house"></i> <span>Home</span></a>
+            <a href="/dashboard"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
+            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
+            <a href="/parking"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
+            <a href="/payment" class="active"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
+            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
+            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
+            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
+            <a href="/customer-care"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
+            <a href="/settings"><i class="fa fa-gear"></i> <span>Settings</span></a>
+            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+        <div class="topbar">
+            <div class="topbar-left">
+                <h2>💳 Payments Gateway</h2>
+                <div class="topbar-time" id="currentTime">Loading...</div>
+            </div>
+
+            <div class="profile-container">
+                <button class="profile-btn" onclick="toggleProfile()">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>{{ user.username if user else 'Admin' }}</span>
+                    <i class="fa-solid fa-caret-down"></i>
+                </button>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <div class="profile-header">
+                        <i class="fa-solid fa-circle-user"></i>
+                        <h3>{{ user.username if user else 'Admin' }}</h3>
+                        <p>{{ user.role if user else 'Super Administrator' }}</p>
+                    </div>
+                    <hr>
+                    <a href="/settings"><i class="fa-solid fa-gear"></i> Profile Settings</a>
+                    <a href="/logout" style="color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                </div>
+            </div>
+        </div>
+
+        <div style="padding: 10px 24px;">
+            <div class="pay-wrap">
+                <h1 style="color:#1d4ed8; font-size: 24px;"><i class="fa-solid fa-credit-card"></i> Booking Checkout</h1>
+                <p style="color:#64748b; font-size: 14px;">Review your parking reservation details and select an instant payment method.</p>
+
+                <div class="pay-grid">
+                    <!-- SUMMARY -->
+                    <div class="pay-card">
+                        <h3 style="color:#0f172a; margin-bottom: 12px;"><i class="fa-solid fa-receipt"></i> Booking Summary</h3>
+
+                        <div class="pay-row">
+                            <span>Booking ID</span>
+                            <strong>#BK-{{ booking.booking_id if booking else '20260001' }}</strong>
+                        </div>
+                        <div class="pay-row">
+                            <span>Vehicle Number</span>
+                            <strong>{{ booking.vehicle_number if booking else 'KA01AB1234' }}</strong>
+                        </div>
+                        <div class="pay-row">
+                            <span>Allocated Slot</span>
+                            <strong style="color:#2563eb;">{{ booking.slot_number if booking else 'A4' }} ({{ booking.slot_type if booking else 'Standard' }})</strong>
+                        </div>
+                        <div class="pay-row">
+                            <span>Booking Date</span>
+                            <strong>{{ booking.booking_time.split(' ')[0] if (booking and booking.booking_time) else 'Today' }}</strong>
+                        </div>
+                        <div class="pay-row">
+                            <span>Entry Time</span>
+                            <strong>{{ booking.entry_time if booking else '10:00 AM' }}</strong>
+                        </div>
+                        <div class="pay-row">
+                            <span>Exit Time</span>
+                            <strong>{{ booking.exit_time if booking else '12:00 PM' }}</strong>
+                        </div>
+                        <div class="pay-row" style="margin-top: 10px; padding-top: 12px; border-top: 2px solid #cbd5e1; font-size: 16px;">
+                            <strong>Total Parking Fee</strong>
+                            <strong style="color:#16a34a; font-size: 20px;">₹{{ (booking.amount | int) if booking else '60' }}</strong>
+                        </div>
+                    </div>
+
+                    <!-- UPI SELECTION -->
+                    <div class="pay-card">
+                        <h3 style="color:#0f172a; margin-bottom: 10px;"><i class="fa-solid fa-mobile-screen-button"></i> Select UPI Application</h3>
+                        <p style="font-size: 12.5px; color:#64748b;">Instant verified settlement with automatic QR pass issuance.</p>
+
+                        <div class="apps">
+                            <div class="app-item selected" onclick="selectApp(this, 'PhonePe')">
+                                <div class="app-icon" style="color:#5f259f;"><i class="fa-solid fa-wallet"></i></div>
+                                <b>PhonePe</b>
+                            </div>
+                            <div class="app-item" onclick="selectApp(this, 'Google Pay')">
+                                <div class="app-icon" style="color:#ea4335;"><i class="fa-brands fa-google-pay"></i></div>
+                                <b>Google Pay</b>
+                            </div>
+                            <div class="app-item" onclick="selectApp(this, 'Paytm')">
+                                <div class="app-icon" style="color:#00b9f5;"><i class="fa-solid fa-money-bill-wave"></i></div>
+                                <b>Paytm</b>
+                            </div>
+                            <div class="app-item" onclick="selectApp(this, 'BHIM UPI')">
+                                <div class="app-icon" style="color:#f97316;"><i class="fa-solid fa-building-columns"></i></div>
+                                <b>BHIM UPI</b>
+                            </div>
+                            <div class="app-item" onclick="selectApp(this, 'Amazon Pay')">
+                                <div class="app-icon" style="color:#f59e0b;"><i class="fa-brands fa-amazon-pay"></i></div>
+                                <b>Amazon Pay</b>
+                            </div>
+                            <div class="app-item" onclick="selectApp(this, 'Net Banking / Card')">
+                                <div class="app-icon" style="color:#2563eb;"><i class="fa-solid fa-credit-card"></i></div>
+                                <b>Card / UPI</b>
+                            </div>
+                        </div>
+
+                        <button type="button" class="btn btn-primary" style="width: 100%; padding: 14px; font-size: 15px;" id="payBtn" onclick="processPayment()">
+                            <i class="fa-solid fa-lock"></i> Pay ₹{{ (booking.amount | int) if booking else '60' }} & Generate QR Pass
+                        </button>
+
+                        <p style="margin-top: 16px; font-size: 12px; color: #64748b; line-height: 1.5;">
+                            <i class="fa-solid fa-circle-info" style="color:#2563eb;"></i> <strong>Workflow:</strong> Book Slot → Review → Instant Payment → Secure QR Generation → Print/Download QR → Gate Barcode Scan.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            © 2026 Smart Parking Management System • 256-bit Encrypted Transaction Gateway
+        </div>
+    </div>
+
+    <script src="/static/js/script.js"></script>
+    <script>
+        let selectedMethod = "PhonePe";
+        const currentBookingId = {{ booking.booking_id if booking else 1 }};
+        const payableAmount = {{ booking.amount if booking else 60.0 }};
+
+        function selectApp(element, name) {
+            document.querySelectorAll(".app-item").forEach(el => el.classList.remove("selected"));
+            element.classList.add("selected");
+            selectedMethod = name;
+        }
+
+        async function processPayment() {
+            const btn = document.getElementById("payBtn");
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Processing Payment...`;
+
+            try {
+                const res = await fetch("/api/payment", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        booking_id: currentBookingId,
+                        amount: payableAmount,
+                        payment_method: selectedMethod
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    window.location.href = `/qr?booking_id=${currentBookingId}`;
+                } else {
+                    alert(data.error || "Payment failed.");
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fa-solid fa-lock"></i> Retry Payment`;
+                }
+            } catch (e) {
+                alert("Error connecting to payment gateway.");
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-lock"></i> Retry Payment`;
+            }
+        }
+    </script>
+</body>
+</html>

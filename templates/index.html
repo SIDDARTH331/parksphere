@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Parking System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1e3a8a, #2563eb, #0284c7);
+            color: #1e293b;
+            padding: 20px;
+        }
+        .container {
+            text-align: center;
+            background: white;
+            padding: 50px 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+            max-width: 480px;
+            width: 100%;
+        }
+        .icon {
+            font-size: 60px;
+            color: #2563eb;
+            margin-bottom: 20px;
+        }
+        h1 {
+            font-size: 26px;
+            color: #0f172a;
+            margin-bottom: 12px;
+        }
+        p {
+            color: #64748b;
+            font-size: 15px;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+        .btn-start {
+            display: inline-block;
+            width: 100%;
+            padding: 15px 35px;
+            font-size: 16px;
+            font-weight: 600;
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+        }
+        .btn-start:hover {
+            background: #1d4ed8;
+            transform: translateY(-2px);
+        }
+        .badge-bar {
+            margin-top: 25px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            font-size: 12px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="icon">
+            <i class="fa-solid fa-square-parking"></i>
+        </div>
+        <h1>Smart Parking System</h1>
+        <p>Real-time slot reservation, automated QR pass authentication, digital payments, and 24×7 smart assistance.</p>
+        <a href="/login" class="btn-start">
+            <i class="fa-solid fa-right-to-bracket"></i> Login to Portal
+        </a>
+        <div class="badge-bar">
+            <span><i class="fa-solid fa-shield-halved"></i> Secure</span>
+            <span>•</span>
+            <span><i class="fa-solid fa-bolt"></i> Real-time</span>
+            <span>•</span>
+            <span><i class="fa-solid fa-qrcode"></i> QR Entry</span>
+        </div>
+    </div>
+</body>
+</html>

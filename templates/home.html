@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Parking Management System - Home</title>
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo">
+            <i class="fa-solid fa-square-parking"></i><br>
+            Smart Parking
+        </div>
+        <div class="menu">
+            <a href="/home" class="active"><i class="fa fa-house"></i> <span>Home</span></a>
+            <a href="/dashboard"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
+            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
+            <a href="/parking"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
+            <a href="/payment"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
+            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
+            <a href="/exit"><i class="fa fa-door-open"></i> <span>Exit Gate</span></a>
+            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
+            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
+            <a href="/customer-care"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
+            <a href="/settings"><i class="fa fa-gear"></i> <span>Settings</span></a>
+            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+        <div class="topbar">
+            <div class="topbar-left">
+                <h2>🏠 Home</h2>
+                <div class="topbar-time" id="currentTime">Loading...</div>
+            </div>
+
+            <div class="profile-container">
+                <button class="profile-btn" onclick="toggleProfile()">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>{{ user.username if user else 'Admin' }}</span>
+                    <i class="fa-solid fa-caret-down"></i>
+                </button>
+
+                <div class="profile-dropdown" id="profileDropdown">
+                    <div class="profile-header">
+                        <i class="fa-solid fa-circle-user"></i>
+                        <h3>{{ user.username if user else 'Administrator' }}</h3>
+                        <p>{{ user.role if user else 'Super Administrator' }}</p>
+                    </div>
+                    <hr>
+                    <p><strong>Email:</strong> <span>{{ user.email if user else 'admin@gmail.com' }}</span></p>
+                    <p><strong>Phone:</strong> <span>{{ user.phone if user else '+91 9876543210' }}</span></p>
+                    <p><strong>Parking ID:</strong> <span>#SPK-{{ user.id if user else '01' }}</span></p>
+                    <p><strong>Status:</strong> <span class="badge badge-success">Active</span></p>
+                    <hr>
+                    <a href="/settings"><i class="fa-solid fa-gear"></i> Profile Settings</a>
+                    <a href="/logout" style="color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="hero">
+            <h1>Welcome back, {{ user.username if user else 'Administrator' }}!</h1>
+            <p>
+                Manage real-time parking spaces, QR pass verifications, UPI transactions, visual layout diagnostics, and 24×7 intelligent customer assistance directly from your unified hub.
+            </p>
+        </div>
+
+        <!-- STATS -->
+        <div class="stats">
+            <div class="stat-card">
+                <i class="fa-solid fa-square-parking"></i>
+                <h4>Available Slots</h4>
+                <h2 class="counter">{{ stats.available_slots }}</h2>
+            </div>
+            <div class="stat-card">
+                <i class="fa-solid fa-car"></i>
+                <h4>Occupied Slots</h4>
+                <h2 class="counter">{{ stats.occupied_slots }}</h2>
+            </div>
+            <div class="stat-card">
+                <i class="fa-solid fa-indian-rupee-sign"></i>
+                <h4>Today's Revenue</h4>
+                <h2 class="counter">₹{{ stats.revenue_today | int }}</h2>
+            </div>
+            <div class="stat-card">
+                <i class="fa-solid fa-calendar-check"></i>
+                <h4>Today's Bookings</h4>
+                <h2 class="counter">{{ stats.bookings_today }}</h2>
+            </div>
+        </div>
+
+        <!-- QUICK SERVICES -->
+        <div class="services">
+            <a href="/dashboard" class="service">
+                <i class="fa-solid fa-chart-line"></i>
+                <h3>Dashboard</h3>
+                <p>View live parking statistics & floor layout.</p>
+            </a>
+            <a href="/slotbooking" class="service">
+                <i class="fa-solid fa-calendar-check"></i>
+                <h3>Book Slot</h3>
+                <p>Reserve parking slot with instant rate preview.</p>
+            </a>
+            <a href="/parking" class="service">
+                <i class="fa-solid fa-car"></i>
+                <h3>Parking Slots</h3>
+                <p>Explore slot statuses (A1–B10) live.</p>
+            </a>
+            <a href="/payment" class="service">
+                <i class="fa-solid fa-money-check-dollar"></i>
+                <h3>Payments</h3>
+                <p>Simulate UPI & check payment history.</p>
+            </a>
+            <a href="/qr" class="service">
+                <i class="fa-solid fa-qrcode"></i>
+                <h3>My QR Pass</h3>
+                <p>Generate & download entry QR passes.</p>
+            </a>
+            <a href="/history" class="service">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <h3>History</h3>
+                <p>Track check-ins, check-outs & vehicle logs.</p>
+            </a>
+            <a href="/reports" class="service">
+                <i class="fa-solid fa-chart-column"></i>
+                <h3>Reports</h3>
+                <p>Occupancy analytics & revenue trends.</p>
+            </a>
+            <a href="/customer-care" class="service">
+                <i class="fa-solid fa-robot"></i>
+                <h3>AI Customer Care</h3>
+                <p>24×7 smart conversational parking support.</p>
+            </a>
+            <a href="/settings" class="service">
+                <i class="fa-solid fa-gear"></i>
+                <h3>Settings</h3>
+                <p>Modify charges, operating hours & profile.</p>
+            </a>
+            <a href="/logout" class="service">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                <h3>Logout</h3>
+                <p>Sign out securely from system.</p>
+            </a>
+        </div>
+
+        <!-- AI CUSTOMER CARE WIDGET -->
+        <div class="section">
+            <h2><i class="fa-solid fa-robot" style="color:#2563eb;"></i> AI Customer Care Assistant</h2>
+            <p style="color:#64748b; margin-bottom: 16px;">
+                Have any parking inquiries? Ask below for instant answers regarding slots, rates, UPI refunds, or QR entry passes.
+            </p>
+
+            <div class="chat-container">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="chat-bubble bot">
+                        <strong>🤖 AI Assistant:</strong> Hello! Welcome to Smart Parking Support. How can I assist you with your parking today?
+                    </div>
+                </div>
+                <div class="chat-input-row">
+                    <input type="text" id="chatMessageInput" placeholder="Ask e.g. 'What are the parking charges?' or 'Are slots available?'">
+                    <button type="button" onclick="sendChatMessage()"><i class="fa-solid fa-paper-plane"></i> Send</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ANNOUNCEMENTS & PARKING TIPS -->
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; padding: 0 24px 24px;">
+            <div class="panel" style="margin:0;">
+                <h3><i class="fa-solid fa-bullhorn" style="color:#2563eb;"></i> Announcements</h3>
+                <ul style="list-style: none; padding: 0; line-height: 2;">
+                    <li><i class="fa-solid fa-circle-check" style="color:#22c55e;"></i> Parking Area A undergoes scheduled sensor checks Sundays 7 AM - 9 AM.</li>
+                    <li><i class="fa-solid fa-qrcode" style="color:#2563eb;"></i> Keep your generated QR code ready at the entry gate scanner.</li>
+                    <li><i class="fa-solid fa-bolt" style="color:#f59e0b;"></i> EV charging slots (Section B) are now online with standard rates.</li>
+                    <li><i class="fa-solid fa-microchip" style="color:#6366f1;"></i> Automated ANPR camera simulation active on gate test.</li>
+                </ul>
+            </div>
+
+            <div class="panel" style="margin:0;">
+                <h3><i class="fa-solid fa-lightbulb" style="color:#f59e0b;"></i> Parking Tips</h3>
+                <ul style="list-style: none; padding: 0; line-height: 2;">
+                    <li>✔ <strong>Pre-Book:</strong> Reserve your slot ahead of peak hours (10 AM - 1 PM).</li>
+                    <li>✔ <strong>Grace Period:</strong> 15-minute complimentary window allowed before check-in.</li>
+                    <li>✔ <strong>Paperless Entry:</strong> Display QR code on your smartphone at the scanner.</li>
+                    <li>✔ <strong>Support:</strong> AI Customer Care is available 24×7 for any transaction queries.</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="footer">
+            © 2026 Smart Parking Management System • Developed with Flask • SQLite • JavaScript<br>
+            Hardware Ready for Raspberry Pi 3B / ESP32 • Camera & Servo Barrier Gate Integration
+        </div>
+    </div>
+
+    <script src="/static/js/script.js"></script>
+</body>
+</html>

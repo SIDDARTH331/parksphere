@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exit Barrier Kiosk - Smart Parking</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .exit-wrap {
+            max-width: 950px;
+            margin: 24px auto;
+            background: white;
+            border-radius: 18px;
+            padding: 35px;
+            box-shadow: 0 6px 25px rgba(0,0,0,0.08);
+        }
+        .exit-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+        }
+        .card-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 24px;
+        }
+        .fare-box {
+            background: #f8fafc;
+            border-radius: 14px;
+            padding: 24px;
+            border: 1px solid #e2e8f0;
+        }
+        .fare-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+        .esp-status-card {
+            background: #0f172a;
+            color: white;
+            border-radius: 14px;
+            padding: 24px;
+            text-align: center;
+        }
+        .gate-icon {
+            font-size: 55px;
+            color: #f59e0b;
+            margin-bottom: 12px;
+            transition: 0.3s;
+        }
+        .gate-icon.open {
+            color: #22c55e;
+            transform: rotate(-45deg);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo">
+            <i class="fa-solid fa-square-parking"></i><br>
+            Smart Parking
+        </div>
+        <div class="menu">
+            <a href="/home"><i class="fa fa-house"></i> <span>Home</span></a>
+            <a href="/dashboard"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
+            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
+            <a href="/parking"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
+            <a href="/payment"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
+            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
+            <a href="/exit" class="active"><i class="fa fa-door-open"></i> <span>Exit Gate</span></a>
+            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
+            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
+            <a href="/customer-care"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
+            <a href="/settings"><i class="fa fa-gear"></i> <span>Settings</span></a>
+            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+        <div class="topbar">
+            <div class="topbar-left">
+                <h2>🚧 Vehicle Exit & Fare Settlement Kiosk</h2>
+                <div class="topbar-time" id="currentTime">Loading...</div>
+            </div>
+
+            <div class="profile-container">
+                <button class="profile-btn" onclick="toggleProfile()">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>{{ user.username if user else 'Admin' }}</span>
+                    <i class="fa-solid fa-caret-down"></i>
+                </button>
+            </div>
+        </div>
+
+        <div style="padding: 10px 24px;">
+            <div class="exit-wrap">
+                <div class="exit-header">
+                    <div>
+                        <h1 style="color:#0f172a; font-size: 22px;">Automated Exit Fare & Raspberry Pi Gate Control</h1>
+                        <p style="color:#64748b; font-size: 13.5px; margin-top: 4px;">Raspberry Pi computes parking duration ➔ Verifies payment ➔ Operates Exit Servo (GPIO 13)</p>
+                    </div>
+                    <span class="badge badge-primary" style="padding: 8px 14px; font-size: 13px;">Raspberry Pi Exit Gate Ready</span>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 20px;">
+                    <label style="font-weight: 600; color:#334155;">Select Parked Vehicle at Exit Gate:</label>
+                    <select id="vehicleSelect" class="form-control" onchange="loadExitFare(this.value)">
+                        <option value="">-- Choose Parked Vehicle --</option>
+                        {% for b in active_bookings %}
+                            <option value="{{ b.booking_id }}">
+                                {{ b.vehicle_number }} (Slot {{ b.slot_number }}) - Checked-in: {{ b.entry_time }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="card-grid">
+                    <!-- FARE CALCULATION -->
+                    <div class="fare-box">
+                        <h3 style="color:#0f172a; margin-bottom: 12px;"><i class="fa-solid fa-calculator" style="color:#2563eb;"></i> Duration & Fare Breakdown</h3>
+                        
+                        <div class="fare-row">
+                            <span>Vehicle Registration</span>
+                            <strong id="vehNo" style="color:#2563eb;">--</strong>
+                        </div>
+                        <div class="fare-row">
+                            <span>Occupied Slot</span>
+                            <strong id="slotNo">--</strong>
+                        </div>
+                        <div class="fare-row">
+                            <span>Arrival (Entry Time)</span>
+                            <span id="entryStamp" style="color:#64748b;">--</span>
+                        </div>
+                        <div class="fare-row">
+                            <span>Departure (Exit Time)</span>
+                            <span id="exitStamp" style="color:#64748b;">Now</span>
+                        </div>
+                        <div class="fare-row">
+                            <span>Total Elapsed Duration</span>
+                            <strong id="elapsedDuration">--</strong>
+                        </div>
+                        <div class="fare-row">
+                            <span>Total Computed Fare</span>
+                            <strong id="totalFare">--</strong>
+                        </div>
+                        <div class="fare-row" style="margin-top: 8px; padding-top: 12px; border-top: 2px solid #cbd5e1; font-size: 16px;">
+                            <strong>Balance Due at Exit</strong>
+                            <strong id="balanceDue" style="color:#ef4444; font-size: 20px;">₹0</strong>
+                        </div>
+
+                        <button id="verifyBtn" class="btn btn-primary" style="width: 100%; margin-top: 20px; padding: 14px; font-size: 15px;" onclick="verifyPaymentAndOpenGate()" disabled>
+                            <i class="fa-solid fa-check-to-slot"></i> Verify Payment & Open Exit Gate (GPIO 13)
+                        </button>
+                    </div>
+
+                    <!-- RASPBERRY PI STATUS -->
+                    <div class="esp-status-card">
+                        <div id="gateIcon" class="gate-icon">
+                            <i class="fa-solid fa-road-barrier"></i>
+                        </div>
+                        <h3 id="gateStatusText" style="margin-bottom: 8px;">Exit Barrier: CLOSED (0°)</h3>
+                        <p style="font-size: 13px; opacity: 0.8; line-height: 1.6; margin-bottom: 18px;">
+                            Direct Hardware PWM on Raspberry Pi Pin 33 (GPIO 13).
+                        </p>
+                        
+                        <div style="background: rgba(255,255,255,0.08); border-radius: 10px; padding: 12px; font-size: 12px; text-align: left;">
+                            <div><i class="fa-brands fa-raspberry-pi" style="color:#ef4444;"></i> <strong>Controller:</strong> Raspberry Pi 3B / 4</div>
+                            <div><i class="fa-solid fa-bolt" style="color:#f59e0b;"></i> <strong>Actuator:</strong> SG90 Exit Servo (Pin 33 / GPIO 13)</div>
+                            <div><i class="fa-solid fa-circle" style="color:#22c55e; font-size: 9px;"></i> <strong>Status:</strong> Ready for Vehicle Clearance</div>
+                        </div>
+
+                        <button class="btn btn-secondary" style="width:100%; margin-top: 16px; font-size: 12px;" onclick="simulateDirectExitTrigger()">
+                            <i class="fa-solid fa-play"></i> Test Exit Servo (GPIO 13) Now
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            © 2026 Smart Parking Management System • Automated Hardware Barrier Control
+        </div>
+    </div>
+
+    <script src="/static/js/script.js"></script>
+    <script>
+        let currentBookingId = null;
+
+        async function loadExitFare(bookingId) {
+            if (!bookingId) {
+                document.getElementById("verifyBtn").disabled = true;
+                return;
+            }
+            currentBookingId = bookingId;
+
+            try {
+                const res = await fetch(`/api/gate/calculate-exit/${bookingId}`);
+                const data = await res.json();
+                if (data.success) {
+                    const info = data.fare_info;
+                    document.getElementById("vehNo").innerText = info.vehicle_number;
+                    document.getElementById("slotNo").innerText = `Slot ${info.slot_number}`;
+                    document.getElementById("entryStamp").innerText = info.entry_time;
+                    document.getElementById("exitStamp").innerText = info.exit_time;
+                    document.getElementById("elapsedDuration").innerText = `${info.duration_hours} Hour(s)`;
+                    document.getElementById("totalFare").innerText = `₹${info.total_fare}`;
+                    document.getElementById("balanceDue").innerText = `₹${info.balance_due}`;
+                    document.getElementById("verifyBtn").disabled = false;
+                }
+            } catch (e) {
+                alert("Failed to calculate exit fare.");
+            }
+        }
+
+        async function verifyPaymentAndOpenGate() {
+            if (!currentBookingId) return;
+
+            const btn = document.getElementById("verifyBtn");
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Opening Exit Barrier (GPIO 13)...`;
+
+            try {
+                const res = await fetch("/api/gate/exit-pay-and-open", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ booking_id: currentBookingId, payment_method: "UPI" })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    // Update visual gate
+                    const icon = document.getElementById("gateIcon");
+                    const statusText = document.getElementById("gateStatusText");
+                    icon.classList.add("open");
+                    statusText.innerText = "Exit Barrier: OPEN (90°)";
+                    statusText.style.color = "#22c55e";
+
+                    alert("✓ " + data.message);
+
+                    setTimeout(() => {
+                        icon.classList.remove("open");
+                        statusText.innerText = "Exit Barrier: CLOSED (0°)";
+                        statusText.style.color = "white";
+                        location.reload();
+                    }, 6000);
+                }
+            } catch (e) {
+                alert("Error opening exit gate.");
+            }
+        }
+
+        async function simulateDirectExitTrigger() {
+            try {
+                // Trigger ESP32 directly
+                const res = await fetch("/api/gate/exit-pay-and-open", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ booking_id: {{ active_bookings[0].booking_id if active_bookings else 1 }} })
+                });
+                const data = await res.json();
+                const icon = document.getElementById("gateIcon");
+                const statusText = document.getElementById("gateStatusText");
+                icon.classList.add("open");
+                statusText.innerText = "Exit Barrier: OPEN (90°)";
+                statusText.style.color = "#22c55e";
+
+                setTimeout(() => {
+                    icon.classList.remove("open");
+                    statusText.innerText = "Exit Barrier: CLOSED (0°)";
+                    statusText.style.color = "white";
+                }, 5000);
+            } catch (e) {
+                alert("Simulated exit command sent.");
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - Smart Parking System</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .settings-wrap {
+            max-width: 1100px;
+            margin: 24px auto;
+            background: #fff;
+            border-radius: 18px;
+            padding: 35px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.06);
+        }
+        .set-section {
+            margin-bottom: 30px;
+            padding: 24px;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            background: #f8fafc;
+        }
+        .set-section h2 {
+            margin-bottom: 18px;
+            color: #1e3a8a;
+            font-size: 17px;
+            font-weight: 600;
+        }
+        .switch-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+        .switch-row:last-child {
+            border-bottom: none;
+        }
+        .switch-row input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: #2563eb;
+        }
+        .sys-info {
+            background: #ffffff;
+            padding: 16px;
+            border-radius: 10px;
+            line-height: 1.9;
+            font-size: 13.5px;
+            color: #334155;
+            border: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo">
+            <i class="fa-solid fa-square-parking"></i><br>
+            Smart Parking
+        </div>
+        <div class="menu">
+            <a href="/home"><i class="fa fa-house"></i> <span>Home</span></a>
+            <a href="/dashboard"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
+            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
+            <a href="/parking"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
+            <a href="/payment"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
+            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
+            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
+            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
+            <a href="/customer-care"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
+            <a href="/settings" class="active"><i class="fa fa-gear"></i> <span>Settings</span></a>
+            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+        <div class="topbar">
+            <div class="topbar-left">
+                <h2>⚙ System Preferences & Settings</h2>
+                <div class="topbar-time" id="currentTime">Loading...</div>
+            </div>
+
+            <div class="profile-container">
+                <button class="profile-btn" onclick="toggleProfile()">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>{{ user.username if user else 'Admin' }}</span>
+                    <i class="fa-solid fa-caret-down"></i>
+                </button>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <div class="profile-header">
+                        <i class="fa-solid fa-circle-user"></i>
+                        <h3>{{ user.username if user else 'Admin' }}</h3>
+                        <p>{{ user.role if user else 'Super Administrator' }}</p>
+                    </div>
+                    <hr>
+                    <a href="/settings"><i class="fa-solid fa-gear"></i> Profile Settings</a>
+                    <a href="/logout" style="color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                </div>
+            </div>
+        </div>
+
+        <div style="padding: 10px 24px;">
+            <div class="settings-wrap">
+                <h1 style="color: #2563eb; font-size: 24px; margin-bottom: 4px;"><i class="fa-solid fa-sliders"></i> Configuration Center</h1>
+                <p style="color: #64748b; font-size: 14px; margin-bottom: 25px;">Fine-tune administrative access, parking tariffs, alerts, and system telemetry.</p>
+
+                <div id="saveAlert" style="display:none; padding: 14px; background:#dcfce7; color:#15803d; border-radius:10px; margin-bottom: 20px; font-weight: 500;">
+                    <i class="fa-solid fa-circle-check"></i> System settings updated successfully!
+                </div>
+
+                <form id="settingsForm" onsubmit="saveSettings(event)">
+                    <!-- ADMIN PROFILE -->
+                    <div class="set-section">
+                        <h2><i class="fa-solid fa-user-shield"></i> Administrator Profile</h2>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+                            <div class="form-group">
+                                <label>Administrator Name</label>
+                                <input type="text" id="adminName" class="form-control" value="{{ user.username if user else 'Admin' }}">
+                            </div>
+                            <div class="form-group">
+                                <label>Email Address</label>
+                                <input type="email" id="adminEmail" class="form-control" value="{{ user.email if user else 'admin@gmail.com' }}">
+                            </div>
+                            <div class="form-group">
+                                <label>Mobile Number</label>
+                                <input type="text" id="adminPhone" class="form-control" value="{{ user.phone if user else '+91 9876543210' }}">
+                            </div>
+                            <div class="form-group">
+                                <label>Role</label>
+                                <input type="text" class="form-control" value="{{ user.role if user else 'Super Administrator' }}" readonly style="background:#e2e8f0;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PARKING CONFIGURATION -->
+                    <div class="set-section">
+                        <h2><i class="fa-solid fa-square-parking"></i> Parking Facility & Tariff Rules</h2>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+                            <div class="form-group">
+                                <label>Total Parking Slots</label>
+                                <input type="number" id="totalSlots" class="form-control" value="{{ settings.get('total_slots', '100') }}">
+                            </div>
+                            <div class="form-group">
+                                <label>Parking Charge (₹ Per Hour)</label>
+                                <input type="number" id="hourlyRate" class="form-control" value="{{ settings.get('hourly_rate', '30') }}">
+                            </div>
+                            <div class="form-group">
+                                <label>Facility Opening Time</label>
+                                <input type="time" id="openingTime" class="form-control" value="{{ settings.get('opening_time', '08:00') }}">
+                            </div>
+                            <div class="form-group">
+                                <label>Facility Closing Time</label>
+                                <input type="time" id="closingTime" class="form-control" value="{{ settings.get('closing_time', '22:00') }}">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- NOTIFICATIONS -->
+                    <div class="set-section">
+                        <h2><i class="fa-solid fa-bell"></i> Notification Settings</h2>
+                        <div class="switch-row">
+                            <span>Email Booking Confirmations</span>
+                            <input type="checkbox" id="emailNotif" {% if settings.get('email_notifications') != 'false' %}checked{% endif %}>
+                        </div>
+                        <div class="switch-row">
+                            <span>SMS Alerts for Gate Entry / Exit</span>
+                            <input type="checkbox" id="smsNotif" {% if settings.get('sms_notifications') == 'true' %}checked{% endif %}>
+                        </div>
+                        <div class="switch-row">
+                            <span>Low Parking Capacity Alert (&lt; 15% slots)</span>
+                            <input type="checkbox" id="lowAlert" {% if settings.get('low_parking_alert') != 'false' %}checked{% endif %}>
+                        </div>
+                        <div class="switch-row">
+                            <span>Instant UPI Settlement Notifications</span>
+                            <input type="checkbox" id="payNotif" {% if settings.get('payment_notifications') != 'false' %}checked{% endif %}>
+                        </div>
+                    </div>
+
+                    <!-- APPEARANCE & SECURITY -->
+                    <div class="set-section">
+                        <h2><i class="fa-solid fa-palette"></i> Appearance & Security</h2>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px;">
+                            <div class="form-group">
+                                <label>UI Theme</label>
+                                <select id="themeSelect" class="form-control">
+                                    <option value="Light Theme" {% if settings.get('theme') == 'Light Theme' %}selected{% endif %}>Light Professional</option>
+                                    <option value="Dark Theme" {% if settings.get('theme') == 'Dark Theme' %}selected{% endif %}>Dark Modern</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>System Language</label>
+                                <select id="languageSelect" class="form-control">
+                                    <option value="English">English</option>
+                                    <option value="Kannada">Kannada</option>
+                                    <option value="Hindi">Hindi</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="switch-row">
+                            <span>QR Code Security Validation at Barrier Gate</span>
+                            <input type="checkbox" id="qrValid" {% if settings.get('qr_validation') != 'false' %}checked{% endif %}>
+                        </div>
+                        <div class="switch-row">
+                            <span>Auto-expire Session after Inactivity</span>
+                            <input type="checkbox" id="autoLogout" {% if settings.get('auto_logout') != 'false' %}checked{% endif %}>
+                        </div>
+                    </div>
+
+                    <!-- SYSTEM INFO -->
+                    <div class="set-section">
+                        <h2><i class="fa-solid fa-laptop-code"></i> Hardware & Engine Diagnostics</h2>
+                        <div class="sys-info">
+                            <strong>Platform:</strong> Smart Parking Management System v1.0<br>
+                            <strong>Core Stack:</strong> Python Flask • SQLite / MySQL • JavaScript ES6<br>
+                            <strong>Hardware Interface:</strong> Raspberry Pi 3B / ESP32 • USB Barcode Scanner • SG90 Barrier Servo<br>
+                            <strong>Telemetry:</strong> Live Slot Sensors (IR / Ultrasonic) Emulation Active<br>
+                            <strong>QR Code Engine:</strong> 256-bit Dynamic Token Generator Enabled
+                        </div>
+                    </div>
+
+                    <!-- FOOTER ACTIONS -->
+                    <div style="display: flex; gap: 14px; justify-content: flex-end;">
+                        <button type="submit" class="btn btn-primary" style="padding: 12px 28px;">
+                            <i class="fa-solid fa-floppy-disk"></i> Save Changes
+                        </button>
+                        <button type="button" class="btn btn-danger" onclick="location.reload()">
+                            <i class="fa-solid fa-rotate-left"></i> Reset
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="footer">
+            © 2026 Smart Parking Management System • Administrator Control Center
+        </div>
+    </div>
+
+    <script src="/static/js/script.js"></script>
+    <script>
+        async function saveSettings(e) {
+            e.preventDefault();
+            const alertBox = document.getElementById("saveAlert");
+
+            const payload = {
+                username: document.getElementById("adminName").value,
+                email: document.getElementById("adminEmail").value,
+                phone: document.getElementById("adminPhone").value,
+                total_slots: document.getElementById("totalSlots").value,
+                hourly_rate: document.getElementById("hourlyRate").value,
+                opening_time: document.getElementById("openingTime").value,
+                closing_time: document.getElementById("closingTime").value,
+                email_notifications: document.getElementById("emailNotif").checked,
+                sms_notifications: document.getElementById("smsNotif").checked,
+                low_parking_alert: document.getElementById("lowAlert").checked,
+                payment_notifications: document.getElementById("payNotif").checked,
+                theme: document.getElementById("themeSelect").value,
+                language: document.getElementById("languageSelect").value,
+                qr_validation: document.getElementById("qrValid").checked,
+                auto_logout: document.getElementById("autoLogout").checked
+            };
+
+            try {
+                const res = await fetch("/api/settings", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alertBox.style.display = "block";
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    setTimeout(() => { alertBox.style.display = "none"; }, 4000);
+                }
+            } catch (err) {
+                alert("Failed to save settings.");
+            }
+        }
+    </script>
+</body>
+</html>

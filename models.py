@@ -1,0 +1,449 @@
+# ============================================================
+# Smart Parking Management System - Data Models & Business Logic
+# Author : Siddarth (Integrated for Flask & SQLite/MySQL)
+# ============================================================
+
+import os
+import secrets
+from datetime import datetime, timedelta
+from database import execute_query, get_connection
+
+# ============================================================
+# USER MODULE
+# ============================================================
+
+def create_user(username, email, phone, password, role="User"):
+    query = """
+    INSERT INTO users (username, email, phone, password, role)
+    VALUES (?, ?, ?, ?, ?)
+    """
+    try:
+        user_id = execute_query(query, (username, email, phone, password, role), commit=True)
+        return {"id": user_id, "username": username, "email": email, "role": role}
+    except Exception as e:
+        print(f"[Models] Error creating user: {e}")
+        return None
+
+
+def login_user(email, password):
+    query = "SELECT * FROM users WHERE email = ? AND password = ?"
+    user = execute_query(query, (email, password), fetch_one=True)
+    return user
+
+
+def get_user(user_id):
+    query = "SELECT id, username, email, phone, role, created_at FROM users WHERE id = ?"
+    return execute_query(query, (user_id,), fetch_one=True)
+
+
+def update_user(user_id, username, email, phone, role=None):
+    if role:
+        query = "UPDATE users SET username = ?, email = ?, phone = ?, role = ? WHERE id = ?"
+        params = (username, email, phone, role, user_id)
+    else:
+        query = "UPDATE users SET username = ?, email = ?, phone = ? WHERE id = ?"
+        params = (username, email, phone, user_id)
+    execute_query(query, params, commit=True)
+    return get_user(user_id)
+
+
+def change_password(user_id, old_password, new_password):
+    user = execute_query("SELECT id FROM users WHERE id = ? AND password = ?", (user_id, old_password), fetch_one=True)
+    if not user:
+        return False
+    execute_query("UPDATE users SET password = ? WHERE id = ?", (new_password, user_id), commit=True)
+    return True
+
+
+# ============================================================
+# PARKING SLOT MODULE
+# ============================================================
+
+def get_available_slots():
+    query = "SELECT * FROM parking_slots WHERE status = 'Available' ORDER BY slot_number ASC"
+    return execute_query(query, fetch_all=True)
+
+
+def get_all_slots():
+    query = "SELECT * FROM parking_slots ORDER BY slot_number ASC"
+    return execute_query(query, fetch_all=True)
+
+
+def get_slot_by_id(slot_id):
+    query = "SELECT * FROM parking_slots WHERE slot_id = ?"
+    return execute_query(query, (slot_id,), fetch_one=True)
+
+
+def get_slot_by_number(slot_number):
+    query = "SELECT * FROM parking_slots WHERE slot_number = ?"
+    return execute_query(query, (slot_number,), fetch_one=True)
+
+
+def update_slot_status(slot_id, status):
+    query = "UPDATE parking_slots SET status = ? WHERE slot_id = ?"
+    execute_query(query, (status, slot_id), commit=True)
+    return True
+
+
+# ============================================================
+# BOOKING MODULE
+# ============================================================
+
+def create_booking(user_id, slot_id, vehicle_number, entry_time=None, exit_time=None, amount=30.0):
+    now = datetime.now()
+    if not entry_time:
+        entry_time = now.strftime("%Y-%m-%d %H:%M:%S")
+    if not exit_time:
+        exit_time = (now + timedelta(hours=2)).strftime("%Y-%m-%d %H:%M:%S")
+
+    query = """
+    INSERT INTO bookings (user_id, slot_id, vehicle_number, booking_time, entry_time, exit_time, amount, booking_status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 'Confirmed')
+    """
+    booking_id = execute_query(query, (user_id, slot_id, vehicle_number.upper(), now.strftime("%Y-%m-%d %H:%M:%S"), entry_time, exit_time, amount), commit=True)
+
+    # Mark slot as Reserved / Occupied
+    update_slot_status(slot_id, "Reserved")
+
+    # Log to parking history
+    log_history(booking_id, f"Slot booked for vehicle {vehicle_number.upper()}")
+
+    return booking_id
+
+
+def cancel_booking(booking_id):
+    booking = get_booking(booking_id)
+    if not booking:
+        return False
+    execute_query("UPDATE bookings SET booking_status = 'Cancelled' WHERE booking_id = ?", (booking_id,), commit=True)
+    if booking.get("slot_id"):
+        update_slot_status(booking["slot_id"], "Available")
+    log_history(booking_id, f"Booking #{booking_id} cancelled")
+    return True
+
+
+def get_booking(booking_id):
+    query = """
+    SELECT b.*, u.username, u.email, u.phone, s.slot_number, s.slot_type
+    FROM bookings b
+    LEFT JOIN users u ON b.user_id = u.id
+    LEFT JOIN parking_slots s ON b.slot_id = s.slot_id
+    WHERE b.booking_id = ?
+    """
+    return execute_query(query, (booking_id,), fetch_one=True)
+
+
+def get_recent_bookings(limit=10):
+    query = """
+    SELECT b.*, u.username, s.slot_number, p.payment_status
+    FROM bookings b
+    LEFT JOIN users u ON b.user_id = u.id
+    LEFT JOIN parking_slots s ON b.slot_id = s.slot_id
+    LEFT JOIN payments p ON b.booking_id = p.booking_id
+    ORDER BY b.booking_id DESC
+    LIMIT ?
+    """
+    return execute_query(query, (limit,), fetch_all=True)
+
+
+def get_user_bookings(user_id):
+    query = """
+    SELECT b.*, s.slot_number, s.slot_type, p.payment_status, p.payment_method
+    FROM bookings b
+    LEFT JOIN parking_slots s ON b.slot_id = s.slot_id
+    LEFT JOIN payments p ON b.booking_id = p.booking_id
+    WHERE b.user_id = ?
+    ORDER BY b.booking_id DESC
+    """
+    return execute_query(query, (user_id,), fetch_all=True)
+
+
+# ============================================================
+# PAYMENT MODULE
+# ============================================================
+
+def make_payment(booking_id, amount, payment_method="UPI", payment_status="Success"):
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    query = """
+    INSERT INTO payments (booking_id, amount, payment_method, payment_status, payment_time)
+    VALUES (?, ?, ?, ?, ?)
+    """
+    payment_id = execute_query(query, (booking_id, amount, payment_method, payment_status, now), commit=True)
+    log_history(booking_id, f"Payment of ₹{amount} received via {payment_method}")
+    return payment_id
+
+
+def payment_history():
+    query = """
+    SELECT p.*, b.vehicle_number, s.slot_number, u.username
+    FROM payments p
+    JOIN bookings b ON p.booking_id = b.booking_id
+    LEFT JOIN parking_slots s ON b.slot_id = s.slot_id
+    LEFT JOIN users u ON b.user_id = u.id
+    ORDER BY p.payment_id DESC
+    """
+    return execute_query(query, fetch_all=True)
+
+
+def get_booking_payment(booking_id):
+    query = "SELECT * FROM payments WHERE booking_id = ? ORDER BY payment_id DESC LIMIT 1"
+    return execute_query(query, (booking_id,), fetch_one=True)
+
+
+# ============================================================
+# QR CODE MODULE
+# ============================================================
+
+def generate_qr(booking_id, qr_dir):
+    """
+    Generates a secure QR code image for a booking and saves to static/qr_codes.
+    """
+    booking = get_booking(booking_id)
+    if not booking:
+        return None
+
+    token = secrets.token_hex(8)
+    qr_data = (
+        f"SMART-PARK:ID={booking_id}:"
+        f"VEHICLE={booking.get('vehicle_number', '')}:"
+        f"SLOT={booking.get('slot_number', '')}:"
+        f"TOKEN={token}"
+    )
+
+    os.makedirs(qr_dir, exist_ok=True)
+    filename = f"qr_booking_{booking_id}.png"
+    filepath = os.path.join(qr_dir, filename)
+    rel_path = f"qr_codes/{filename}"
+
+    try:
+        import qrcode
+        qr = qrcode.QRCode(
+            version=1,
+            error_correction=qrcode.constants.ERROR_CORRECT_M,
+            box_size=10,
+            border=2,
+        )
+        qr.add_data(qr_data)
+        qr.make(fit=True)
+        img = qr.make_image(fill_color="#1e3a8a", back_color="white")
+        img.save(filepath)
+    except Exception as e:
+        print(f"[Models] QR Generation fallback: {e}")
+        rel_path = f"https://api.qrserver.com/v1/create-qr-code/?size=220x220&data={qr_data}"
+
+    # Save to database
+    query = """
+    INSERT INTO qr_codes (booking_id, qr_path, qr_token, generated_at)
+    VALUES (?, ?, ?, ?)
+    """
+    execute_query(query, (booking_id, rel_path, token, datetime.now().strftime("%Y-%m-%d %H:%M:%S")), commit=True)
+    log_history(booking_id, "QR Pass generated")
+    return {"qr_path": rel_path, "token": token}
+
+
+def get_qr(booking_id):
+    query = "SELECT * FROM qr_codes WHERE booking_id = ? ORDER BY qr_id DESC LIMIT 1"
+    return execute_query(query, (booking_id,), fetch_one=True)
+
+
+# ============================================================
+# PARKING ENTRY / EXIT
+# ============================================================
+
+def vehicle_entry(booking_id):
+    booking = get_booking(booking_id)
+    if not booking:
+        return False
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    execute_query("UPDATE bookings SET entry_time = ?, booking_status = 'Active' WHERE booking_id = ?", (now, booking_id), commit=True)
+    if booking.get("slot_id"):
+        update_slot_status(booking["slot_id"], "Occupied")
+    log_history(booking_id, f"Vehicle {booking.get('vehicle_number')} checked-in at Entry Gate")
+    return True
+
+
+def update_slot_by_number(slot_number, status, distance_cm=None):
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    if distance_cm is not None:
+        query = "UPDATE parking_slots SET status = ?, distance_cm = ?, last_sensor_update = ? WHERE slot_number = ?"
+        execute_query(query, (status, float(distance_cm), now, slot_number), commit=True)
+    else:
+        query = "UPDATE parking_slots SET status = ?, last_sensor_update = ? WHERE slot_number = ?"
+        execute_query(query, (status, now, slot_number), commit=True)
+    return True
+
+
+def record_sensor_reading(slot_number, distance_cm, status):
+    """Saves raw ultrasonic sensor telemetry to the sensor_telemetry table."""
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    query = """
+    INSERT INTO sensor_telemetry (slot_number, distance_cm, status, recorded_at)
+    VALUES (?, ?, ?, ?)
+    """
+    execute_query(query, (slot_number, float(distance_cm), status, now), commit=True)
+    # Also update current slot state
+    update_slot_by_number(slot_number, status, distance_cm=distance_cm)
+
+
+def record_gate_event(gate_type, booking_id=None, vehicle_number=None, action="OPEN", method="USB_CAMERA_QR"):
+    """Logs physical barrier gate movements (Entry / Exit servos)."""
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    query = """
+    INSERT INTO gate_events (gate_type, booking_id, vehicle_number, action, method, triggered_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+    """
+    execute_query(query, (gate_type, booking_id, vehicle_number, action, method, now), commit=True)
+
+
+def get_gate_events(limit=20):
+    query = """
+    SELECT * FROM gate_events ORDER BY event_id DESC LIMIT ?
+    """
+    return execute_query(query, (limit,), fetch_all=True)
+
+
+def vehicle_exit(booking_id):
+    booking = get_booking(booking_id)
+    if not booking:
+        return False
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    execute_query("UPDATE bookings SET exit_time = ?, booking_status = 'Completed' WHERE booking_id = ?", (now, booking_id), commit=True)
+    if booking.get("slot_id"):
+        update_slot_status(booking["slot_id"], "Available")
+    log_history(booking_id, f"Vehicle {booking.get('vehicle_number')} checked-out at Exit Gate")
+    return True
+
+
+def calculate_exit_fare(booking_id, hourly_rate=30.0):
+    """
+    Calculates actual elapsed parking duration and fare upon arrival at Exit Gate.
+    """
+    booking = get_booking(booking_id)
+    if not booking:
+        return None
+
+    entry_str = booking.get("entry_time")
+    now = datetime.now()
+    if entry_str:
+        try:
+            entry_dt = datetime.strptime(entry_str, "%Y-%m-%d %H:%M:%S")
+        except ValueError:
+            entry_dt = now - timedelta(hours=1)
+    else:
+        entry_dt = now - timedelta(hours=1)
+
+    duration_seconds = max((now - entry_dt).total_seconds(), 60)
+    duration_hours = max(1, int((duration_seconds + 3599) // 3600))  # Round up to next hour
+
+    fare = duration_hours * hourly_rate
+
+    # Check if already paid
+    payment = get_booking_payment(booking_id)
+    already_paid = float(payment["amount"]) if payment and payment.get("payment_status") == "Success" else 0.0
+    balance_due = max(0.0, fare - already_paid)
+
+    return {
+        "booking_id": booking_id,
+        "vehicle_number": booking.get("vehicle_number"),
+        "slot_number": booking.get("slot_number"),
+        "entry_time": entry_str,
+        "exit_time": now.strftime("%Y-%m-%d %H:%M:%S"),
+        "duration_hours": duration_hours,
+        "total_fare": fare,
+        "already_paid": already_paid,
+        "balance_due": balance_due,
+        "is_cleared": balance_due <= 0.0
+    }
+
+
+# ============================================================
+# HISTORY
+# ============================================================
+
+def log_history(booking_id, action):
+    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    query = "INSERT INTO parking_history (booking_id, action, action_time) VALUES (?, ?, ?)"
+    execute_query(query, (booking_id, action, now), commit=True)
+
+
+def get_history(limit=50):
+    query = """
+    SELECT h.*, b.vehicle_number, s.slot_number
+    FROM parking_history h
+    LEFT JOIN bookings b ON h.booking_id = b.booking_id
+    LEFT JOIN parking_slots s ON b.slot_id = s.slot_id
+    ORDER BY h.history_id DESC
+    LIMIT ?
+    """
+    return execute_query(query, (limit,), fetch_all=True)
+
+
+# ============================================================
+# REPORTS & STATS
+# ============================================================
+
+def get_dashboard_stats():
+    total_slots = execute_query("SELECT COUNT(*) as c FROM parking_slots", fetch_one=True)["c"] or 0
+    available_slots = execute_query("SELECT COUNT(*) as c FROM parking_slots WHERE status = 'Available'", fetch_one=True)["c"] or 0
+    occupied_slots = execute_query("SELECT COUNT(*) as c FROM parking_slots WHERE status = 'Occupied'", fetch_one=True)["c"] or 0
+    reserved_slots = execute_query("SELECT COUNT(*) as c FROM parking_slots WHERE status = 'Reserved'", fetch_one=True)["c"] or 0
+
+    today = datetime.now().strftime("%Y-%m-%d")
+    revenue_today = execute_query("SELECT SUM(amount) as s FROM payments WHERE payment_status = 'Success' AND payment_time LIKE ?", (f"{today}%",), fetch_one=True)["s"] or 0.0
+    total_revenue = execute_query("SELECT SUM(amount) as s FROM payments WHERE payment_status = 'Success'", fetch_one=True)["s"] or 0.0
+
+    bookings_today = execute_query("SELECT COUNT(*) as c FROM bookings WHERE booking_time LIKE ?", (f"{today}%",), fetch_one=True)["c"] or 0
+    total_bookings = execute_query("SELECT COUNT(*) as c FROM bookings", fetch_one=True)["c"] or 0
+
+    return {
+        "total_slots": total_slots,
+        "available_slots": available_slots,
+        "occupied_slots": occupied_slots,
+        "reserved_slots": reserved_slots,
+        "revenue_today": float(revenue_today),
+        "total_revenue": float(total_revenue),
+        "bookings_today": bookings_today,
+        "total_bookings": total_bookings,
+        "occupancy_rate": round(((occupied_slots + reserved_slots) / max(total_slots, 1)) * 100, 1)
+    }
+
+
+def get_reports():
+    stats = get_dashboard_stats()
+    stats["registered_vehicles"] = execute_query("SELECT COUNT(DISTINCT vehicle_number) as c FROM bookings", fetch_one=True)["c"] or 0
+    stats["most_used_slot"] = execute_query("""
+        SELECT s.slot_number, COUNT(b.booking_id) as cnt
+        FROM bookings b
+        JOIN parking_slots s ON b.slot_id = s.slot_id
+        GROUP BY s.slot_number
+        ORDER BY cnt DESC LIMIT 1
+    """, fetch_one=True)
+    if stats["most_used_slot"]:
+        stats["most_used_slot"] = stats["most_used_slot"]["slot_number"]
+    else:
+        stats["most_used_slot"] = "A4"
+
+    stats["pending_payments"] = execute_query("SELECT COUNT(*) as c FROM bookings b LEFT JOIN payments p ON b.booking_id = p.booking_id WHERE p.payment_id IS NULL", fetch_one=True)["c"] or 0
+
+    return stats
+
+
+# ============================================================
+# SYSTEM SETTINGS
+# ============================================================
+
+def get_setting(key, default=None):
+    row = execute_query("SELECT setting_value FROM system_settings WHERE setting_key = ?", (key,), fetch_one=True)
+    return row["setting_value"] if row else default
+
+
+def set_setting(key, value):
+    execute_query("""
+        INSERT INTO system_settings (setting_key, setting_value) VALUES (?, ?)
+        ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value
+    """, (key, str(value)), commit=True)
+
+
+def get_all_settings():
+    rows = execute_query("SELECT setting_key, setting_value FROM system_settings", fetch_all=True)
+    return {r["setting_key"]: r["setting_value"] for r in rows}

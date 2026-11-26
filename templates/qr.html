@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Pass - Smart Parking</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .qr-wrap {
+            max-width: 900px;
+            margin: 24px auto;
+            background: #fff;
+            padding: 35px;
+            border-radius: 18px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+            text-align: center;
+        }
+        .success-banner {
+            color: #16a34a;
+            font-size: 26px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .qr-card-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 1fr;
+            gap: 25px;
+            margin-top: 30px;
+            text-align: left;
+        }
+        .qr-box {
+            background: #f8fafc;
+            padding: 24px;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+        }
+        .qr-image-holder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 250px;
+            border: 2px dashed #2563eb;
+            border-radius: 12px;
+            background: #fff;
+            padding: 10px;
+        }
+        .qr-image-holder img {
+            max-width: 220px;
+            max-height: 220px;
+            object-fit: contain;
+        }
+        .qr-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+        .qr-actions {
+            margin-top: 25px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        @media print {
+            .sidebar, .topbar, .footer, .qr-actions, .gate-sim-box {
+                display: none !important;
+            }
+            .main {
+                margin: 0 !important;
+                width: 100% !important;
+            }
+            .qr-wrap {
+                box-shadow: none !important;
+                border: 1px solid #000;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo">
+            <i class="fa-solid fa-square-parking"></i><br>
+            Smart Parking
+        </div>
+        <div class="menu">
+            <a href="/home"><i class="fa fa-house"></i> <span>Home</span></a>
+            <a href="/dashboard"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
+            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
+            <a href="/parking"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
+            <a href="/payment"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
+            <a href="/qr" class="active"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
+            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
+            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
+            <a href="/customer-care"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
+            <a href="/settings"><i class="fa fa-gear"></i> <span>Settings</span></a>
+            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+        <div class="topbar">
+            <div class="topbar-left">
+                <h2>📱 Digital Parking Pass</h2>
+                <div class="topbar-time" id="currentTime">Loading...</div>
+            </div>
+
+            <div class="profile-container">
+                <button class="profile-btn" onclick="toggleProfile()">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>{{ user.username if user else 'Admin' }}</span>
+                    <i class="fa-solid fa-caret-down"></i>
+                </button>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <div class="profile-header">
+                        <i class="fa-solid fa-circle-user"></i>
+                        <h3>{{ user.username if user else 'Admin' }}</h3>
+                        <p>{{ user.role if user else 'Super Administrator' }}</p>
+                    </div>
+                    <hr>
+                    <a href="/settings"><i class="fa-solid fa-gear"></i> Profile Settings</a>
+                    <a href="/logout" style="color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                </div>
+            </div>
+        </div>
+
+        <div style="padding: 10px 24px;">
+            <div class="qr-wrap">
+                <div class="success-banner">
+                    <i class="fa-solid fa-circle-check"></i> Reservation & Payment Confirmed
+                </div>
+                <p style="color:#64748b; margin-top: 6px;">Your parking slot has been reserved successfully. Present this QR pass at the entrance gate.</p>
+
+                <div class="qr-card-grid">
+                    <!-- DETAILS -->
+                    <div class="qr-box">
+                        <h3 style="color:#0f172a; margin-bottom: 12px;"><i class="fa-solid fa-id-badge"></i> Booking Details</h3>
+                        
+                        <div class="qr-row">
+                            <span>Booking ID</span>
+                            <strong>#BK-{{ booking.booking_id if booking else '20260001' }}</strong>
+                        </div>
+                        <div class="qr-row">
+                            <span>Vehicle Registration</span>
+                            <strong style="color:#2563eb;">{{ booking.vehicle_number if booking else 'KA01AB1234' }}</strong>
+                        </div>
+                        <div class="qr-row">
+                            <span>Allocated Slot</span>
+                            <strong style="color:#16a34a;">Slot {{ booking.slot_number if booking else 'A4' }}</strong>
+                        </div>
+                        <div class="qr-row">
+                            <span>Entry Time</span>
+                            <strong>{{ booking.entry_time if booking else '10:00 AM' }}</strong>
+                        </div>
+                        <div class="qr-row">
+                            <span>Exit Time</span>
+                            <strong>{{ booking.exit_time if booking else '02:00 PM' }}</strong>
+                        </div>
+                        <div class="qr-row">
+                            <span>Total Amount Paid</span>
+                            <strong style="color:#16a34a;">₹{{ (booking.amount | int) if booking else '120' }}</strong>
+                        </div>
+                        <div class="qr-row">
+                            <span>Status</span>
+                            <span class="badge badge-success">{{ booking.booking_status if booking else 'Confirmed' }}</span>
+                        </div>
+                    </div>
+
+                    <!-- QR IMAGE -->
+                    <div class="qr-box">
+                        <h3 style="color:#0f172a; margin-bottom: 12px;"><i class="fa-solid fa-qrcode"></i> Entry QR Code</h3>
+                        <div class="qr-image-holder">
+                            {% if qr_info and qr_info.qr_path %}
+                                <img src="/static/{{ qr_info.qr_path }}" alt="Smart Parking QR Code" id="qrImg">
+                            {% else %}
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=SMART-PARKING-BK-{{ booking.booking_id if booking else 'DEMO' }}" alt="QR Code" id="qrImg">
+                            {% endif %}
+                        </div>
+                        <p style="font-size: 11.5px; color:#64748b; text-align: center; margin-top: 8px;">
+                            Encrypted Token: <code>{{ qr_info.token if (qr_info and qr_info.token) else 'SPK-SECURE-8F3A' }}</code>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- ACTIONS -->
+                <div class="qr-actions">
+                    <button class="btn btn-primary" onclick="downloadQR()">
+                        <i class="fa-solid fa-download"></i> Download QR
+                    </button>
+                    <button class="btn" style="background:#16a34a; color:white;" onclick="window.print()">
+                        <i class="fa-solid fa-print"></i> Print QR Pass
+                    </button>
+                    <a href="/slotbooking" class="btn btn-secondary">
+                        <i class="fa-solid fa-plus"></i> Book Another Slot
+                    </a>
+                </div>
+
+                <!-- GATE SIMULATION BOX -->
+                <div class="gate-sim-box" style="margin-top: 25px; padding: 16px; background:#eff6ff; border: 1px dashed #3b82f6; border-radius: 12px; text-align: left;">
+                    <div style="font-weight: 600; color: #1e3a8a; margin-bottom: 6px;">
+                        <i class="fa-solid fa-microchip"></i> Hardware Barrier Gate Scanner Simulation (Raspberry Pi 3B / ESP32)
+                    </div>
+                    <p style="font-size: 13px; color: #475569; margin-bottom: 10px;">
+                        Clicking below simulates the entry scanner reading this QR code, opening the servo barrier arm, and recording live arrival in database telemetry.
+                    </p>
+                    <button class="btn btn-primary" style="padding: 8px 16px; font-size: 13px;" onclick="triggerVehicleEntry({{ booking.booking_id if booking else 1 }})">
+                        <i class="fa-solid fa-door-open"></i> Simulate QR Scan at Entry Gate
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            © 2026 Smart Parking Management System • Present at Raspberry Pi Scanner Terminal
+        </div>
+    </div>
+
+    <script src="/static/js/script.js"></script>
+    <script>
+        function downloadQR() {
+            const img = document.getElementById("qrImg");
+            const a = document.createElement("a");
+            a.href = img.src;
+            a.download = "SmartParking_Pass_{{ booking.booking_id if booking else 'Pass' }}.png";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>

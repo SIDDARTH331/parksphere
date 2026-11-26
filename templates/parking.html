@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parking Slots - Smart Parking</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <div class="logo">
+            <i class="fa-solid fa-square-parking"></i><br>
+            Smart Parking
+        </div>
+        <div class="menu">
+            <a href="/home"><i class="fa fa-house"></i> <span>Home</span></a>
+            <a href="/dashboard"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
+            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
+            <a href="/parking" class="active"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
+            <a href="/payment"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
+            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
+            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
+            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
+            <a href="/customer-care"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
+            <a href="/settings"><i class="fa fa-gear"></i> <span>Settings</span></a>
+            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+        <div class="topbar">
+            <div class="topbar-left">
+                <h2>🚗 Parking Slots Live Status</h2>
+                <div class="topbar-time" id="currentTime">Loading...</div>
+            </div>
+
+            <div class="profile-container">
+                <button class="profile-btn" onclick="toggleProfile()">
+                    <i class="fa-solid fa-user-shield"></i>
+                    <span>{{ user.username if user else 'Admin' }}</span>
+                    <i class="fa-solid fa-caret-down"></i>
+                </button>
+                <div class="profile-dropdown" id="profileDropdown">
+                    <div class="profile-header">
+                        <i class="fa-solid fa-circle-user"></i>
+                        <h3>{{ user.username if user else 'Admin' }}</h3>
+                        <p>{{ user.role if user else 'Super Administrator' }}</p>
+                    </div>
+                    <hr>
+                    <a href="/settings"><i class="fa-solid fa-gear"></i> Profile Settings</a>
+                    <a href="/logout" style="color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+                </div>
+            </div>
+        </div>
+
+        <div style="padding: 24px;">
+            <!-- FILTER TOOLBAR -->
+            <div class="panel" style="margin: 0 0 24px 0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                <div style="display:flex; gap:10px; align-items:center;">
+                    <span style="font-weight:600; font-size:14px; color:#475569;">Filter By Status:</span>
+                    <button class="btn btn-secondary" style="padding: 6px 14px; font-size: 13px;" onclick="filterSlots('all')">All ({{ slots|length }})</button>
+                    <button class="btn" style="background:#22c55e; color:white; padding: 6px 14px; font-size: 13px;" onclick="filterSlots('Available')">Available</button>
+                    <button class="btn" style="background:#ef4444; color:white; padding: 6px 14px; font-size: 13px;" onclick="filterSlots('Occupied')">Occupied</button>
+                    <button class="btn" style="background:#f59e0b; color:white; padding: 6px 14px; font-size: 13px;" onclick="filterSlots('Reserved')">Reserved</button>
+                </div>
+                <a href="/slotbooking" class="btn btn-primary" style="padding: 8px 18px; font-size: 13.5px;">
+                    <i class="fa-solid fa-calendar-plus"></i> Reserve a Slot
+                </a>
+            </div>
+
+            <!-- SLOTS CARDS -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px;">
+                {% for slot in slots %}
+                <div class="slot-box" data-status="{{ slot.status }}" style="background: white; border-radius: 14px; padding: 20px; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(0,0,0,0.04); text-align: center;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <span style="font-size: 18px; font-weight: 700; color: #0f172a;">{{ slot.slot_number }}</span>
+                        {% if slot.status == 'Available' %}
+                            <span class="badge badge-success">Available</span>
+                        {% elif slot.status == 'Occupied' %}
+                            <span class="badge badge-danger">Occupied</span>
+                        {% else %}
+                            <span class="badge badge-warning">Reserved</span>
+                        {% endif %}
+                    </div>
+                    <div style="font-size: 13px; color: #64748b; margin-bottom: 16px;">
+                        <i class="fa-solid fa-tag"></i> {{ slot.slot_type }}
+                    </div>
+                    {% if slot.status == 'Available' %}
+                        <a href="/slotbooking?slot={{ slot.slot_number }}" class="btn btn-primary" style="width: 100%; padding: 8px; font-size: 13px;">
+                            Book Now
+                        </a>
+                    {% else %}
+                        <button class="btn btn-secondary" style="width: 100%; padding: 8px; font-size: 13px;" disabled>
+                            In Use
+                        </button>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="footer">
+            © 2026 Smart Parking Management System • Live Slot Monitoring
+        </div>
+    </div>
+
+    <script src="/static/js/script.js"></script>
+    <script>
+        function filterSlots(status) {
+            const boxes = document.querySelectorAll(".slot-box");
+            boxes.forEach(box => {
+                if (status === 'all' || box.getAttribute("data-status") === status) {
+                    box.style.display = "block";
+                } else {
+                    box.style.display = "none";
+                }
+            });
+        }
+    </script>
+</body>
+</html>
