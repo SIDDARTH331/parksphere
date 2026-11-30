@@ -2,7 +2,7 @@
 
 A full-stack, enterprise-grade Smart Parking Management Web Application built with **Python (Flask)**, **SQLite / MySQL**, **HTML5/CSS3/JavaScript**, and **Dynamic QR Code Generation**.
 
-Designed for commercial parking facilities, airports, shopping complexes, and IoT-enabled smart cities with hardware support for Raspberry Pi 3B / ESP32 barrier gates.
+Designed for commercial parking facilities, airports, shopping complexes, and IoT-enabled smart cities with hardware support for Raspberry Pi 3B.
 
 ---
 
