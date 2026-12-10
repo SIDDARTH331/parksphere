@@ -1,52 +1,62 @@
-import os
-import sqlite3
+# ============================================================
+# ParkSphere - SQLite Database Connection
+# ============================================================
 
-DB_TYPE = os.environ.get("DB_TYPE", "sqlite")
-DB_PATH = os.path.join(os.path.dirname(__file__), "smart_parking.db")
+import sqlite3
+import config
+
+DB_TYPE = "sqlite"
+DB_PATH = str(config.DATABASE_PATH)
+
 
 def get_connection():
-    """
-    Returns a database connection.
-    Defaults to SQLite for instant plug-and-play operation.
-    Can be switched to MySQL by setting DB_TYPE=mysql and providing credentials.
-    """
-    if DB_TYPE == "mysql":
-        try:
-            import mysql.connector
-            connection = mysql.connector.connect(
-                host=os.environ.get("MYSQL_HOST", "localhost"),
-                user=os.environ.get("MYSQL_USER", "root"),
-                password=os.environ.get("MYSQL_PASSWORD", "your_password"),
-                database=os.environ.get("MYSQL_DATABASE", "smart_parking")
-            )
-            return connection
-        except Exception as e:
-            print(f"[Database] MySQL connection failed ({e}), falling back to SQLite.")
 
-    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    conn = sqlite3.connect(
+        DB_PATH,
+        timeout=30,
+        check_same_thread=False
+    )
+
     conn.row_factory = sqlite3.Row
+
     conn.execute("PRAGMA foreign_keys = ON;")
+    conn.execute("PRAGMA busy_timeout = 30000;")
+
     return conn
 
-def execute_query(query, params=(), fetch_one=False, fetch_all=False, commit=False):
-    """
-    Helper function to execute SQL queries safely.
-    """
+
+def execute_query(
+    query,
+    params=(),
+    fetch_one=False,
+    fetch_all=False,
+    commit=False
+):
+
     conn = get_connection()
     cursor = conn.cursor()
+
     try:
         cursor.execute(query, params)
+
         if commit:
             conn.commit()
-            lastrowid = cursor.lastrowid
-            return lastrowid
+            return cursor.lastrowid
+
         if fetch_one:
             row = cursor.fetchone()
             return dict(row) if row else None
+
         if fetch_all:
             rows = cursor.fetchall()
-            return [dict(r) for r in rows] if rows else []
+            return [dict(row) for row in rows]
+
         return None
+
+    except Exception:
+        conn.rollback()
+        raise
+
     finally:
         cursor.close()
         conn.close()
