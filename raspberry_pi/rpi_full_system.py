@@ -154,7 +154,7 @@ def ultrasonic_sensors_worker():
 
             dist = measure_distance(s["trig"], s["echo"])
 
-            status = "Occupied" if dist < 15.0 else "Available"
+            status = "Occupied" if dist <= 5.0 else "Available"
 
             sensor_data[s["slot"]] = {
                 "status": status,
