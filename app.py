@@ -5,6 +5,7 @@
 
 import os
 import re
+import hmac
 from datetime import datetime, timedelta
 from flask import Flask, render_template, request, jsonify, session, redirect, url_for
 
@@ -34,6 +35,7 @@ def get_current_user():
 
     return models.get_user(user_id)
 
+
 @app.before_request
 def protect_routes():
 
@@ -44,11 +46,36 @@ def protect_routes():
         "static"
     }
 
+    hardware_endpoints = {
+        "api_sensors_update",
+        "api_gate_poll",
+        "api_gate_exit_poll",
+        "api_rpi_camera_scan"
+    }
+
     if request.endpoint is None:
         return None
 
     if request.endpoint in public_endpoints:
         return None
+
+    if request.endpoint in hardware_endpoints:
+
+        received_key = request.headers.get(
+            "X-Hardware-Key", ""
+        )
+
+        expected_key = config.HARDWARE_API_KEY
+
+        if (
+            expected_key
+            and request.remote_addr == "127.0.0.1"
+            and hmac.compare_digest(
+                received_key.encode("utf-8"),
+                expected_key.encode("utf-8")
+            )
+        ):
+            return None
 
     if get_current_user():
         return None
