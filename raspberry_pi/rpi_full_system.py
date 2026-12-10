@@ -1,23 +1,36 @@
 
 #!/usr/bin/env python3
-# ==============================================================================
-# ParkSphere - MASTER RASPBERRY PI INTEGRATED CONTROLLER
-# ==============================================================================
 
-import time
+# ParkSphere - Software Test Controller
+
 import sys
-import os
-import threading
+import time
 import json
+import math
+import logging
+import threading
 import urllib.request
+import urllib.error
 
-SERVER_URL = os.environ.get("SERVER_URL", "http://127.0.0.1:5001")
-CAMERA_SOURCE = os.environ.get("CAMERA_SOURCE", "0")
-HARDWARE_API_KEY = os.environ.get("HARDWARE_API_KEY", "")
+from pathlib import Path
 
-# ==============================================================================
-# GPIO PIN CONFIGURATION
-# ==============================================================================
+# Import centralized project configuration
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[1])
+)
+
+import config
+
+SERVER_URL = config.SERVER_URL.rstrip("/")
+CAMERA_SOURCE = config.CAMERA_SOURCE
+HARDWARE_API_KEY = config.HARDWARE_API_KEY
+
+SENSOR_THRESHOLD = config.SENSOR_THRESHOLD_CM
+SENSOR_INTERVAL = config.SENSOR_INTERVAL
+REQUEST_TIMEOUT = config.REQUEST_TIMEOUT
+
+# Preserve existing GPIO assignments
+# No GPIO outputs are activated in this test version.
 
 ENTRY_SERVO_PIN = 18
 EXIT_SERVO_PIN = 13
@@ -29,212 +42,185 @@ SENSORS = [
     {"slot": "A4", "trig": 12, "echo": 16}
 ]
 
-HAS_GPIO = False
-pwm_entry = None
-pwm_exit = None
+STOP_EVENT = threading.Event()
 
-try:
-    import RPi.GPIO as GPIO
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s"
+)
 
-    GPIO.setmode(GPIO.BCM)
-    GPIO.setwarnings(False)
+# ==========================================
+# BACKEND COMMUNICATION
+# ==========================================
 
-    # Setup Servos
-    GPIO.setup(ENTRY_SERVO_PIN, GPIO.OUT)
-    GPIO.setup(EXIT_SERVO_PIN, GPIO.OUT)
+def api_request(path, payload=None):
 
-    pwm_entry = GPIO.PWM(ENTRY_SERVO_PIN, 50)
-    pwm_exit = GPIO.PWM(EXIT_SERVO_PIN, 50)
+    headers = {
+        "X-Hardware-Key": HARDWARE_API_KEY,
+        "Content-Type": "application/json",
+        "User-Agent": "ParkSphere-Controller/2.0"
+    }
 
-    pwm_entry.start(0)
-    pwm_exit.start(0)
+    body = None
 
-    # Setup Ultrasonic Sensors
-    for s in SENSORS:
-        GPIO.setup(s["trig"], GPIO.OUT)
-        GPIO.setup(s["echo"], GPIO.IN)
-        GPIO.output(s["trig"], False)
+    if payload is not None:
+        body = json.dumps(payload).encode("utf-8")
 
-    HAS_GPIO = True
+    req = urllib.request.Request(
+        SERVER_URL + path,
+        data=body,
+        headers=headers
+    )
 
-    print("[RPI] All GPIO pins initialized (Servos + 4 Ultrasonic Sensors).")
+    try:
+        with urllib.request.urlopen(
+            req, timeout=REQUEST_TIMEOUT
+        ) as response:
 
-except (ImportError, RuntimeError):
-    print("[SIMULATOR] RPi.GPIO not available. Operating in simulation mode.")
+            return json.loads(
+                response.read().decode("utf-8")
+            )
 
+    except urllib.error.HTTPError as error:
 
-# ==============================================================================
-# HARDWARE SERVO FUNCTIONS
-# ==============================================================================
+        try:
+            return json.loads(
+                error.read().decode("utf-8")
+            )
+        except Exception:
+            return {
+                "success": False,
+                "message": f"HTTP error {error.code}"
+            }
 
-def set_servo_angle(pwm_inst, angle, name):
+    except Exception as error:
 
-    if HAS_GPIO and pwm_inst:
-        duty = 2.5 + (angle / 18.0)
-        pwm_inst.ChangeDutyCycle(duty)
-        time.sleep(0.4)
-        pwm_inst.ChangeDutyCycle(0)
+        logging.warning(
+            "Backend connection failed: %s",
+            error
+        )
 
-    else:
-        print(f"[SIMULATOR] {name} moved to {angle}°")
-
-
-def open_entry_barrier():
-
-    print("\n>>> 🟢 [ENTRY GATE] RAISING ENTRY BARRIER (GPIO 18 -> 90°)...")
-
-    set_servo_angle(pwm_entry, 90, "Entry Servo")
-
-    time.sleep(5)
-
-    print(">>> 🔴 [ENTRY GATE] CLOSING ENTRY BARRIER (GPIO 18 -> 0°)...")
-
-    set_servo_angle(pwm_entry, 0, "Entry Servo")
+        return None
 
 
-def open_exit_barrier():
+# ==========================================
+# SOFTWARE AUTHORIZATION
+# ==========================================
 
-    print("\n>>> 🟢 [EXIT GATE] RAISING EXIT BARRIER (GPIO 13 -> 90°)...")
+def authorization_test(pass_type, duration):
 
-    set_servo_angle(pwm_exit, 90, "Exit Servo")
+    logging.info(
+        "[TEST] %s authorization received for %s seconds",
+        pass_type,
+        duration
+    )
 
-    time.sleep(5)
+    if not STOP_EVENT.wait(duration):
 
-    print(">>> 🔴 [EXIT GATE] CLOSING EXIT BARRIER (GPIO 13 -> 0°)...")
+        logging.info(
+            "[TEST] %s authorization expired",
+            pass_type
+        )
 
-    set_servo_angle(pwm_exit, 0, "Exit Servo")
 
-
-# ==============================================================================
-# THREAD 1: ULTRASONIC SENSORS TELEMETRY
-# ==============================================================================
-
-def measure_distance(trig, echo):
-
-    if not HAS_GPIO:
-        import random
-        return random.choice([8.2, 9.5, 45.0, 72.0])
-
-    GPIO.output(trig, True)
-    time.sleep(0.00001)
-    GPIO.output(trig, False)
-
-    pulse_start = time.time()
-    pulse_end = time.time()
-    timeout = time.time() + 0.04
-
-    while GPIO.input(echo) == 0:
-        pulse_start = time.time()
-
-        if pulse_start > timeout:
-            return 99.0
-
-    while GPIO.input(echo) == 1:
-        pulse_end = time.time()
-
-        if pulse_end > timeout:
-            return 99.0
-
-    duration = pulse_end - pulse_start
-
-    return round((duration * 34300) / 2, 1)
-
+# ==========================================
+# SIMULATED SENSOR TELEMETRY
+# ==========================================
 
 def ultrasonic_sensors_worker():
 
-    print("[THREAD 1] 4× Ultrasonic Sensor Monitor started.")
+    logging.info("Simulated sensor monitor started")
 
-    endpoint = f"{SERVER_URL}/api/sensors/update"
+    simulation_file = (
+        Path(__file__).resolve().parents[1]
+        / "simulation_sensors.json"
+    )
 
-    while True:
+    previous_status = {}
+    stable_count = {}
+
+    while not STOP_EVENT.is_set():
 
         sensor_data = {}
 
-        for s in SENSORS:
-
-            dist = measure_distance(s["trig"], s["echo"])
-
-            status = "Occupied" if dist <= 5.0 else "Available"
-
-            sensor_data[s["slot"]] = {
-                "status": status,
-                "distance_cm": dist
-            }
-
-            time.sleep(0.04)
-
-        # Sync with Flask Backend and Database
         try:
 
-            payload = json.dumps({
-                "slots": sensor_data
-            }).encode("utf-8")
-
-            req = urllib.request.Request(
-                endpoint,
-                data=payload,
-                headers={
-                    "Content-Type": "application/json",
-                    "User-Agent": "RPI-Worker/1.0",
-                    "X-Hardware-Key": HARDWARE_API_KEY
-                }
+            readings = json.loads(
+                simulation_file.read_text()
             )
 
-            with urllib.request.urlopen(req, timeout=3) as resp:
-                resp.read()
+            for sensor in SENSORS:
 
-        except Exception as e:
-            print(f"[Sensor Sync Error] {e}")
+                slot = sensor["slot"]
 
-        time.sleep(2)
+                try:
+                    distance = float(readings.get(slot))
+                except (TypeError, ValueError):
+                    stable_count[slot] = 0
+                    continue
 
+                if (
+                    not math.isfinite(distance)
+                    or not 2 <= distance <= 400
+                ):
+                    stable_count[slot] = 0
+                    continue
 
-# ==============================================================================
-# THREAD 2: EXIT GATE SERVER POLLING
-# ==============================================================================
+                status = (
+                    "Occupied"
+                    if distance <= SENSOR_THRESHOLD
+                    else "Available"
+                )
 
-def exit_gate_poll_worker():
+                if previous_status.get(slot) == status:
 
-    print("[THREAD 2] Exit Gate Poller started.")
-
-    endpoint = f"{SERVER_URL}/api/rpi/exit-gate-poll"
-
-    while True:
-
-        try:
-
-            req = urllib.request.Request(
-                endpoint,
-                headers={
-                    "User-Agent": "RPI-ExitGate/1.0",
-                    "X-Hardware-Key": HARDWARE_API_KEY
-                }
-            )
-
-            with urllib.request.urlopen(req, timeout=3) as resp:
-
-                if resp.status == 200:
-
-                    data = json.loads(
-                        resp.read().decode("utf-8")
+                    stable_count[slot] = (
+                        stable_count.get(slot, 0) + 1
                     )
 
-                    if data.get("open") is True:
-                        open_exit_barrier()
+                else:
 
-        except Exception as e:
-            print(f"[Exit Gate Error] {e}")
+                    previous_status[slot] = status
+                    stable_count[slot] = 1
 
-        time.sleep(1)
+                # Require three consecutive readings
+                if stable_count[slot] >= 3:
+
+                    sensor_data[slot] = {
+                        "distance_cm": distance,
+                        "status": status
+                    }
+
+            if sensor_data:
+
+                result = api_request(
+                    "/api/sensors/update",
+                    {"slots": sensor_data}
+                )
+
+                if result and result.get("success"):
+
+                    logging.info(
+                        "Simulated sensor readings synchronized"
+                    )
+
+        except Exception as error:
+
+            stable_count.clear()
+
+            logging.warning(
+                "Simulation readings unavailable: %s",
+                error
+            )
+
+        STOP_EVENT.wait(SENSOR_INTERVAL)
 
 
-# ==============================================================================
-# THREAD 3: USB PHONE CAMERA QR SCANNER
-# ==============================================================================
+# ==========================================
+# SINGLE CAMERA QR SCANNER
+# ==========================================
 
 def camera_qr_worker():
-
-    print("[THREAD 3] USB Mobile Phone Camera QR Scanner initializing...")
 
     try:
 
@@ -243,159 +229,200 @@ def camera_qr_worker():
 
     except ImportError:
 
-        print("[THREAD 3] OpenCV / Pyzbar not installed.")
-        print("[THREAD 3] Camera scanning thread disabled.")
+        logging.error(
+            "OpenCV or Pyzbar is unavailable"
+        )
 
         return
 
     source = (
         int(CAMERA_SOURCE)
-        if CAMERA_SOURCE.isdigit()
+        if str(CAMERA_SOURCE).isdigit()
         else CAMERA_SOURCE
     )
 
-    cap = cv2.VideoCapture(source)
+    last_scans = {}
 
-    if not cap.isOpened():
+    while not STOP_EVENT.is_set():
 
-        print(f"[THREAD 3] Camera source '{CAMERA_SOURCE}' not detected.")
-        print("[THREAD 3] Use IP Webcam or phone web scanner.")
+        cap = None
 
-        cap.release()
-        return
+        try:
 
-    print("✓ USB Mobile Camera connected! Ready to scan QR codes.")
+            cap = cv2.VideoCapture(source)
 
-    last_scan = 0
+            if not cap.isOpened():
 
-    try:
+                logging.warning(
+                    "Camera unavailable. Retrying..."
+                )
 
-        while True:
+            else:
 
-            ret, frame = cap.read()
+                logging.info("Camera connected")
 
-            if not ret:
-                time.sleep(0.1)
-                continue
+                failures = 0
 
-            barcodes = decode(frame)
+                while not STOP_EVENT.is_set():
 
-            for barcode in barcodes:
+                    ret, frame = cap.read()
 
-                qr_text = barcode.data.decode("utf-8")
+                    if not ret:
 
-                if (time.time() - last_scan) > 7:
+                        failures += 1
 
-                    last_scan = time.time()
+                        if failures >= 10:
+                            break
 
-                    print("[QR SCAN] QR code detected.")
+                        STOP_EVENT.wait(0.2)
+                        continue
 
-                    # Send QR data to backend
-                    try:
+                    failures = 0
 
-                        endpoint = f"{SERVER_URL}/api/rpi/camera-scan"
+                    for barcode in decode(frame):
 
-                        payload = json.dumps({
-                            "qr_data": qr_text,
-                            "method": "USB_PHONE_CAM"
-                        }).encode("utf-8")
+                        if barcode.type != "QRCODE":
+                            continue
 
-                        req = urllib.request.Request(
-                            endpoint,
-                            data=payload,
-                            headers={
-                                "Content-Type": "application/json",
-                                "X-Hardware-Key": HARDWARE_API_KEY
-                            }
-                        )
+                        try:
 
-                        with urllib.request.urlopen(req, timeout=3) as resp:
-
-                            data = json.loads(
-                                resp.read().decode("utf-8")
+                            qr_text = barcode.data.decode(
+                                "utf-8"
                             )
 
-                            if data.get("verified"):
+                        except UnicodeDecodeError:
+                            continue
 
-                                print(f"✓ {data.get('message')}")
+                        now = time.monotonic()
 
-                                open_entry_barrier()
+                        last_scans = {
+                            key: value
+                            for key, value in last_scans.items()
+                            if now - value < 7
+                        }
 
-                    except Exception as e:
+                        if qr_text in last_scans:
+                            continue
 
-                        print(f"[Scan Error] {e}")
+                        last_scans[qr_text] = now
 
-            time.sleep(0.04)
+                        result = api_request(
+                            "/api/rpi/camera-scan",
+                            {"qr_data": qr_text}
+                        )
 
-    finally:
+                        if not result:
+                            continue
 
-        cap.release()
+                        if not result.get("verified"):
+
+                            logging.warning(
+                                "QR verification rejected"
+                            )
+
+                            continue
+
+                        pass_type = result.get("pass_type")
+
+                        if pass_type not in ("ENTRY", "EXIT"):
+                            continue
+
+                        duration = (
+                            60 if pass_type == "EXIT" else 5
+                        )
+
+                        threading.Thread(
+                            target=authorization_test,
+                            args=(pass_type, duration),
+                            daemon=True
+                        ).start()
+
+                    STOP_EVENT.wait(0.05)
+
+        except Exception as error:
+
+            logging.warning(
+                "Camera processing error: %s",
+                type(error).__name__
+            )
+
+        finally:
+
+            if cap is not None:
+                cap.release()
+
+        STOP_EVENT.wait(3)
 
 
-# ==============================================================================
-# MAIN ENTRYPOINT
-# ==============================================================================
+# ==========================================
+# MAIN PROGRAM
+# ==========================================
 
 def main():
 
-    print("============================================================")
-    print("       PARKSPHERE - RASPBERRY PI HARDWARE CONTROLLER")
-    print("============================================================")
-    print(f"Backend Server : {SERVER_URL}")
-    print("Sensors        : 4× Ultrasonic (A1, A2, A3, A4)")
-    print("Entry Servo    : GPIO 18")
-    print("Exit Servo     : GPIO 13")
-    print("============================================================")
+    print("=" * 55)
+    print("PARKSPHERE - SOFTWARE TEST CONTROLLER")
+    print("=" * 55)
+    print(f"Backend: {SERVER_URL}")
+    print(f"Detection threshold: {SENSOR_THRESHOLD} cm")
+    print("Physical GPIO outputs: DISABLED")
+    print("=" * 55)
+
+    if not config.SIMULATION_MODE:
+
+        logging.error(
+            "Enable SIMULATION_MODE for software testing"
+        )
+
+        return 1
 
     if not HARDWARE_API_KEY:
 
-        print("[ERROR] Hardware API key is not configured.")
-        print("[ERROR] Complete ParkSphere setup before starting.")
+        logging.error(
+            "Hardware API key is missing"
+        )
 
-        if HAS_GPIO:
-            pwm_entry.stop()
-            pwm_exit.stop()
-            GPIO.cleanup()
+        return 1
 
-        sys.exit(1)
+    workers = [
+        threading.Thread(
+            target=ultrasonic_sensors_worker,
+            daemon=True
+        ),
+        threading.Thread(
+            target=camera_qr_worker,
+            daemon=True
+        )
+    ]
 
-    # Start Worker Threads
-    t1 = threading.Thread(
-        target=ultrasonic_sensors_worker,
-        daemon=True
-    )
-
-    t2 = threading.Thread(
-        target=exit_gate_poll_worker,
-        daemon=True
-    )
-
-    t3 = threading.Thread(
-        target=camera_qr_worker,
-        daemon=True
-    )
-
-    t1.start()
-    t2.start()
-    t3.start()
+    for worker in workers:
+        worker.start()
 
     try:
 
-        while True:
-            time.sleep(1)
+        while not STOP_EVENT.wait(1):
+
+            if not all(w.is_alive() for w in workers):
+
+                logging.error(
+                    "A controller worker has stopped"
+                )
+
+                return 1
 
     except KeyboardInterrupt:
 
-        print("\nTerminating ParkSphere Hardware Controller.")
+        logging.info("Controller stopping")
 
-        if HAS_GPIO:
+    finally:
 
-            pwm_entry.stop()
-            pwm_exit.stop()
-            GPIO.cleanup()
+        STOP_EVENT.set()
 
-        sys.exit(0)
+        for worker in workers:
+            worker.join(timeout=3)
+
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
