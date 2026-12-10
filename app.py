@@ -324,55 +324,117 @@ def api_gate_poll():
         return jsonify({"open": True, "duration": 5})
     return jsonify({"open": False})
 
+
 @app.route("/api/gate/scan", methods=["POST"])
 @app.route("/api/rpi/camera-scan", methods=["POST"])
 def api_rpi_camera_scan():
-    """
-    Called by the Raspberry Pi USB Mobile Phone Camera Scanner or Web Scanner.
-    Validates QR pass, updates database, records gate event, and signals Entry Servo.
-    """
+
     global rpi_entry_gate_open
-    data = request.get_json() or {}
+
+    data = request.get_json(silent=True) or {}
     qr_data = data.get("qr_data", "")
-    method = data.get("method", "USB_PHONE_CAM")
 
-    # Signal Entry Servo to open
-    rpi_entry_gate_open = True
-
-    # Parse Booking ID from QR
-    booking_id = None
-    match = re.search(r"(?:ID=|BK-?|BK)(\d+)", qr_data)
-    if match:
-        booking_id = int(match.group(1))
-
-    if booking_id:
-        booking = models.get_booking(booking_id)
-        if booking:
-            models.vehicle_entry(booking_id)
-            models.record_gate_event("ENTRY", booking_id, booking.get("vehicle_number"), "OPEN", method)
-            return jsonify({
-                "success": True,
-                "verified": True,
-                "booking_id": booking_id,
-                "vehicle_number": booking.get("vehicle_number"),
-                "slot_number": booking.get("slot_number"),
-                "message": f"Verified! Entry Allowed for {booking.get('vehicle_number')} -> Slot {booking.get('slot_number')}."
-            })
-
-    # Fallback for dummy QR scanner testing
-    recent = models.get_recent_bookings(1)
-    if recent and recent[0]["booking_status"] in ["Confirmed", "Reserved"]:
-        b_id = recent[0]["booking_id"]
-        models.vehicle_entry(b_id)
-        models.record_gate_event("ENTRY", b_id, recent[0]["vehicle_number"], "OPEN", method)
+    def reject(message):
         return jsonify({
-            "success": True,
-            "verified": True,
-            "message": f"Dummy QR Accepted! Entry Barrier Raised for Slot {recent[0]['slot_number']}."
-        })
+            "success": False,
+            "verified": False,
+            "message": message
+        }), 400
 
-    models.record_gate_event("ENTRY", None, "DEMO-SCAN", "OPEN", method)
-    return jsonify({"success": True, "verified": True, "message": "Dummy QR Scan Accepted. Entry Gate Arm UP (90°)."})
+    if not isinstance(qr_data, str):
+        return reject("Invalid QR data.")
+
+    qr_data = qr_data.strip()
+
+    # Validate QR format
+    match = re.fullmatch(
+        r"SMART-PARK:ID=(\d{1,12}):"
+        r"VEHICLE=([^:]+):"
+        r"SLOT=([^:]+):"
+        r"TOKEN=([a-fA-F0-9]+)",
+        qr_data
+    )
+
+    if not match:
+        return reject("Invalid QR code.")
+
+    booking_id = int(match.group(1))
+    vehicle_number = match.group(2)
+    slot_number = match.group(3)
+    received_token = match.group(4)
+
+    # Check booking
+    booking = models.get_booking(booking_id)
+
+    if not booking:
+        return reject("Booking not found.")
+
+    if booking.get("booking_status") not in (
+        "Confirmed", "Reserved"
+    ):
+        return reject("Booking already used or inactive.")
+
+    # Check stored QR token
+    qr_info = models.get_qr(booking_id)
+
+    if not qr_info:
+        return reject("QR pass not found.")
+
+    stored_token = str(qr_info.get("qr_token") or "")
+
+    if not stored_token or not hmac.compare_digest(
+        received_token, stored_token
+    ):
+        return reject("QR verification failed.")
+
+    # Verify vehicle and slot details
+    if vehicle_number != booking.get("vehicle_number"):
+        return reject("Vehicle details do not match.")
+
+    if slot_number != booking.get("slot_number"):
+        return reject("Parking slot does not match.")
+
+    # Check recorded demo payment
+    payment = models.get_booking_payment(booking_id)
+
+    if not payment or payment.get("payment_status") != "Success":
+        return reject("Payment not completed.")
+
+    # Update booking and parking status
+    if not models.vehicle_entry(booking_id):
+        return reject("Unable to process vehicle entry.")
+
+    method = (
+        "RPI_CAMERA"
+        if request.path == "/api/rpi/camera-scan"
+        else "WEB_SCANNER"
+    )
+
+    models.record_gate_event(
+        "ENTRY",
+        booking_id,
+        vehicle_number,
+        "OPEN",
+        method
+    )
+
+    # Only queue web scanner requests.
+    # Pi camera controller handles its own response.
+    if method == "WEB_SCANNER":
+        rpi_entry_gate_open = True
+
+    return jsonify({
+        "success": True,
+        "verified": True,
+        "booking_id": booking_id,
+        "vehicle_number": vehicle_number,
+        "slot_number": slot_number,
+        "message": (
+            f"QR verified successfully! "
+            f"Entry authorized for slot {slot_number}."
+        )
+    })
+
 
 # ============================================================
 # 4 ULTRASONIC SENSORS TELEMETRY API (Raspberry Pi -> Database)
