@@ -19,7 +19,7 @@ SERVER_URL = os.getenv(
 DATABASE_PATH = BASE_DIR / "smart_parking.db"
 
 # QR code storage
-QR_FOLDER = BASE_DIR / "static" / "qr_codes"
+QR_FOLDER = BASE_DIR / "private_qr"
 
 # Hardware configuration
 SENSOR_THRESHOLD_CM = 5.0
