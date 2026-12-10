@@ -418,10 +418,8 @@ def api_rpi_camera_scan():
         method
     )
 
-    # Only queue web scanner requests.
-    # Pi camera controller handles its own response.
-    if method == "WEB_SCANNER":
-        rpi_entry_gate_open = True
+    # Queue authorized entry requests
+    rpi_entry_gate_open = True
 
     return jsonify({
         "success": True,
