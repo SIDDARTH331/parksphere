@@ -7,7 +7,9 @@ import os
 import re
 import hmac
 from datetime import datetime, timedelta
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_file
+from io import BytesIO
+import qrcode
 
 import database
 import models
@@ -163,8 +165,6 @@ def qr():
     qr_info = None
     if booking:
         qr_info = models.get_qr(booking["booking_id"])
-        if not qr_info:
-            qr_info = models.generate_qr(booking["booking_id"], QR_FOLDER)
 
     return render_template("qr.html", user=user, booking=booking, qr_info=qr_info)
 
@@ -448,12 +448,139 @@ def api_payment():
         "message": "Demo payment completed successfully"
     })
 
-@app.route("/api/generate-qr/<int:booking_id>", methods=["GET", "POST"])
+
+@app.route("/api/generate-qr/<int:booking_id>", methods=["GET"])
 def api_generate_qr(booking_id):
-    qr_info = models.generate_qr(booking_id, QR_FOLDER)
-    if qr_info:
-        return jsonify({"success": True, "qr": qr_info})
-    return jsonify({"success": False, "error": "Booking not found."}), 404
+
+    user = get_current_user()
+    booking = models.get_booking(booking_id)
+
+    if not user:
+        return jsonify({
+            "success": False,
+            "error": "Authentication required"
+        }), 401
+
+    if not booking:
+        return jsonify({
+            "success": False,
+            "error": "Booking not found"
+        }), 404
+
+    if booking["user_id"] != user["id"]:
+        return jsonify({
+            "success": False,
+            "error": "Access denied"
+        }), 403
+
+    passes = {}
+
+    for pass_type in ("ENTRY", "EXIT"):
+
+        qr_pass = models.get_booking_pass(
+            booking_id, pass_type
+        )
+
+        if (
+            qr_pass
+            and not qr_pass["used_at"]
+            and not qr_pass["revoked_at"]
+            and booking["booking_status"] in (
+                "Confirmed", "Active"
+            )
+        ):
+            passes[pass_type.lower()] = {
+                "download_url": url_for(
+                    "download_booking_pass",
+                    booking_id=booking_id,
+                    pass_type=pass_type
+                )
+            }
+
+    return jsonify({
+        "success": True,
+        "booking_id": booking_id,
+        "passes": passes
+    })
+
+
+@app.route(
+    "/api/qr/download/<int:booking_id>/<pass_type>",
+    methods=["GET"]
+)
+def download_booking_pass(booking_id, pass_type):
+
+    user = get_current_user()
+    booking = models.get_booking(booking_id)
+
+    if not user:
+        return jsonify({
+            "error": "Authentication required"
+        }), 401
+
+    if not booking:
+        return jsonify({
+            "error": "Booking not found"
+        }), 404
+
+    if booking["user_id"] != user["id"]:
+        return jsonify({
+            "error": "Access denied"
+        }), 403
+
+    pass_type = pass_type.upper()
+
+    if pass_type not in ("ENTRY", "EXIT"):
+        return jsonify({
+            "error": "Invalid pass type"
+        }), 400
+
+    qr_pass = models.get_booking_pass(
+        booking_id, pass_type
+    )
+
+    if not qr_pass:
+        return jsonify({
+            "error": "QR pass not issued"
+        }), 404
+
+    if (
+        qr_pass["used_at"]
+        or qr_pass["revoked_at"]
+        or booking["booking_status"] not in (
+            "Confirmed", "Active"
+        )
+    ):
+        return jsonify({
+            "error": "QR pass is no longer valid"
+        }), 409
+
+    qr_data = (
+        f"SMART-PARK:TYPE={pass_type}:"
+        f"ID={booking_id}:"
+        f"TOKEN={qr_pass['qr_token']}"
+    )
+
+    image = qrcode.make(qr_data)
+
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    buffer.seek(0)
+
+    response = send_file(
+        buffer,
+        mimetype="image/png",
+        as_attachment=True,
+        download_name=(
+            f"ParkSphere_{booking_id}_{pass_type}.png"
+        ),
+        max_age=0
+    )
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return response
+
 
 @app.route("/api/dashboard-stats", methods=["GET"])
 def api_dashboard_stats():
