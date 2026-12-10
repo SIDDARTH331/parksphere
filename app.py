@@ -38,6 +38,7 @@ def get_current_user():
     return models.get_user(user_id)
 
 
+
 @app.before_request
 def protect_routes():
 
@@ -48,11 +49,14 @@ def protect_routes():
         "static"
     }
 
-    hardware_endpoints = {
-        "api_sensors_update",
-        "api_gate_poll",
-        "api_gate_exit_poll",
-        "api_rpi_camera_scan"
+    hardware_paths = {
+        "/api/sensors/update",
+        "/api/gate/poll",
+        "/api/rpi/entry-gate-poll",
+        "/api/gate/exit-poll",
+        "/api/rpi/exit-gate-poll",
+        "/api/rpi/camera-scan",
+        "/api/rpi/exit-trigger"
     }
 
     if request.endpoint is None:
@@ -61,7 +65,7 @@ def protect_routes():
     if request.endpoint in public_endpoints:
         return None
 
-    if request.endpoint in hardware_endpoints:
+    if request.path in hardware_paths:
 
         received_key = request.headers.get(
             "X-Hardware-Key", ""
@@ -79,7 +83,22 @@ def protect_routes():
         ):
             return None
 
-    if get_current_user():
+        return jsonify({
+            "success": False,
+            "error": "Hardware authentication failed"
+        }), 403
+
+    user = get_current_user()
+
+    if user:
+
+        if request.path == "/api/gate/scan":
+            if user.get("role") != "admin":
+                return jsonify({
+                    "success": False,
+                    "error": "Scanner access denied"
+                }), 403
+
         return None
 
     if request.path.startswith("/api/"):
@@ -89,6 +108,7 @@ def protect_routes():
         }), 401
 
     return redirect(url_for("login"))
+
 
 
 # ============================================================
@@ -586,19 +606,22 @@ def download_booking_pass(booking_id, pass_type):
 def api_dashboard_stats():
     return jsonify(models.get_dashboard_stats())
 
+
 @app.route("/api/gate/entry/<int:booking_id>", methods=["POST"])
 def api_gate_entry(booking_id):
-    res = models.vehicle_entry(booking_id)
-    if res:
-        return jsonify({"success": True, "message": "Barrier gate opened. Vehicle check-in recorded."})
-    return jsonify({"success": False, "error": "Unable to process vehicle entry."}), 400
+    return jsonify({
+        "success": False,
+        "error": "Entry requires a valid ENTRY QR pass."
+    }), 403
+
 
 @app.route("/api/gate/exit/<int:booking_id>", methods=["POST"])
 def api_gate_exit(booking_id):
-    res = models.vehicle_exit(booking_id)
-    if res:
-        return jsonify({"success": True, "message": "Vehicle checked out. Slot reset to Available."})
-    return jsonify({"success": False, "error": "Unable to process vehicle checkout."}), 400
+    return jsonify({
+        "success": False,
+        "error": "Exit requires a valid EXIT QR pass."
+    }), 403
+
 
 @app.route("/api/gate/poll", methods=["GET"])
 @app.route("/api/rpi/entry-gate-poll", methods=["GET"])
