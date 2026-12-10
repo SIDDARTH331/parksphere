@@ -1,0 +1,13 @@
+
+# ParkSphere - Raspberry Pi Dependencies
+# Includes core web application dependencies
+
+-r requirements.txt
+
+# Hardware and QR scanner
+RPi.GPIO>=0.7.1,<0.8
+pyzbar>=0.1.9,<0.2
+requests>=2.32,<3
+
+# OpenCV and NumPy will be installed
+# through Raspberry Pi OS packages.
