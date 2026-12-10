@@ -973,3 +973,190 @@ def verify_entry_pass(booking_id, received_token):
     finally:
         conn.close()
 
+# ============================================================
+# ATOMIC EXIT QR VERIFICATION
+# ============================================================
+
+def verify_exit_pass(booking_id, received_token):
+
+    import hmac
+    import math
+
+    conn = get_connection()
+
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+
+        booking = conn.execute(
+            """
+            SELECT b.*, l.actual_entry_at,
+                   l.parked_at, l.vacated_at,
+                   l.exit_authorized_at,
+                   l.actual_exit_at,
+                   s.slot_number
+            FROM bookings b
+            JOIN booking_lifecycle l
+                ON b.booking_id = l.booking_id
+            JOIN parking_slots s
+                ON b.slot_id = s.slot_id
+            WHERE b.booking_id = ?
+            """,
+            (booking_id,)
+        ).fetchone()
+
+        if not booking:
+            return False, "Booking not found"
+
+        if booking["booking_status"] != "Active":
+            return False, "Booking is not active"
+
+        if not booking["actual_entry_at"]:
+            return False, "Entry not verified"
+
+        if not booking["parked_at"]:
+            return False, "Vehicle parking not detected"
+
+        if not booking["vacated_at"]:
+            return False, "Vehicle has not vacated the slot"
+
+        if booking["actual_exit_at"]:
+            return False, "Vehicle already checked out"
+
+        if booking["exit_authorized_at"]:
+            return False, "Exit already authorized"
+
+        qr_pass = conn.execute(
+            """
+            SELECT * FROM booking_passes
+            WHERE booking_id = ?
+            AND pass_type = 'EXIT'
+            """,
+            (booking_id,)
+        ).fetchone()
+
+        if not qr_pass:
+            return False, "Exit QR not found"
+
+        if qr_pass["used_at"] or qr_pass["revoked_at"]:
+            return False, "Exit QR is no longer valid"
+
+        if not isinstance(received_token, str):
+            return False, "Invalid QR token"
+
+        if not hmac.compare_digest(
+            qr_pass["qr_token"].encode("utf-8"),
+            received_token.encode("utf-8")
+        ):
+            return False, "Invalid EXIT QR token"
+
+        # Calculate parking fare
+        entry_dt = datetime.fromisoformat(
+            booking["actual_entry_at"]
+        )
+
+        vacated_dt = datetime.fromisoformat(
+            booking["vacated_at"]
+        )
+
+        if vacated_dt < entry_dt:
+            return False, "Invalid parking timestamps"
+
+        duration_seconds = max(
+            (vacated_dt - entry_dt).total_seconds(),
+            60
+        )
+
+        duration_hours = max(
+            1, math.ceil(duration_seconds / 3600)
+        )
+
+        rate = conn.execute(
+            """
+            SELECT setting_value
+            FROM system_settings
+            WHERE setting_key = 'hourly_rate'
+            """
+        ).fetchone()
+
+        hourly_rate = (
+            float(rate["setting_value"])
+            if rate else 30.0
+        )
+
+        if not math.isfinite(hourly_rate) or hourly_rate < 0:
+            return False, "Invalid hourly rate"
+
+        total_fare = round(
+            duration_hours * hourly_rate, 2
+        )
+
+        paid = conn.execute(
+            """
+            SELECT COALESCE(SUM(amount), 0) AS total
+            FROM payments
+            WHERE booking_id = ?
+            AND payment_status = 'Success'
+            """,
+            (booking_id,)
+        ).fetchone()
+
+        already_paid = round(
+            float(paid["total"]), 2
+        )
+
+        balance_due = round(
+            max(0.0, total_fare - already_paid), 2
+        )
+
+        if balance_due > 0:
+            return False, "Outstanding payment required"
+
+        timestamp = datetime.now().strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
+
+        # Mark EXIT QR as consumed
+        conn.execute(
+            """
+            UPDATE booking_passes
+            SET used_at = ?
+            WHERE pass_id = ?
+            """,
+            (timestamp, qr_pass["pass_id"])
+        )
+
+        # Record exit authorization
+        conn.execute(
+            """
+            UPDATE booking_lifecycle
+            SET exit_authorized_at = ?
+            WHERE booking_id = ?
+            """,
+            (timestamp, booking_id)
+        )
+
+        # Record verification history
+        conn.execute(
+            """
+            INSERT INTO parking_history
+            (booking_id, action, action_time)
+            VALUES (?, ?, ?)
+            """,
+            (
+                booking_id,
+                "EXIT QR verified",
+                timestamp
+            )
+        )
+
+        conn.commit()
+
+        return True, "Exit QR verified successfully"
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
+
