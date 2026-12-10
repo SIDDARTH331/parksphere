@@ -40,3 +40,9 @@ DASHBOARD_REFRESH_MS = 2000
 SIMULATION_MODE = os.getenv(
     "SIMULATION_MODE", "false"
 ).lower() == "true"
+
+# Hardware API authentication
+HARDWARE_API_KEY = os.getenv("HARDWARE_API_KEY", "")
+
+
+
