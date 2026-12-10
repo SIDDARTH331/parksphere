@@ -16,7 +16,7 @@ import config
 from waitress import serve
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY", "smart-parking-secret-key-2026-prod")
+app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(32)
 
 QR_FOLDER = str(config.QR_FOLDER)
 os.makedirs(QR_FOLDER, exist_ok=True)
@@ -25,15 +25,42 @@ os.makedirs(QR_FOLDER, exist_ok=True)
 with app.app_context():
     seed_data.init_db()
 
+
 def get_current_user():
     user_id = session.get("user_id")
-    if user_id:
-        user = models.get_user(user_id)
-        if user:
-            return user
-    # Default to Administrator for seamless preview
-    admin = models.login_user("admin@gmail.com", "admin123")
-    return admin
+
+    if not user_id:
+        return None
+
+    return models.get_user(user_id)
+
+@app.before_request
+def protect_routes():
+
+    public_endpoints = {
+        "index",
+        "login",
+        "api_login",
+        "static"
+    }
+
+    if request.endpoint is None:
+        return None
+
+    if request.endpoint in public_endpoints:
+        return None
+
+    if get_current_user():
+        return None
+
+    if request.path.startswith("/api/"):
+        return jsonify({
+            "success": False,
+            "error": "Authentication required"
+        }), 401
+
+    return redirect(url_for("login"))
+
 
 # ============================================================
 # WEB PAGE ROUTES
