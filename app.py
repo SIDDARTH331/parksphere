@@ -345,21 +345,108 @@ def api_book_slot():
         "exit_time": exit_time
     })
 
+
 @app.route("/api/payment", methods=["POST"])
 def api_payment():
-    data = request.get_json() or {}
-    booking_id = data.get("booking_id")
-    amount = float(data.get("amount", 60.0))
-    method = data.get("payment_method", "PhonePe")
 
-    if not booking_id:
-        return jsonify({"success": False, "error": "Booking ID is missing."}), 400
+    data = request.get_json(silent=True) or {}
+    user = get_current_user()
 
-    payment_id = models.make_payment(int(booking_id), amount, payment_method=method, payment_status="Success")
-    # Automatically generate QR Pass
-    models.generate_qr(int(booking_id), QR_FOLDER)
+    if not user:
+        return jsonify({
+            "success": False,
+            "error": "Authentication required"
+        }), 401
 
-    return jsonify({"success": True, "payment_id": payment_id})
+    try:
+        booking_id = int(data.get("booking_id"))
+    except (TypeError, ValueError):
+        return jsonify({
+            "success": False,
+            "error": "Invalid booking ID"
+        }), 400
+
+    booking = models.get_booking(booking_id)
+
+    if not booking:
+        return jsonify({
+            "success": False,
+            "error": "Booking not found"
+        }), 404
+
+    if booking["user_id"] != user["id"]:
+        return jsonify({
+            "success": False,
+            "error": "Access denied"
+        }), 403
+
+    if booking["booking_status"] != "Confirmed":
+        return jsonify({
+            "success": False,
+            "error": "Booking is not eligible for initial payment"
+        }), 409
+
+    lifecycle = models.get_booking_lifecycle(booking_id)
+
+    if not lifecycle:
+        return jsonify({
+            "success": False,
+            "error": "Booking lifecycle not found"
+        }), 409
+
+    booking_type = lifecycle["booking_type"]
+
+    required_amount = float(booking["amount"])
+    already_paid = models.get_total_paid(booking_id)
+
+    balance = round(
+        max(0.0, required_amount - already_paid), 2
+    )
+
+    payment_id = None
+
+    # Record simulated payment for demonstration only
+    if balance > 0:
+
+        payment_id = models.make_payment(
+            booking_id,
+            balance,
+            payment_method="DEMO",
+            payment_status="Success"
+        )
+
+    # Generate entry QR
+    entry_pass = models.generate_booking_pass(
+        booking_id,
+        "ENTRY",
+        QR_FOLDER
+    )
+
+    exit_pass = None
+
+    # Prebooking receives both QR passes
+    if booking_type == "PREBOOKING":
+
+        exit_pass = models.generate_booking_pass(
+            booking_id,
+            "EXIT",
+            QR_FOLDER
+        )
+
+    return jsonify({
+        "success": True,
+        "demo_payment": True,
+        "payment_id": payment_id,
+        "booking_id": booking_id,
+        "booking_type": booking_type,
+        "amount_paid": balance,
+        "entry_qr": entry_pass["qr_path"],
+        "exit_qr": (
+            exit_pass["qr_path"]
+            if exit_pass else None
+        ),
+        "message": "Demo payment completed successfully"
+    })
 
 @app.route("/api/generate-qr/<int:booking_id>", methods=["GET", "POST"])
 def api_generate_qr(booking_id):
