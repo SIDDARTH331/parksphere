@@ -1,24 +1,36 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Customer Care - Smart Parking</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <title>ParkSphere Assistant</title>
+
     <link rel="stylesheet" href="/static/css/style.css">
+
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+        }
+
         .chat-main-container {
             background: white;
             border-radius: 18px;
-            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.06);
+            box-shadow: 0 4px 18px rgba(0,0,0,0.06);
             display: flex;
             flex-direction: column;
-            height: calc(100vh - 160px);
+            height: calc(100dvh - 160px);
+            min-height: 420px;
             margin: 24px;
             overflow: hidden;
             border: 1px solid #e2e8f0;
         }
+
         .chat-header {
             padding: 18px 24px;
             background: #14213d;
@@ -26,156 +38,1101 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 12px;
         }
+
+        .assistant-info {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .assistant-avatar {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.12);
+            display: grid;
+            place-items: center;
+            font-size: 25px;
+            flex-shrink: 0;
+        }
+
+        .assistant-title {
+            margin: 0 0 5px;
+            font-size: 17px;
+        }
+
+        .assistant-status {
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+
+        .role-tag {
+            display: inline-block;
+            background: #eff6ff;
+            color: #2563eb;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
         .chat-feed {
             flex: 1;
+            min-height: 0;
             padding: 24px;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: 14px;
+            gap: 16px;
             background: #f8fafc;
+            scroll-behavior: smooth;
         }
-        .quick-chips {
-            padding: 12px 24px;
+
+        .chat-bubble {
+            max-width: 85%;
+            padding: 14px 17px;
+            border-radius: 15px;
+            line-height: 1.65;
+            font-size: 14px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .chat-bubble.bot {
+            align-self: flex-start;
+            background: white;
+            color: #334155;
+            border: 1px solid #e2e8f0;
+            border-bottom-left-radius: 4px;
+        }
+
+        .chat-bubble.user {
+            align-self: flex-end;
+            background: #2563eb;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .message-time {
+            display: block;
+            font-size: 10px;
+            opacity: 0.7;
+            margin-top: 7px;
+        }
+
+        .quick-section {
+            padding: 12px 20px;
             background: white;
             border-top: 1px solid #e2e8f0;
-            display: flex;
-            gap: 10px;
-            overflow-x: auto;
         }
+
+        .quick-title {
+            font-size: 12px;
+            color: #64748b;
+            font-weight: 600;
+            margin-bottom: 9px;
+        }
+
+        .quick-chips {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+
         .chip {
             background: #eff6ff;
             color: #2563eb;
             border: 1px solid #bfdbfe;
-            padding: 6px 14px;
+            padding: 8px 13px;
             border-radius: 20px;
-            font-size: 12.5px;
+            font-size: 12px;
             cursor: pointer;
             white-space: nowrap;
             transition: 0.2s;
         }
+
         .chip:hover {
             background: #2563eb;
             color: white;
         }
+
         .chat-footer {
-            padding: 18px 24px;
+            padding: 15px 20px;
             background: white;
             border-top: 1px solid #e2e8f0;
             display: flex;
-            gap: 12px;
+            gap: 10px;
+        }
+
+        .chat-footer input {
+            flex: 1;
+            min-width: 0;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        .chat-footer input:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px #dbeafe;
+        }
+
+        .send-button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 20px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .send-button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .clear-button {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.25);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .chat-disclaimer {
+            padding: 8px 16px;
+            text-align: center;
+            font-size: 11px;
+            color: #64748b;
+            background: white;
+        }
+
+        .mobile-menu-button {
+            display: none;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: white;
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+
+        .nav-icon {
+            display: inline-block;
+            width: 24px;
+            text-align: center;
+            margin-right: 5px;
+        }
+
+        @media (max-width: 768px) {
+
+            .mobile-menu-button {
+                display: inline-block;
+            }
+
+            .sidebar {
+                display: none !important;
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                height: 100dvh;
+                width: 250px;
+                z-index: 1000;
+                overflow-y: auto;
+            }
+
+            .sidebar.mobile-open {
+                display: block !important;
+            }
+
+            .main {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+
+            .topbar {
+                padding: 12px !important;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+
+            .topbar h2 {
+                font-size: 17px;
+            }
+
+            .chat-main-container {
+                margin: 10px;
+                height: calc(100dvh - 140px);
+                border-radius: 12px;
+            }
+
+            .chat-header {
+                padding: 12px;
+            }
+
+            .chat-feed {
+                padding: 12px;
+            }
+
+            .chat-bubble {
+                max-width: 92%;
+                font-size: 13px;
+            }
+
+            .quick-section {
+                padding: 10px;
+            }
+
+            .chat-footer {
+                padding: 10px;
+            }
+
+            .send-button {
+                padding: 10px 14px;
+            }
+
+            .assistant-title {
+                font-size: 14px;
+            }
+
+            .assistant-status {
+                font-size: 10px;
+            }
         }
     </style>
 </head>
+
 <body>
 
+    {% set is_admin = user and (user.role|lower == 'admin') %}
+
     <!-- SIDEBAR -->
-    <div class="sidebar">
+
+    <div class="sidebar" id="sidebar">
+
         <div class="logo">
-            <i class="fa-solid fa-square-parking"></i><br>
-            Smart Parking
+            🅿<br>
+            ParkSphere
         </div>
+
         <div class="menu">
-            <a href="/home"><i class="fa fa-house"></i> <span>Home</span></a>
-            <a href="/dashboard"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
-            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
-            <a href="/parking"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
-            <a href="/payment"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
-            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
-            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
-            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
-            <a href="/customer-care" class="active"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
-            <a href="/settings"><i class="fa fa-gear"></i> <span>Settings</span></a>
-            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+
+            <a href="/home">
+                <span class="nav-icon">⌂</span>
+                <span>Home</span>
+            </a>
+
+            <a href="/dashboard">
+                <span class="nav-icon">▦</span>
+                <span>Dashboard</span>
+            </a>
+
+            {% if is_admin %}
+
+                <a href="/parking">
+                    <span class="nav-icon">🅿</span>
+                    <span>Parking Management</span>
+                </a>
+
+                <a href="/reports">
+                    <span class="nav-icon">📊</span>
+                    <span>Revenue & Reports</span>
+                </a>
+
+                <a href="/history">
+                    <span class="nav-icon">◷</span>
+                    <span>Booking Records</span>
+                </a>
+
+                <a href="/scan">
+                    <span class="nav-icon">▣</span>
+                    <span>QR Scanner</span>
+                </a>
+
+                <a href="/admin/requests">
+                    <span class="nav-icon">📋</span>
+                    <span>Site Approvals</span>
+                </a>
+
+            {% else %}
+
+                <a href="/find-parking">
+                    <span class="nav-icon">📍</span>
+                    <span>Find Parking</span>
+                </a>
+
+                <a href="/slotbooking">
+                    <span class="nav-icon">📅</span>
+                    <span>Book Parking</span>
+                </a>
+
+                <a href="/parking">
+                    <span class="nav-icon">🅿</span>
+                    <span>Available Slots</span>
+                </a>
+
+                <a href="/payment">
+                    <span class="nav-icon">₹</span>
+                    <span>My Payments</span>
+                </a>
+
+                <a href="/qr">
+                    <span class="nav-icon">▣</span>
+                    <span>My QR Passes</span>
+                </a>
+
+                <a href="/history">
+                    <span class="nav-icon">◷</span>
+                    <span>My Bookings</span>
+                </a>
+
+                <a href="/exit">
+                    <span class="nav-icon">↗</span>
+                    <span>Checkout</span>
+                </a>
+
+                <a href="/list-space">
+                    <span class="nav-icon">📍</span>
+                    <span>List Your Space</span>
+                </a>
+
+                <a href="/my-requests">
+                    <span class="nav-icon">📋</span>
+                    <span>My Site Requests</span>
+                </a>
+
+            {% endif %}
+
+            <a href="/customer-care" class="active">
+                <span class="nav-icon">🤖</span>
+                <span>ParkSphere Assistant</span>
+            </a>
+
+            <a href="/settings">
+                <span class="nav-icon">⚙</span>
+                <span>Settings</span>
+            </a>
+
+            <a href="/logout">
+                <span class="nav-icon">↪</span>
+                <span>Logout</span>
+            </a>
+
         </div>
     </div>
 
-    <!-- MAIN -->
+    <!-- MAIN CONTENT -->
+
     <div class="main">
+
         <div class="topbar">
+
+            <button type="button"
+                    class="mobile-menu-button"
+                    id="menuButton"
+                    aria-label="Toggle navigation"
+                    aria-expanded="false">
+                ☰
+            </button>
+
             <div class="topbar-left">
-                <h2>🤖 24×7 Smart AI Assistant</h2>
-                <div class="topbar-time" id="currentTime">Loading...</div>
+
+                <h2>ParkSphere Assistant</h2>
+
+                <div class="topbar-time" id="currentTime">
+                    Loading...
+                </div>
+
             </div>
 
             <div class="profile-container">
-                <button class="profile-btn" onclick="toggleProfile()">
-                    <i class="fa-solid fa-user-shield"></i>
-                    <span>{{ user.username if user else 'Admin' }}</span>
-                    <i class="fa-solid fa-caret-down"></i>
+
+                <button type="button"
+                        class="profile-btn"
+                        id="profileButton"
+                        aria-expanded="false">
+
+                    {% if is_admin %}
+                        🛡
+                    {% else %}
+                        👤
+                    {% endif %}
+
+                    <span>
+                        {{ user.username if user else 'Guest' }}
+                    </span>
+
+                    ▾
+
                 </button>
-                <div class="profile-dropdown" id="profileDropdown">
+
+                <div class="profile-dropdown"
+                     id="profileDropdown">
+
                     <div class="profile-header">
-                        <i class="fa-solid fa-circle-user"></i>
-                        <h3>{{ user.username if user else 'Admin' }}</h3>
-                        <p>{{ user.role if user else 'Super Administrator' }}</p>
+
+                        <h3>
+                            {{ user.username if user else 'Guest' }}
+                        </h3>
+
+                        <p>
+                            {{ 'Administrator' if is_admin else 'User' }}
+                        </p>
+
                     </div>
+
                     <hr>
-                    <a href="/settings"><i class="fa-solid fa-gear"></i> Profile Settings</a>
-                    <a href="/logout" style="color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+
+                    <a href="/settings">
+                        Profile Settings
+                    </a>
+
+                    <a href="/logout"
+                       style="color:#ef4444;">
+                        Logout
+                    </a>
+
                 </div>
+
             </div>
+
         </div>
 
+        <!-- CHAT CONTAINER -->
+
         <div class="chat-main-container">
+
             <div class="chat-header">
-                <div style="display:flex; align-items:center; gap: 12px;">
-                    <i class="fa-solid fa-robot" style="font-size: 26px; color:#00d4ff;"></i>
-                    <div>
-                        <h4 style="font-size: 16px; margin:0;">Antigravity AI Concierge</h4>
-                        <span style="font-size: 12px; opacity: 0.8;"><i class="fa-solid fa-circle" style="color:#22c55e; font-size: 9px;"></i> Online • Instant Answers</span>
+
+                <div class="assistant-info">
+
+                    <div class="assistant-avatar">
+                        🤖
                     </div>
+
+                    <div>
+
+                        <h4 class="assistant-title">
+                            ParkSphere Assistant
+                        </h4>
+
+                        <span class="assistant-status"
+                              id="connectionStatus"
+                              role="status">
+
+                            {% if is_admin %}
+                                Administration Support
+                            {% else %}
+                                Personal Parking Support
+                            {% endif %}
+
+                        </span>
+
+                    </div>
+
                 </div>
-                <button class="btn btn-secondary" style="padding: 6px 12px; font-size: 12px;" onclick="clearChat()">
-                    <i class="fa-solid fa-trash"></i> Clear Chat
+
+                <button type="button"
+                        class="clear-button"
+                        id="clearButton">
+                    Clear Chat
                 </button>
+
             </div>
 
-            <div class="chat-feed" id="chatMessages">
-                <div class="chat-bubble bot">
-                    <strong>🤖 AI Assistant:</strong> Welcome to the Smart Parking Management Support! I can assist you with parking slot availability, pricing tariffs, QR pass generation, UPI payments, and gate sensor operations. How can I help you right now?
+            <!-- CHAT MESSAGES -->
+
+            <div class="chat-feed"
+                 id="chatMessages"
+                 role="log"
+                 aria-live="polite"
+                 aria-label="Chat messages">
+
+            </div>
+
+            <!-- ROLE BASED QUICK QUESTIONS -->
+
+            <div class="quick-section">
+
+                <div class="quick-title">
+                    Suggested questions
                 </div>
+
+                <div class="quick-chips">
+
+                    {% if is_admin %}
+
+                        <button type="button"
+                                class="chip"
+                                data-question="What is the total demo revenue?">
+                            ₹ Total Revenue
+                        </button>
+
+                        <button type="button"
+                                class="chip"
+                                data-question="How many bookings are there today?">
+                            📅 Today's Bookings
+                        </button>
+
+                        <button type="button"
+                                class="chip"
+                                data-question="What is the current parking occupancy?">
+                            🅿 Occupancy
+                        </button>
+
+                        <button type="button"
+                                class="chip"
+                                data-question="Show the sensor connectivity status.">
+                            📡 Sensor Status
+                        </button>
+
+                        <button type="button"
+                                class="chip"
+                                data-question="How many site sharing requests are pending?">
+                            📋 Pending Requests
+                        </button>
+
+                        <button type="button"
+                                class="chip"
+                                data-question="Show today's demo payment summary.">
+                            💳 Payment Summary
+                        </button>
+
+                    {% else %}
+
+                        <button type="button"
+                                class="chip"
+                                data-question="Are there any parking slots available?">
+                            🅿 Available Slots
+                        </button>
+
+                        <button type="button"
+                                class="chip"
+                                data-question="What are the hourly parking charges?">
+                            ₹ Parking Charges
+                        </button>
+
+                        <button type="button"
+                                class="chip"
+                                data-question="Show my active booking.">
+                            📅 My Booking
+                        </button>
+
+                        <button type="button"
+                                class="chip"
+                                data-question="What is the status of my ENTRY and EXIT QR passes?">
+                            ▣ My QR Passes
+                        </button>
+
+                        <button type="button"
+                                class="chip"
+                                data-question="Show my payment history.">
+                            💳 My Payments
+                        </button>
+
+                        <button type="button"
+                                class="chip"
+                                data-question="How can I prebook a parking slot?">
+                            ⏰ Prebooking
+                        </button>
+
+                        <button type="button"
+                                class="chip"
+                                data-question="How can I list my vacant land for a yearly parking lease?">
+                            📍 Lease My Land
+                        </button>
+
+                        <button type="button"
+                                class="chip"
+                                data-question="How can I register my existing parking station?">
+                            🅿 Register Station
+                        </button>
+
+                        <button type="button"
+                                class="chip"
+                                data-question="What is the status of my site sharing request?">
+                            📋 My Site Request
+                        </button>
+
+                        <button type="button"
+                                class="chip"
+                                data-question="How can I find approved parking stations?">
+                            🗺 Find Parking
+                        </button>
+
+                    {% endif %}
+
+                </div>
+
             </div>
 
-            <!-- QUICK SUGGESTION CHIPS -->
-            <div class="quick-chips">
-                <span class="chip" onclick="askQuick('What are the hourly parking rates?')">💰 Parking Charges</span>
-                <span class="chip" onclick="askQuick('Are there any slots available right now?')">🅿 Available Slots</span>
-                <span class="chip" onclick="askQuick('How do I generate and use my QR pass?')">📱 QR Code Pass</span>
-                <span class="chip" onclick="askQuick('What payment methods are supported?')">💳 UPI Payments</span>
-                <span class="chip" onclick="askQuick('What are the facility operating hours?')">⏰ Operating Hours</span>
-            </div>
+            <!-- MESSAGE INPUT -->
 
-            <div class="chat-footer">
-                <input type="text" id="chatMessageInput" class="form-control" placeholder="Ask anything about parking, bookings, QR passes, or payments..." style="flex:1;">
-                <button type="button" class="btn btn-primary" onclick="sendChatMessage()">
-                    <i class="fa-solid fa-paper-plane"></i> Send
+            <form class="chat-footer" id="chatForm">
+
+                <input type="text"
+                       id="chatMessageInput"
+                       class="form-control"
+                       placeholder="Ask ParkSphere..."
+                       aria-label="Your message"
+                       maxlength="500"
+                       autocomplete="off"
+                       required>
+
+                <button type="submit"
+                        class="send-button"
+                        id="sendButton">
+
+                    Send ➤
+
                 </button>
+
+            </form>
+
+            <div class="chat-disclaimer">
+                ParkSphere prototype • Demo payments only.
+                Do not share passwords or payment credentials.
             </div>
+
         </div>
 
         <div class="footer">
-            © 2026 Smart Parking Management System • Powered by Intelligent Conversational Engine
+            © 2026 ParkSphere • Smart Parking & Urban Mobility
         </div>
+
     </div>
 
-    <script src="/static/js/script.js"></script>
     <script>
-        function askQuick(promptText) {
-            const input = document.getElementById("chatMessageInput");
-            input.value = promptText;
-            sendChatMessage();
+
+        "use strict";
+
+        const IS_ADMIN =
+            {{ (is_admin == true)|tojson }};
+
+        const USER_NAME =
+            {{ (user.username if user else 'Guest')|tojson }};
+
+        const chatMessages =
+            document.getElementById("chatMessages");
+
+        const chatInput =
+            document.getElementById("chatMessageInput");
+
+        const sendButton =
+            document.getElementById("sendButton");
+
+        const clearButton =
+            document.getElementById("clearButton");
+
+        const connectionStatus =
+            document.getElementById("connectionStatus");
+
+        let isSending = false;
+
+        let activeRequest = null;
+
+        let chatVersion = 0;
+
+        // ==========================================
+        // SAFE CHAT MESSAGE RENDERING
+        // ==========================================
+
+        function appendMessage(message, sender = "bot") {
+
+            const bubble = document.createElement("div");
+
+            bubble.className =
+                "chat-bubble " + sender;
+
+            const label = document.createElement("span");
+
+            label.className = "message-label";
+
+            label.textContent =
+                sender === "user"
+                    ? "You"
+                    : "ParkSphere Assistant";
+
+            const content = document.createElement("div");
+
+            content.textContent = String(message);
+
+            const timestamp = document.createElement("span");
+
+            timestamp.className = "message-time";
+
+            timestamp.textContent =
+                new Date().toLocaleTimeString("en-IN", {
+                    hour: "2-digit",
+                    minute: "2-digit"
+                });
+
+            bubble.appendChild(label);
+
+            bubble.appendChild(content);
+
+            bubble.appendChild(timestamp);
+
+            chatMessages.appendChild(bubble);
+
+            chatMessages.scrollTop =
+                chatMessages.scrollHeight;
+
+            return bubble;
         }
 
-        function clearChat() {
-            const container = document.getElementById("chatMessages");
-            container.innerHTML = `
-                <div class="chat-bubble bot">
-                    <strong>🤖 AI Assistant:</strong> Chat cleared. How can I assist you with your parking today?
-                </div>
-            `;
+        // ==========================================
+        // WELCOME MESSAGE
+        // ==========================================
+
+        function showWelcome() {
+
+            if (IS_ADMIN) {
+
+                appendMessage(
+                    `Welcome, ${USER_NAME}!\n\n` +
+                    "This is your administration assistant. " +
+                    "Use the suggested questions to explore " +
+                    "parking statistics, demo revenue, " +
+                    "sensor status and site approval requests."
+                );
+
+            } else {
+
+                appendMessage(
+                    `Welcome, ${USER_NAME}!\n\n` +
+                    "I am your ParkSphere parking assistant.\n\n" +
+                    "You can ask about parking availability, " +
+                    "booking, prebooking, QR passes, payments " +
+                    "and parking space registration.\n\n" +
+                    "How can I help you today?"
+                );
+            }
         }
+
+        // ==========================================
+        // SEND CHAT REQUEST
+        // ==========================================
+
+        async function sendChatMessage() {
+
+            if (isSending) return;
+
+            const message = chatInput.value.trim();
+
+            if (!message || message.length > 500) return;
+
+            isSending = true;
+
+            sendButton.disabled = true;
+
+            sendButton.textContent = "Sending...";
+
+            chatInput.value = "";
+
+            const currentVersion = chatVersion;
+
+            appendMessage(message, "user");
+
+            const loading = appendMessage(
+                "Checking your request..."
+            );
+
+            const controller = new AbortController();
+
+            activeRequest = controller;
+
+            const timeout = setTimeout(() => {
+                controller.abort();
+            }, 15000);
+
+            try {
+
+                const response = await fetch("/api/chat", {
+
+                    method: "POST",
+
+                    credentials: "same-origin",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        message: message
+                    }),
+
+                    signal: controller.signal
+
+                });
+
+                if (currentVersion !== chatVersion) return;
+
+                if (response.status === 401) {
+
+                    loading.remove();
+
+                    appendMessage(
+                        "Your session has expired. " +
+                        "Please log in again."
+                    );
+
+                    connectionStatus.textContent =
+                        "Login required";
+
+                    return;
+                }
+
+                if (response.status === 403) {
+
+                    loading.remove();
+
+                    appendMessage(
+                        "You do not have permission " +
+                        "to access this information."
+                    );
+
+                    return;
+                }
+
+                if (!response.ok) {
+
+                    throw new Error("Server error");
+
+                }
+
+                const data = await response.json();
+
+                if (currentVersion !== chatVersion) return;
+
+                loading.remove();
+
+                appendMessage(
+                    typeof data.reply === "string" &&
+                    data.reply.trim()
+                        ? data.reply
+                        : "No response was received. Please try again."
+                );
+
+                connectionStatus.textContent =
+                    "Connected to ParkSphere";
+
+            } catch (error) {
+
+                if (currentVersion !== chatVersion) return;
+
+                loading.remove();
+
+                appendMessage(
+                    "The assistant could not complete your request. " +
+                    "Please check the server connection and try again."
+                );
+
+                connectionStatus.textContent =
+                    "Connection unavailable";
+
+            } finally {
+
+                clearTimeout(timeout);
+
+                if (currentVersion === chatVersion) {
+
+                    activeRequest = null;
+
+                    isSending = false;
+
+                    sendButton.disabled = false;
+
+                    sendButton.textContent = "Send ➤";
+
+                    chatInput.focus();
+                }
+            }
+        }
+
+        // ==========================================
+        // QUICK QUESTIONS
+        // ==========================================
+
+        document.querySelectorAll(".chip").forEach(button => {
+
+            button.addEventListener("click", () => {
+
+                if (isSending) return;
+
+                chatInput.value = button.dataset.question;
+
+                sendChatMessage();
+
+            });
+
+        });
+
+        // ==========================================
+        // CLEAR CHAT
+        // ==========================================
+
+        clearButton.addEventListener("click", () => {
+
+            chatVersion++;
+
+            if (activeRequest) {
+
+                activeRequest.abort();
+
+                activeRequest = null;
+
+            }
+
+            isSending = false;
+
+            sendButton.disabled = false;
+
+            sendButton.textContent = "Send ➤";
+
+            chatMessages.replaceChildren();
+
+            chatInput.value = "";
+
+            showWelcome();
+
+            chatInput.focus();
+
+        });
+
+        // ==========================================
+        // FORM SUBMISSION
+        // ==========================================
+
+        document.getElementById("chatForm")
+            .addEventListener("submit", event => {
+
+                event.preventDefault();
+
+                sendChatMessage();
+
+            });
+
+        // ==========================================
+        // PROFILE DROPDOWN
+        // ==========================================
+
+        const profileButton =
+            document.getElementById("profileButton");
+
+        const profileDropdown =
+            document.getElementById("profileDropdown");
+
+        profileDropdown.style.display = "none";
+
+        profileButton.addEventListener("click", () => {
+
+            const open =
+                profileDropdown.style.display === "block";
+
+            profileDropdown.style.display =
+                open ? "none" : "block";
+
+            profileButton.setAttribute(
+                "aria-expanded", String(!open)
+            );
+
+        });
+
+        // ==========================================
+        // MOBILE NAVIGATION
+        // ==========================================
+
+        const sidebar =
+            document.getElementById("sidebar");
+
+        const menuButton =
+            document.getElementById("menuButton");
+
+        menuButton.addEventListener("click", () => {
+
+            const open =
+                sidebar.classList.toggle("mobile-open");
+
+            menuButton.setAttribute(
+                "aria-expanded", String(open)
+            );
+
+        });
+
+        document.addEventListener("click", event => {
+
+            if (!event.target.closest(".profile-container")) {
+
+                profileDropdown.style.display = "none";
+
+                profileButton.setAttribute(
+                    "aria-expanded", "false"
+                );
+
+            }
+
+            if (!sidebar.contains(event.target) &&
+                !menuButton.contains(event.target)) {
+
+                sidebar.classList.remove("mobile-open");
+
+                menuButton.setAttribute(
+                    "aria-expanded", "false"
+                );
+
+            }
+
+        });
+
+        // ==========================================
+        // LIVE CLOCK
+        // ==========================================
+
+        function updateClock() {
+
+            document.getElementById("currentTime")
+                .textContent = new Date().toLocaleString(
+                    "en-IN",
+                    {
+                        weekday: "short",
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        second: "2-digit",
+                        hour12: true
+                    }
+                );
+
+        }
+
+        updateClock();
+
+        setInterval(updateClock, 1000);
+
+        showWelcome();
+
     </script>
+
 </body>
 </html>
