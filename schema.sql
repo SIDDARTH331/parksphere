@@ -90,3 +90,36 @@ CREATE TABLE IF NOT EXISTS system_settings (
     setting_key VARCHAR(100) PRIMARY KEY,
     setting_value TEXT
 );
+-- =====================================================
+-- ParkSphere Dual QR Pass System
+-- =====================================================
+
+CREATE TABLE IF NOT EXISTS booking_passes (
+    pass_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    booking_id INTEGER NOT NULL,
+    pass_type TEXT NOT NULL
+        CHECK (pass_type IN ('ENTRY', 'EXIT')),
+    qr_token TEXT NOT NULL UNIQUE,
+    qr_path TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    used_at DATETIME,
+    revoked_at DATETIME,
+    UNIQUE (booking_id, pass_type),
+    FOREIGN KEY (booking_id)
+        REFERENCES bookings(booking_id)
+);
+
+-- Booking lifecycle tracking
+
+CREATE TABLE IF NOT EXISTS booking_lifecycle (
+    booking_id INTEGER PRIMARY KEY,
+    booking_type TEXT NOT NULL DEFAULT 'NORMAL'
+        CHECK (booking_type IN ('NORMAL', 'PREBOOKING')),
+    actual_entry_at DATETIME,
+    parked_at DATETIME,
+    vacated_at DATETIME,
+    exit_authorized_at DATETIME,
+    actual_exit_at DATETIME,
+    FOREIGN KEY (booking_id)
+        REFERENCES bookings(booking_id)
+);
