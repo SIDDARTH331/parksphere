@@ -22,7 +22,7 @@ DATABASE_PATH = BASE_DIR / "smart_parking.db"
 QR_FOLDER = BASE_DIR / "static" / "qr_codes"
 
 # Hardware configuration
-SENSOR_THRESHOLD_CM = 15.0
+SENSOR_THRESHOLD_CM = 5.0
 SENSOR_INTERVAL = 2.0
 GATE_POLL_INTERVAL = 1.0
 
