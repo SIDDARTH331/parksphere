@@ -361,15 +361,130 @@ def update_slot_by_number(slot_number, status, distance_cm=None):
 
 
 def record_sensor_reading(slot_number, distance_cm, status):
-    """Saves raw ultrasonic sensor telemetry to the sensor_telemetry table."""
+
+    if status not in ("Occupied", "Available"):
+        return False
+
+    try:
+        distance_cm = float(distance_cm)
+    except (TypeError, ValueError):
+        return False
+
+    if not 2 <= distance_cm <= 400:
+        return False
+
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    query = """
-    INSERT INTO sensor_telemetry (slot_number, distance_cm, status, recorded_at)
-    VALUES (?, ?, ?, ?)
-    """
-    execute_query(query, (slot_number, float(distance_cm), status, now), commit=True)
-    # Also update current slot state
-    update_slot_by_number(slot_number, status, distance_cm=distance_cm)
+
+    conn = get_connection()
+
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+
+        slot = conn.execute(
+            """
+            SELECT * FROM parking_slots
+            WHERE slot_number = ?
+            """,
+            (slot_number,)
+        ).fetchone()
+
+        if not slot:
+            return False
+
+        conn.execute(
+            """
+            INSERT INTO sensor_telemetry
+            (slot_number, distance_cm, status, recorded_at)
+            VALUES (?, ?, ?, ?)
+            """,
+            (slot_number, distance_cm, status, now)
+        )
+
+        booking = conn.execute(
+            """
+            SELECT b.booking_id, b.booking_status,
+                   l.actual_entry_at, l.parked_at,
+                   l.vacated_at
+            FROM bookings b
+            JOIN booking_lifecycle l
+                ON b.booking_id = l.booking_id
+            WHERE b.slot_id = ?
+            AND b.booking_status IN ('Confirmed', 'Active')
+            ORDER BY b.booking_id DESC
+            LIMIT 1
+            """,
+            (slot["slot_id"],)
+        ).fetchone()
+
+        new_status = status
+
+        if booking:
+
+            booking_id = booking["booking_id"]
+
+            if booking["booking_status"] == "Confirmed":
+                new_status = "Reserved"
+
+            elif booking["actual_entry_at"]:
+
+                if status == "Occupied":
+
+                    conn.execute(
+                        """
+                        UPDATE booking_lifecycle
+                        SET parked_at = COALESCE(parked_at, ?),
+                            vacated_at = NULL
+                        WHERE booking_id = ?
+                        """,
+                        (now, booking_id)
+                    )
+
+                    new_status = "Occupied"
+
+                elif booking["parked_at"]:
+
+                    conn.execute(
+                        """
+                        UPDATE booking_lifecycle
+                        SET vacated_at = COALESCE(vacated_at, ?)
+                        WHERE booking_id = ?
+                        """,
+                        (now, booking_id)
+                    )
+
+                    new_status = "Reserved"
+
+                else:
+                    new_status = "Reserved"
+
+            else:
+                new_status = "Reserved"
+
+        elif slot["status"] == "Reserved":
+            new_status = "Reserved"
+
+        conn.execute(
+            """
+            UPDATE parking_slots
+            SET status = ?,
+                distance_cm = ?,
+                last_sensor_update = ?
+            WHERE slot_number = ?
+            """,
+            (new_status, distance_cm, now, slot_number)
+        )
+
+        conn.commit()
+        return True
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
+
+
 
 
 def record_gate_event(gate_type, booking_id=None, vehicle_number=None, action="OPEN", method="USB_CAMERA_QR"):
@@ -668,3 +783,44 @@ def get_total_paid(booking_id):
     )
 
     return round(float(result["total"]), 2)
+
+# ============================================================
+# ENTRY AND EXIT LIFECYCLE VERIFICATION
+# ============================================================
+
+def check_exit_eligibility(booking_id):
+
+    booking = get_booking(booking_id)
+
+    if not booking:
+        return False, "Booking not found"
+
+    if booking["booking_status"] != "Active":
+        return False, "Booking is not active"
+
+    lifecycle = get_booking_lifecycle(booking_id)
+
+    if not lifecycle:
+        return False, "Booking lifecycle not found"
+
+    if not lifecycle["actual_entry_at"]:
+        return False, "Entry not verified"
+
+    if not lifecycle["parked_at"]:
+        return False, "Vehicle parking not detected"
+
+    if not lifecycle["vacated_at"]:
+        return False, "Vehicle has not vacated the slot"
+
+    if lifecycle["actual_exit_at"]:
+        return False, "Vehicle already checked out"
+
+    fare = calculate_exit_fare(booking_id)
+
+    if not fare:
+        return False, "Unable to calculate fare"
+
+    if fare["balance_due"] > 0:
+        return False, "Outstanding payment required"
+
+    return True, "Exit eligibility verified"
