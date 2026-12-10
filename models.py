@@ -89,27 +89,114 @@ def update_slot_status(slot_id, status):
 # BOOKING MODULE
 # ============================================================
 
-def create_booking(user_id, slot_id, vehicle_number, entry_time=None, exit_time=None, amount=30.0):
+def create_booking(
+    user_id,
+    slot_id,
+    vehicle_number,
+    entry_time=None,
+    exit_time=None,
+    amount=30.0,
+    booking_type="NORMAL"
+):
+
+    booking_type = booking_type.upper()
+
+    if booking_type not in ("NORMAL", "PREBOOKING"):
+        raise ValueError("Invalid booking type")
+
     now = datetime.now()
+
     if not entry_time:
         entry_time = now.strftime("%Y-%m-%d %H:%M:%S")
+
     if not exit_time:
-        exit_time = (now + timedelta(hours=2)).strftime("%Y-%m-%d %H:%M:%S")
+        start = datetime.strptime(
+            entry_time, "%Y-%m-%d %H:%M:%S"
+        )
+        exit_time = (start + timedelta(hours=2)).strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
 
-    query = """
-    INSERT INTO bookings (user_id, slot_id, vehicle_number, booking_time, entry_time, exit_time, amount, booking_status)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 'Confirmed')
-    """
-    booking_id = execute_query(query, (user_id, slot_id, vehicle_number.upper(), now.strftime("%Y-%m-%d %H:%M:%S"), entry_time, exit_time, amount), commit=True)
+    conn = get_connection()
 
-    # Mark slot as Reserved / Occupied
-    update_slot_status(slot_id, "Reserved")
+    try:
+        conn.execute("BEGIN IMMEDIATE")
 
-    # Log to parking history
-    log_history(booking_id, f"Slot booked for vehicle {vehicle_number.upper()}")
+        slot = conn.execute(
+            """
+            SELECT status FROM parking_slots
+            WHERE slot_id = ?
+            """,
+            (slot_id,)
+        ).fetchone()
 
-    return booking_id
+        if not slot or slot["status"] != "Available":
+            raise ValueError("Parking slot is unavailable")
 
+        cursor = conn.execute(
+            """
+            INSERT INTO bookings
+            (
+                user_id, slot_id, vehicle_number,
+                booking_time, entry_time, exit_time,
+                amount, booking_status
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'Confirmed')
+            """,
+            (
+                user_id,
+                slot_id,
+                vehicle_number.upper(),
+                now.strftime("%Y-%m-%d %H:%M:%S"),
+                entry_time,
+                exit_time,
+                amount
+            )
+        )
+
+        booking_id = cursor.lastrowid
+
+        conn.execute(
+            """
+            INSERT INTO booking_lifecycle
+            (booking_id, booking_type)
+            VALUES (?, ?)
+            """,
+            (booking_id, booking_type)
+        )
+
+        conn.execute(
+            """
+            UPDATE parking_slots
+            SET status = 'Reserved'
+            WHERE slot_id = ?
+            """,
+            (slot_id,)
+        )
+
+        conn.execute(
+            """
+            INSERT INTO parking_history
+            (booking_id, action, action_time)
+            VALUES (?, ?, ?)
+            """,
+            (
+                booking_id,
+                f"{booking_type} booking created",
+                now.strftime("%Y-%m-%d %H:%M:%S")
+            )
+        )
+
+        conn.commit()
+
+        return booking_id
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
 
 def cancel_booking(booking_id):
     booking = get_booking(booking_id)
