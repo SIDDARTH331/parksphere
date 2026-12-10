@@ -1,226 +1,2055 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - Smart Parking</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <title>Dashboard - ParkSphere</title>
+
     <link rel="stylesheet" href="/static/css/style.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+        }
+
+        .dashboard-content {
+            padding: 24px;
+        }
+
+        .welcome-banner {
+            background: linear-gradient(120deg, #14213d, #2454a4);
+            color: white;
+            padding: 26px;
+            border-radius: 18px;
+            margin-bottom: 22px;
+        }
+
+        .welcome-banner h2 {
+            margin: 0 0 10px;
+            font-size: 25px;
+        }
+
+        .welcome-banner p {
+            margin: 0;
+            color: #dbeafe;
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .metric-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+        }
+
+        .metric-icon {
+            width: 43px;
+            height: 43px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            font-size: 22px;
+            background: #eff6ff;
+            margin-bottom: 13px;
+        }
+
+        .metric-card h4 {
+            color: #64748b;
+            font-size: 13px;
+            margin: 0 0 8px;
+            font-weight: 500;
+        }
+
+        .metric-value {
+            font-size: 27px;
+            font-weight: 700;
+            color: #14213d;
+            overflow-wrap: anywhere;
+        }
+
+        .metric-description {
+            color: #64748b;
+            font-size: 11px;
+            margin-top: 7px;
+        }
+
+        .dashboard-panel {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 22px;
+            min-width: 0;
+        }
+
+        .section-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .section-heading h3 {
+            margin: 0;
+            font-size: 17px;
+            color: #14213d;
+        }
+
+        .section-heading a {
+            color: #2563eb;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .section-description {
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 20px;
+        }
+
+        .quick-action-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .quick-action {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            padding: 18px;
+            border: 1px solid #e2e8f0;
+            border-radius: 13px;
+            background: #f8fafc;
+            color: #14213d;
+            text-decoration: none;
+            transition: 0.2s;
+        }
+
+        .quick-action:hover {
+            border-color: #2563eb;
+            background: #eff6ff;
+            transform: translateY(-2px);
+        }
+
+        .quick-action .action-icon {
+            font-size: 26px;
+            margin-bottom: 12px;
+        }
+
+        .quick-action strong {
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+
+        .quick-action small {
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .parking-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(85px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .parking-slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            min-height: 70px;
+            padding: 10px 5px;
+            border: 1px solid transparent;
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .parking-slot small {
+            font-size: 10px;
+            margin-top: 5px;
+            font-weight: 500;
+        }
+
+        .parking-slot.available {
+            background: #dcfce7;
+            color: #166534;
+            border-color: #bbf7d0;
+        }
+
+        .parking-slot.occupied {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #fecaca;
+        }
+
+        .parking-slot.reserved {
+            background: #fef3c7;
+            color: #92400e;
+            border-color: #fde68a;
+        }
+
+        .parking-slot.unknown {
+            background: #f1f5f9;
+            color: #64748b;
+        }
+
+        .parking-slot[href]:hover {
+            outline: 2px solid #2563eb;
+        }
+
+        .parking-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .legend-dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 4px;
+        }
+
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .sensor-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 13px;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .sensor-distance {
+            font-size: 25px;
+            font-weight: 700;
+            color: #2563eb;
+            margin: 14px 0 8px;
+        }
+
+        .sensor-status {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .sensor-updated {
+            font-size: 10px;
+            color: #64748b;
+            margin-top: 8px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .status-active {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .status-completed {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-confirmed {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-other {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .dashboard-table {
+            width: 100%;
+            border-collapse: collapse;
+            white-space: nowrap;
+        }
+
+        .dashboard-table th {
+            padding: 12px;
+            background: #f8fafc;
+            color: #64748b;
+            font-size: 12px;
+            text-align: left;
+        }
+
+        .dashboard-table td {
+            padding: 13px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+            color: #334155;
+        }
+
+        .empty-state {
+            padding: 28px 12px;
+            text-align: center;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .expansion-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .expansion-card {
+            padding: 22px;
+            border-radius: 14px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+        }
+
+        .expansion-card.blue {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+        }
+
+        .expansion-card h3 {
+            margin: 12px 0 8px;
+            font-size: 17px;
+            color: #14213d;
+        }
+
+        .expansion-card p {
+            font-size: 13px;
+            color: #475569;
+            line-height: 1.7;
+        }
+
+        .action-button {
+            display: inline-block;
+            background: #2563eb;
+            color: white;
+            padding: 10px 16px;
+            border-radius: 9px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            margin-top: 12px;
+        }
+
+        .action-button:hover {
+            background: #1d4ed8;
+        }
+
+        .assistant-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 15px;
+            padding: 22px;
+            margin-bottom: 22px;
+        }
+
+        .assistant-banner h3 {
+            color: #14213d;
+            margin: 0 0 7px;
+        }
+
+        .assistant-banner p {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.5;
+            margin: 0;
+        }
+
+        .refresh-status {
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        .nav-icon {
+            display: inline-block;
+            width: 24px;
+            text-align: center;
+            margin-right: 5px;
+        }
+
+        .mobile-menu-button {
+            display: none;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 1100px) {
+
+            .dashboard-grid,
+            .quick-action-grid,
+            .sensor-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+
+            .mobile-menu-button {
+                display: inline-block;
+            }
+
+            .sidebar {
+                display: none !important;
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                width: 250px;
+                height: 100dvh;
+                z-index: 1000;
+                overflow-y: auto;
+            }
+
+            .sidebar.mobile-open {
+                display: block !important;
+            }
+
+            .main {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+
+            .topbar {
+                padding: 12px !important;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            .topbar h2 {
+                font-size: 17px;
+            }
+
+            .dashboard-content {
+                padding: 12px;
+            }
+
+            .dashboard-grid {
+                gap: 10px;
+            }
+
+            .metric-card {
+                padding: 14px;
+            }
+
+            .metric-value {
+                font-size: 22px;
+            }
+
+            .welcome-banner {
+                padding: 20px;
+            }
+
+            .welcome-banner h2 {
+                font-size: 21px;
+            }
+
+            .dashboard-panel {
+                padding: 15px;
+            }
+
+            .expansion-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .assistant-banner {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        @media (max-width: 380px) {
+
+            .quick-action-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
+
 <body>
 
-    <!-- SIDEBAR -->
-    <div class="sidebar">
+    {% set is_admin = user and (user.role|lower == 'admin') %}
+    {% set personal = user_stats|default({}, true) %}
+    {% set overview = stats|default({}, true) %}
+
+    <!-- ==========================================
+         ROLE BASED SIDEBAR
+    =========================================== -->
+
+    <div class="sidebar" id="sidebar">
+
         <div class="logo">
-            <i class="fa-solid fa-square-parking"></i><br>
-            Smart Parking
+            🅿<br>
+            ParkSphere
         </div>
+
         <div class="menu">
-            <a href="/home"><i class="fa fa-house"></i> <span>Home</span></a>
-            <a href="/dashboard" class="active"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
-            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
-            <a href="/parking"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
-            <a href="/payment"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
-            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
-            <a href="/exit"><i class="fa fa-door-open"></i> <span>Exit Gate</span></a>
-            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
-            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
-            <a href="/customer-care"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
-            <a href="/settings"><i class="fa fa-gear"></i> <span>Settings</span></a>
-            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+
+            <a href="/home">
+                <span class="nav-icon">⌂</span>
+                <span>Home</span>
+            </a>
+
+            <a href="/dashboard" class="active">
+                <span class="nav-icon">▦</span>
+                <span>Dashboard</span>
+            </a>
+
+            {% if is_admin %}
+
+                <a href="/parking">
+                    <span class="nav-icon">🅿</span>
+                    <span>Parking Management</span>
+                </a>
+
+                <a href="/reports">
+                    <span class="nav-icon">📊</span>
+                    <span>Revenue & Reports</span>
+                </a>
+
+                <a href="/history">
+                    <span class="nav-icon">◷</span>
+                    <span>Booking Records</span>
+                </a>
+
+                <a href="/scan">
+                    <span class="nav-icon">▣</span>
+                    <span>QR Scanner</span>
+                </a>
+
+                <a href="/admin/requests">
+                    <span class="nav-icon">📋</span>
+                    <span>Site Approvals</span>
+                </a>
+
+            {% else %}
+
+                <a href="/find-parking">
+                    <span class="nav-icon">📍</span>
+                    <span>Find Parking</span>
+                </a>
+
+                <a href="/slotbooking">
+                    <span class="nav-icon">📅</span>
+                    <span>Book Parking</span>
+                </a>
+
+                <a href="/parking">
+                    <span class="nav-icon">🅿</span>
+                    <span>Available Slots</span>
+                </a>
+
+                <a href="/payment">
+                    <span class="nav-icon">₹</span>
+                    <span>My Payments</span>
+                </a>
+
+                <a href="/qr">
+                    <span class="nav-icon">▣</span>
+                    <span>My QR Passes</span>
+                </a>
+
+                <a href="/history">
+                    <span class="nav-icon">◷</span>
+                    <span>My Bookings</span>
+                </a>
+
+                <a href="/exit">
+                    <span class="nav-icon">↗</span>
+                    <span>Checkout</span>
+                </a>
+
+                <a href="/list-space">
+                    <span class="nav-icon">📍</span>
+                    <span>List Your Space</span>
+                </a>
+
+                <a href="/my-requests">
+                    <span class="nav-icon">📋</span>
+                    <span>My Site Requests</span>
+                </a>
+
+            {% endif %}
+
+            <a href="/customer-care">
+                <span class="nav-icon">🤖</span>
+                <span>ParkSphere Assistant</span>
+            </a>
+
+            <a href="/settings">
+                <span class="nav-icon">⚙</span>
+                <span>Settings</span>
+            </a>
+
+            <a href="/logout">
+                <span class="nav-icon">↪</span>
+                <span>Logout</span>
+            </a>
+
         </div>
+
     </div>
 
-    <!-- MAIN -->
+    <!-- ==========================================
+         MAIN CONTENT
+    =========================================== -->
+
     <div class="main">
+
         <div class="topbar">
+
+            <button type="button"
+                    class="mobile-menu-button"
+                    id="menuButton"
+                    aria-label="Toggle navigation"
+                    aria-expanded="false">
+                ☰
+            </button>
+
             <div class="topbar-left">
-                <h2>📊 Live Parking Dashboard</h2>
-                <div class="topbar-time" id="currentTime">Loading...</div>
+
+                <h2>
+                    {{ 'Admin Dashboard' if is_admin else 'My Dashboard' }}
+                </h2>
+
+                <div class="topbar-time" id="currentTime">
+                    Loading...
+                </div>
+
             </div>
 
             <div class="profile-container">
-                <button class="profile-btn" onclick="toggleProfile()">
-                    <i class="fa-solid fa-user-shield"></i>
-                    <span>{{ user.username if user else 'Admin' }}</span>
-                    <i class="fa-solid fa-caret-down"></i>
+
+                <button class="profile-btn"
+                        type="button"
+                        id="profileButton"
+                        aria-expanded="false">
+
+                    {{ '🛡' if is_admin else '👤' }}
+
+                    <span>
+                        {{ user.username if user else 'Guest' }}
+                    </span>
+
+                    ▾
+
                 </button>
-                <div class="profile-dropdown" id="profileDropdown">
+
+                <div class="profile-dropdown"
+                     id="profileDropdown">
+
                     <div class="profile-header">
-                        <i class="fa-solid fa-circle-user"></i>
-                        <h3>{{ user.username if user else 'Admin' }}</h3>
-                        <p>{{ user.role if user else 'Super Administrator' }}</p>
+
+                        <h3>
+                            {{ user.username if user else 'Guest' }}
+                        </h3>
+
+                        <p>
+                            {{ 'Administrator' if is_admin else 'User' }}
+                        </p>
+
                     </div>
+
                     <hr>
-                    <a href="/settings"><i class="fa-solid fa-gear"></i> Profile Settings</a>
-                    <a href="/logout" style="color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
-                </div>
-            </div>
-        </div>
 
-        <!-- STATS GRID -->
-        <div class="stats" style="margin-top: 24px;">
-            <div class="stat-card">
-                <i class="fa-solid fa-square-parking" style="color:#22c55e;"></i>
-                <h4>Available Slots</h4>
-                <h2 class="counter">{{ stats.available_slots }}</h2>
-            </div>
-            <div class="stat-card">
-                <i class="fa-solid fa-car" style="color:#ef4444;"></i>
-                <h4>Occupied Slots</h4>
-                <h2 class="counter">{{ stats.occupied_slots }}</h2>
-            </div>
-            <div class="stat-card">
-                <i class="fa-solid fa-clock" style="color:#f59e0b;"></i>
-                <h4>Reserved Slots</h4>
-                <h2 class="counter">{{ stats.reserved_slots }}</h2>
-            </div>
-            <div class="stat-card">
-                <i class="fa-solid fa-indian-rupee-sign" style="color:#2563eb;"></i>
-                <h4>Today's Revenue</h4>
-                <h2 class="counter">₹{{ stats.revenue_today | int }}</h2>
-            </div>
-        </div>
+                    <a href="/settings">
+                        Profile Settings
+                    </a>
 
-        <!-- CONTENT GRID -->
-        <div style="display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; padding: 0 24px 24px;">
-            <!-- RECENT ACTIVITY TABLE -->
-            <div class="panel" style="margin:0;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                    <h3><i class="fa-solid fa-clock-rotate-left"></i> Live Activity Feed</h3>
-                    <a href="/history" style="font-size: 13px; color: #2563eb; text-decoration: none; font-weight: 500;">View All →</a>
+                    <a href="/logout"
+                       style="color:#ef4444;">
+                        Logout
+                    </a>
+
                 </div>
 
-                <div class="table-responsive">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Vehicle</th>
-                                <th>Slot</th>
-                                <th>Time</th>
-                                <th>Status</th>
-                                <th>Gate Simulator</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for b in recent_bookings %}
-                            <tr>
-                                <td><strong>{{ b.vehicle_number }}</strong></td>
-                                <td><span class="badge badge-primary">{{ b.slot_number }}</span></td>
-                                <td style="font-size: 12.5px; color:#64748b;">{{ b.entry_time or b.booking_time }}</td>
-                                <td>
-                                    {% if b.booking_status == 'Active' %}
-                                        <span class="badge badge-danger">Inside</span>
-                                    {% elif b.booking_status == 'Completed' %}
-                                        <span class="badge badge-success">Completed</span>
-                                    {% else %}
-                                        <span class="badge badge-warning">{{ b.booking_status }}</span>
-                                    {% endif %}
-                                </td>
-                                <td>
-                                    {% if b.booking_status == 'Confirmed' or b.booking_status == 'Reserved' %}
-                                        <button class="btn btn-primary" style="padding: 4px 8px; font-size: 11px;" onclick="triggerVehicleEntry({{ b.booking_id }})">
-                                            <i class="fa-solid fa-door-open"></i> Gate Entry
-                                        </button>
-                                    {% elif b.booking_status == 'Active' %}
-                                        <button class="btn btn-danger" style="padding: 4px 8px; font-size: 11px;" onclick="triggerVehicleExit({{ b.booking_id }})">
-                                            <i class="fa-solid fa-door-closed"></i> Gate Exit
-                                        </button>
-                                    {% else %}
-                                        <span style="font-size: 11px; color:#94a3b8;">Checked Out</span>
-                                    {% endif %}
-                                </td>
-                            </tr>
+            </div>
+
+        </div>
+
+        <div class="dashboard-content">
+
+            <!-- WELCOME -->
+
+            <div class="welcome-banner">
+
+                <h2>
+                    Welcome, {{ user.username if user else 'Guest' }}!
+                </h2>
+
+                {% if is_admin %}
+
+                    <p>
+                        Monitor parking operations, demo revenue,
+                        booking activity, sensor telemetry and
+                        parking network expansion from one place.
+                    </p>
+
+                {% else %}
+
+                    <p>
+                        Find parking, reserve your space,
+                        manage your QR passes and discover
+                        new parking locations with ParkSphere.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+            <!-- ==========================================
+                 ADMIN STATISTICS
+            =========================================== -->
+
+            {% if is_admin %}
+
+                <div class="dashboard-grid">
+
+                    <div class="metric-card">
+
+                        <div class="metric-icon">🅿</div>
+
+                        <h4>Available Slots</h4>
+
+                        <div class="metric-value"
+                             id="availableCount">
+                            {{ overview.get('available_slots', '—') }}
+                        </div>
+
+                        <div class="metric-description">
+                            Currently available
+                        </div>
+
+                    </div>
+
+                    <div class="metric-card">
+
+                        <div class="metric-icon"
+                             style="background:#fee2e2;">
+                            🚗
+                        </div>
+
+                        <h4>Occupied Slots</h4>
+
+                        <div class="metric-value"
+                             id="occupiedCount">
+                            {{ overview.get('occupied_slots', '—') }}
+                        </div>
+
+                        <div class="metric-description">
+                            Current parking occupancy
+                        </div>
+
+                    </div>
+
+                    <div class="metric-card">
+
+                        <div class="metric-icon"
+                             style="background:#fef3c7;">
+                            ⏰
+                        </div>
+
+                        <h4>Reserved Slots</h4>
+
+                        <div class="metric-value"
+                             id="reservedCount">
+                            {{ overview.get('reserved_slots', '—') }}
+                        </div>
+
+                        <div class="metric-description">
+                            Confirmed reservations
+                        </div>
+
+                    </div>
+
+                    <div class="metric-card">
+
+                        <div class="metric-icon">₹</div>
+
+                        <h4>Today's Demo Revenue</h4>
+
+                        <div class="metric-value"
+                             id="todayRevenue">
+
+                            {% if overview.get('revenue_today') is not none %}
+                                ₹{{ overview.get('revenue_today')|round(2) }}
                             {% else %}
-                            <tr>
-                                <td colspan="5" style="text-align: center; color: #94a3b8;">No recent bookings found.</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+                                —
+                            {% endif %}
 
-            <!-- PARKING LAYOUT MATRIX -->
-            <div class="panel" style="margin:0;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <h3><i class="fa-solid fa-grip"></i> Parking Layout</h3>
-                    <span style="font-size: 12px; color: #64748b;">Live Sensor Grid</span>
-                </div>
-
-                <p style="font-size: 12.5px; color:#64748b; margin-bottom: 12px;">
-                    Click any available slot to initiate an instant booking.
-                </p>
-
-                <!-- SECTION A -->
-                <div style="font-size: 13px; font-weight: 600; color: #475569; margin-top: 10px;">Section A (Standard 4-Wheelers)</div>
-                <div class="slots-grid">
-                    {% for slot in slots if 'A' in slot.slot_number %}
-                        <div class="slot {% if slot.status == 'Available' %}g{% elif slot.status == 'Occupied' %}r{% else %}y{% endif %}"
-                             onclick="window.location.href='/slotbooking?slot={{ slot.slot_number }}'"
-                             title="{{ slot.slot_number }}: {{ slot.status }}">
-                            {{ slot.slot_number }}
-                            <span>{{ slot.status }}</span>
                         </div>
-                    {% endfor %}
-                </div>
 
-                <!-- SECTION B -->
-                <div style="font-size: 13px; font-weight: 600; color: #475569; margin-top: 16px;">Section B (EV & Compact)</div>
-                <div class="slots-grid">
-                    {% for slot in slots if 'B' in slot.slot_number %}
-                        <div class="slot {% if slot.status == 'Available' %}g{% elif slot.status == 'Occupied' %}r{% else %}y{% endif %}"
-                             onclick="window.location.href='/slotbooking?slot={{ slot.slot_number }}'"
-                             title="{{ slot.slot_number }}: {{ slot.status }}">
-                            {{ slot.slot_number }}
-                            <span>{{ slot.status }}</span>
+                        <div class="metric-description">
+                            Successful demo payments
                         </div>
-                    {% endfor %}
-                </div>
 
-                <!-- LEGEND -->
-                <div class="slot-legend">
-                    <div class="legend-item"><div class="legend-dot g"></div> Available</div>
-                    <div class="legend-item"><div class="legend-dot r"></div> Occupied</div>
-                    <div class="legend-item"><div class="legend-dot y"></div> Reserved</div>
-        </div>
-
-        <!-- 4-ULTRASONIC SENSORS LIVE TELEMETRY RADAR -->
-        <div class="panel" style="margin: 0 24px 24px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 12px;">
-                <h3><i class="fa-solid fa-satellite-dish" style="color:#2563eb;"></i> Live 4-Ultrasonic Sensor Radar (Raspberry Pi HC-SR04)</h3>
-                <span class="badge badge-success" style="font-size: 11px;"><i class="fa-solid fa-circle fa-beat"></i> Live Telemetry Active</span>
-            </div>
-            <p style="font-size: 13px; color:#64748b; margin-bottom: 16px;">
-                Raspberry Pi directly monitors distance in parking bays A1, A2, A3, and A4. Distance &lt; 15 cm automatically marks the slot as Occupied in MySQL/SQLite.
-            </p>
-
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px;" id="ultrasonicCards">
-                {% for s in slots if s.slot_number in ['A1', 'A2', 'A3', 'A4'] %}
-                <div style="background:#f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; text-align: center;">
-                    <div style="font-size: 16px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">Slot {{ s.slot_number }}</div>
-                    <div style="font-size: 13px; color: #64748b; margin-bottom: 8px;">Sensor HC-SR04</div>
-                    <div style="font-size: 24px; font-weight: 700; color: {% if s.status == 'Occupied' %}#ef4444{% else %}#22c55e{% endif %};" id="dist_{{ s.slot_number }}">
-                        {{ s.distance_cm or 45.0 }} cm
                     </div>
-                    <div style="margin-top: 8px;">
-                        {% if s.status == 'Occupied' %}
-                            <span class="badge badge-danger" id="badge_{{ s.slot_number }}">🚗 Vehicle Parked</span>
+
+                    <div class="metric-card">
+
+                        <div class="metric-icon">💰</div>
+
+                        <h4>Total Demo Earnings</h4>
+
+                        <div class="metric-value"
+                             id="totalRevenue">
+
+                            {% if overview.get('total_revenue') is not none %}
+                                ₹{{ overview.get('total_revenue')|round(2) }}
+                            {% else %}
+                                —
+                            {% endif %}
+
+                        </div>
+
+                        <div class="metric-description">
+                            All recorded demo earnings
+                        </div>
+
+                    </div>
+
+                    <div class="metric-card">
+
+                        <div class="metric-icon">📅</div>
+
+                        <h4>Total Bookings</h4>
+
+                        <div class="metric-value"
+                             id="totalBookings">
+                            {{ overview.get('total_bookings', '—') }}
+                        </div>
+
+                        <div class="metric-description">
+                            Platform booking records
+                        </div>
+
+                    </div>
+
+                    <div class="metric-card">
+
+                        <div class="metric-icon">📋</div>
+
+                        <h4>Pending Site Requests</h4>
+
+                        <div class="metric-value"
+                             id="pendingRequests">
+                            {{ overview.get('pending_requests', '—') }}
+                        </div>
+
+                        <div class="metric-description">
+                            Awaiting administrator review
+                        </div>
+
+                    </div>
+
+                    <div class="metric-card">
+
+                        <div class="metric-icon">📍</div>
+
+                        <h4>Approved Locations</h4>
+
+                        <div class="metric-value"
+                             id="approvedLocations">
+                            {{ overview.get('approved_locations', '—') }}
+                        </div>
+
+                        <div class="metric-description">
+                            Parking network locations
+                        </div>
+
+                    </div>
+
+                </div>
+
+            <!-- ==========================================
+                 USER STATISTICS
+            =========================================== -->
+
+            {% else %}
+
+                <div class="dashboard-grid">
+
+                    <div class="metric-card">
+
+                        <div class="metric-icon">🅿</div>
+
+                        <h4>Available Parking Slots</h4>
+
+                        <div class="metric-value"
+                             id="availableCount">
+                            {{ overview.get('available_slots', '—') }}
+                        </div>
+
+                        <div class="metric-description">
+                            Ready for booking
+                        </div>
+
+                    </div>
+
+                    <div class="metric-card">
+
+                        <div class="metric-icon">🚗</div>
+
+                        <h4>My Active Bookings</h4>
+
+                        <div class="metric-value"
+                             id="myActiveBookings">
+                            {{ personal.get('active_bookings', '—') }}
+                        </div>
+
+                        <div class="metric-description">
+                            Your ongoing parking sessions
+                        </div>
+
+                    </div>
+
+                    <div class="metric-card">
+
+                        <div class="metric-icon">₹</div>
+
+                        <h4>My Total Demo Payments</h4>
+
+                        <div class="metric-value"
+                             id="myPayments">
+
+                            {% if personal.get('total_paid') is not none %}
+                                ₹{{ personal.get('total_paid')|round(2) }}
+                            {% else %}
+                                —
+                            {% endif %}
+
+                        </div>
+
+                        <div class="metric-description">
+                            Your personal payment records
+                        </div>
+
+                    </div>
+
+                    <div class="metric-card">
+
+                        <div class="metric-icon">📋</div>
+
+                        <h4>My Site Requests</h4>
+
+                        <div class="metric-value"
+                             id="myRequests">
+                            {{ personal.get('site_requests', '—') }}
+                        </div>
+
+                        <div class="metric-description">
+                            Your submitted applications
+                        </div>
+
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+            <!-- ==========================================
+                 QUICK ACTIONS
+            =========================================== -->
+
+            <div class="dashboard-panel">
+
+                <div class="section-heading">
+                    <h3>Quick Actions</h3>
+                </div>
+
+                <div class="quick-action-grid">
+
+                    {% if is_admin %}
+
+                        <a href="/reports" class="quick-action">
+                            <span class="action-icon">📊</span>
+                            <strong>Revenue Reports</strong>
+                            <small>Review demo earnings and analytics.</small>
+                        </a>
+
+                        <a href="/admin/requests" class="quick-action">
+                            <span class="action-icon">📋</span>
+                            <strong>Review Site Requests</strong>
+                            <small>Approve or reject parking proposals.</small>
+                        </a>
+
+                        <a href="/parking" class="quick-action">
+                            <span class="action-icon">🅿</span>
+                            <strong>Manage Parking</strong>
+                            <small>Monitor parking availability.</small>
+                        </a>
+
+                        <a href="/scan" class="quick-action">
+                            <span class="action-icon">▣</span>
+                            <strong>QR Scanner</strong>
+                            <small>Verify entry and exit passes.</small>
+                        </a>
+
+                    {% else %}
+
+                        <a href="/find-parking" class="quick-action">
+                            <span class="action-icon">📍</span>
+                            <strong>Find Parking</strong>
+                            <small>Discover approved parking stations.</small>
+                        </a>
+
+                        <a href="/slotbooking" class="quick-action">
+                            <span class="action-icon">🚗</span>
+                            <strong>Book Now</strong>
+                            <small>Reserve an available parking slot.</small>
+                        </a>
+
+                        <a href="/slotbooking?type=PREBOOKING"
+                           class="quick-action">
+                            <span class="action-icon">📅</span>
+                            <strong>Advance Booking</strong>
+                            <small>Plan your parking in advance.</small>
+                        </a>
+
+                        <a href="/qr" class="quick-action">
+                            <span class="action-icon">▣</span>
+                            <strong>My QR Passes</strong>
+                            <small>Access entry and exit passes.</small>
+                        </a>
+
+                        <a href="/payment" class="quick-action">
+                            <span class="action-icon">₹</span>
+                            <strong>My Payments</strong>
+                            <small>Manage your demo payments.</small>
+                        </a>
+
+                        <a href="/exit" class="quick-action">
+                            <span class="action-icon">↗</span>
+                            <strong>Checkout</strong>
+                            <small>Review final fare and exit pass.</small>
+                        </a>
+
+                        <a href="/history" class="quick-action">
+                            <span class="action-icon">◷</span>
+                            <strong>My History</strong>
+                            <small>View your previous bookings.</small>
+                        </a>
+
+                        <a href="/list-space" class="quick-action">
+                            <span class="action-icon">🏙</span>
+                            <strong>List Your Space</strong>
+                            <small>Join our parking network.</small>
+                        </a>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            <!-- ==========================================
+                 BOOKING ACTIVITY AND PARKING LAYOUT
+            =========================================== -->
+
+            <div class="content-grid">
+
+                <div class="dashboard-panel">
+
+                    <div class="section-heading">
+
+                        <h3>
+                            {{ 'Recent Booking Activity' if is_admin else 'My Recent Bookings' }}
+                        </h3>
+
+                        <a href="/history">View All →</a>
+
+                    </div>
+
+                    <div class="table-wrapper">
+
+                        <table class="dashboard-table">
+
+                            <thead>
+
+                                <tr>
+                                    <th>Vehicle</th>
+                                    <th>Slot</th>
+                                    <th>Booking Time</th>
+                                    <th>Status</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody>
+
+                                {% if is_admin %}
+                                    {% set visible_bookings = recent_bookings|default([], true) %}
+                                {% else %}
+                                    {% set visible_bookings = my_bookings|default([], true) %}
+                                {% endif %}
+
+                                {% for b in visible_bookings %}
+
+                                    {% if is_admin or (user and b.user_id is defined and b.user_id == user.id) %}
+
+                                        <tr>
+
+                                            <td>
+                                                <strong>{{ b.vehicle_number }}</strong>
+                                            </td>
+
+                                            <td>{{ b.slot_number }}</td>
+
+                                            <td>{{ b.entry_time or b.booking_time }}</td>
+
+                                            <td>
+
+                                                {% if b.booking_status == 'Active' %}
+
+                                                    <span class="status-badge status-active">
+                                                        Active
+                                                    </span>
+
+                                                {% elif b.booking_status == 'Completed' %}
+
+                                                    <span class="status-badge status-completed">
+                                                        Completed
+                                                    </span>
+
+                                                {% elif b.booking_status in ['Confirmed', 'Reserved'] %}
+
+                                                    <span class="status-badge status-confirmed">
+                                                        {{ b.booking_status }}
+                                                    </span>
+
+                                                {% else %}
+
+                                                    <span class="status-badge status-other">
+                                                        {{ b.booking_status }}
+                                                    </span>
+
+                                                {% endif %}
+
+                                            </td>
+
+                                        </tr>
+
+                                    {% endif %}
+
+                                {% else %}
+
+                                    <tr>
+
+                                        <td colspan="4"
+                                            class="empty-state">
+                                            No booking records available.
+                                        </td>
+
+                                    </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </div>
+
+                <!-- PARKING LAYOUT -->
+
+                <div class="dashboard-panel">
+
+                    <div class="section-heading">
+
+                        <h3>Parking Availability</h3>
+
+                        <span class="refresh-status"
+                              id="refreshStatus">
+                            Connecting...
+                        </span>
+
+                    </div>
+
+                    <p class="section-description">
+
+                        {% if is_admin %}
+                            Current recorded parking status.
                         {% else %}
-                            <span class="badge badge-success" id="badge_{{ s.slot_number }}">🟩 Space Clear</span>
+                            Select an available slot to begin booking.
                         {% endif %}
+
+                    </p>
+
+                    <div id="parkingLayout">
+
+                        {% for section in ['A', 'B'] %}
+
+                            <h4 style="font-size:13px;color:#475569;">
+                                Section {{ section }}
+                            </h4>
+
+                            <div class="parking-grid">
+
+                                {% for slot in slots|default([], true) if slot.slot_number.startswith(section) %}
+
+                                    {% set css_status = 'available' if slot.status == 'Available' else 'occupied' if slot.status == 'Occupied' else 'reserved' if slot.status == 'Reserved' else 'unknown' %}
+
+                                    {% if slot.status == 'Available' and not is_admin %}
+
+                                        <a class="parking-slot {{ css_status }}"
+                                           href="/slotbooking?slot={{ slot.slot_number|urlencode }}">
+
+                                            {{ slot.slot_number }}
+
+                                            <small>{{ slot.status }}</small>
+
+                                        </a>
+
+                                    {% else %}
+
+                                        <div class="parking-slot {{ css_status }}">
+
+                                            {{ slot.slot_number }}
+
+                                            <small>{{ slot.status }}</small>
+
+                                        </div>
+
+                                    {% endif %}
+
+                                {% endfor %}
+
+                            </div>
+
+                        {% endfor %}
+
                     </div>
+
+                    <div class="parking-legend">
+
+                        <span>
+                            <span class="legend-dot"
+                                  style="background:#22c55e;"></span>
+                            Available
+                        </span>
+
+                        <span>
+                            <span class="legend-dot"
+                                  style="background:#ef4444;"></span>
+                            Occupied
+                        </span>
+
+                        <span>
+                            <span class="legend-dot"
+                                  style="background:#f59e0b;"></span>
+                            Reserved
+                        </span>
+
+                        <span>
+                            <span class="legend-dot"
+                                  style="background:#94a3b8;"></span>
+                            Unknown
+                        </span>
+
+                    </div>
+
                 </div>
-                {% endfor %}
+
             </div>
+
+            <!-- ==========================================
+                 ADMIN SENSOR MONITORING
+            =========================================== -->
+
+            {% if is_admin %}
+
+                <div class="dashboard-panel">
+
+                    <div class="section-heading">
+
+                        <h3>Ultrasonic Sensor Monitoring</h3>
+
+                        <span class="refresh-status"
+                              id="sensorConnectionStatus">
+                            Waiting for readings
+                        </span>
+
+                    </div>
+
+                    <p class="section-description">
+                        Four monitored parking bays: A1, A2, A3 and A4.
+                        Configured detection threshold: 5 cm.
+                        Missing or outdated readings are shown as unknown.
+                        Software-test readings do not confirm physical occupancy.
+                    </p>
+
+                    <div class="sensor-grid">
+
+                        {% for slot_number in ['A1', 'A2', 'A3', 'A4'] %}
+
+                            <div class="sensor-card">
+
+                                <strong>Slot {{ slot_number }}</strong>
+
+                                <div style="font-size:12px;color:#64748b;margin-top:6px;">
+                                    HC-SR04
+                                </div>
+
+                                <div class="sensor-distance"
+                                     id="dist_{{ slot_number }}">
+                                    —
+                                </div>
+
+                                <div class="sensor-status"
+                                     id="sensor_{{ slot_number }}">
+                                    Waiting for data
+                                </div>
+
+                                <div class="sensor-updated"
+                                     id="updated_{{ slot_number }}">
+                                    Not yet synchronized
+                                </div>
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                </div>
+
+                <!-- ADMIN EXPANSION MANAGEMENT -->
+
+                <div class="dashboard-panel">
+
+                    <div class="section-heading">
+
+                        <h3>Parking Network Expansion</h3>
+
+                        <a href="/admin/requests">
+                            Manage Requests →
+                        </a>
+
+                    </div>
+
+                    <div class="expansion-grid">
+
+                        <div class="expansion-card">
+
+                            <span style="font-size:30px;">🏞</span>
+
+                            <h3>Vacant Land Proposals</h3>
+
+                            <p>
+                                Review locations submitted by landowners
+                                for proposed yearly parking lease agreements.
+                            </p>
+
+                            <a href="/admin/requests?type=LAND_LEASE"
+                               class="action-button">
+                                Review Land Proposals
+                            </a>
+
+                        </div>
+
+                        <div class="expansion-card blue">
+
+                            <span style="font-size:30px;">🅿</span>
+
+                            <h3>Existing Parking Stations</h3>
+
+                            <p>
+                                Review applications from parking operators
+                                wishing to join the ParkSphere network.
+                            </p>
+
+                            <a href="/admin/requests?type=EXISTING_STATION"
+                               class="action-button">
+                                Review Stations
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            {% else %}
+
+                <!-- ==========================================
+                     USER SITE SHARING
+                =========================================== -->
+
+                <div class="dashboard-panel">
+
+                    <div class="section-heading">
+
+                        <h3>Become a ParkSphere Partner</h3>
+
+                        <a href="/my-requests">
+                            My Applications →
+                        </a>
+
+                    </div>
+
+                    <p class="section-description">
+                        Help expand parking availability in busy urban areas.
+                        Submit a location for review by the ParkSphere team.
+                    </p>
+
+                    <div class="expansion-grid">
+
+                        <div class="expansion-card">
+
+                            <span style="font-size:32px;">🏞</span>
+
+                            <h3>Lease Your Vacant Land</h3>
+
+                            <p>
+                                Have unused land in a busy commercial
+                                or high-traffic area? Propose your property
+                                for a future yearly parking lease agreement.
+                            </p>
+
+                            <p>
+                                Potential benefits include lease income
+                                and improved use of vacant property.
+                            </p>
+
+                            <a href="/list-space?type=LAND_LEASE"
+                               class="action-button">
+                                Submit Land Location
+                            </a>
+
+                        </div>
+
+                        <div class="expansion-card blue">
+
+                            <span style="font-size:32px;">🅿</span>
+
+                            <h3>Register Your Parking Station</h3>
+
+                            <p>
+                                Already operating a parking facility?
+                                Submit its address and GPS coordinates
+                                to join the ParkSphere directory.
+                            </p>
+
+                            <p>
+                                Approved listings can help customers
+                                discover your parking facility.
+                            </p>
+
+                            <a href="/list-space?type=EXISTING_STATION"
+                               class="action-button">
+                                Register Parking Station
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                    <p style="font-size:12px;color:#64748b;margin-top:16px;">
+                        Prototype feature: submissions are subject to review.
+                        No lease contract or financial commitment is created.
+                    </p>
+
+                </div>
+
+            {% endif %}
+
+            <!-- ==========================================
+                 PARKSPHERE ASSISTANT
+            =========================================== -->
+
+            <div class="assistant-banner">
+
+                <div>
+
+                    <h3>🤖 ParkSphere Assistant</h3>
+
+                    {% if is_admin %}
+
+                        <p>
+                            Ask about booking statistics, demo earnings,
+                            sensor status and parking expansion requests.
+                        </p>
+
+                    {% else %}
+
+                        <p>
+                            Need help with parking, your bookings,
+                            QR passes, payments or site applications?
+                        </p>
+
+                    {% endif %}
+
+                </div>
+
+                <a href="/customer-care"
+                   class="action-button">
+                    Open Assistant →
+                </a>
+
+            </div>
+
+            <div class="footer">
+                © 2026 ParkSphere • Smart Parking & Urban Mobility
+                • Prototype
+            </div>
+
         </div>
 
-        <div class="footer">
-            © 2026 Smart Parking Management System • Live telemetry & slot sensors active
-        </div>
     </div>
 
-    <script src="/static/js/script.js"></script>
+    <script>
+
+        "use strict";
+
+        const IS_ADMIN =
+            {{ (is_admin == true)|tojson }};
+
+        const SENSOR_THRESHOLD = 5;
+
+        const REFRESH_INTERVAL = 2000;
+
+        const SENSOR_OFFLINE_TIMEOUT = 10000;
+
+        const MONITORED_SLOTS = [
+            "A1", "A2", "A3", "A4"
+        ];
+
+        let refreshRunning = false;
+
+        let refreshTimer = null;
+
+        // ==========================================
+        // SAFE TEXT UPDATE
+        // ==========================================
+
+        function setText(id, value) {
+
+            const element =
+                document.getElementById(id);
+
+            if (element) {
+                element.textContent = value;
+            }
+        }
+
+        // ==========================================
+        // LIVE CLOCK
+        // ==========================================
+
+        function updateClock() {
+
+            setText(
+                "currentTime",
+                new Date().toLocaleString("en-IN", {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hour12: true
+                })
+            );
+        }
+
+        // ==========================================
+        // PARKING STATUS CLASSES
+        // ==========================================
+
+        function getStatusClass(status) {
+
+            const classes = {
+                "Available": "available",
+                "Occupied": "occupied",
+                "Reserved": "reserved"
+            };
+
+            return classes[status] || "unknown";
+        }
+
+        // ==========================================
+        // UPDATE PARKING LAYOUT
+        // ==========================================
+
+        function renderParkingLayout(slots) {
+
+            const container =
+                document.getElementById("parkingLayout");
+
+            const fragment =
+                document.createDocumentFragment();
+
+            ["A", "B"].forEach(section => {
+
+                const heading =
+                    document.createElement("h4");
+
+                heading.textContent =
+                    "Section " + section;
+
+                heading.style.fontSize = "13px";
+
+                heading.style.color = "#475569";
+
+                fragment.appendChild(heading);
+
+                const grid =
+                    document.createElement("div");
+
+                grid.className = "parking-grid";
+
+                const sectionSlots = slots.filter(slot =>
+                    String(slot.slot_number || "")
+                        .startsWith(section)
+                );
+
+                sectionSlots.forEach(slot => {
+
+                    const slotName =
+                        String(slot.slot_number);
+
+                    const status =
+                        String(slot.status || "Unknown");
+
+                    const canBook =
+                        status === "Available" &&
+                        !IS_ADMIN;
+
+                    const element =
+                        document.createElement(
+                            canBook ? "a" : "div"
+                        );
+
+                    element.className =
+                        "parking-slot " +
+                        getStatusClass(status);
+
+                    if (canBook) {
+
+                        element.href =
+                            "/slotbooking?slot=" +
+                            encodeURIComponent(slotName);
+                    }
+
+                    element.textContent = slotName;
+
+                    const label =
+                        document.createElement("small");
+
+                    label.textContent = status;
+
+                    element.appendChild(label);
+
+                    grid.appendChild(element);
+
+                });
+
+                if (!sectionSlots.length) {
+
+                    const empty =
+                        document.createElement("p");
+
+                    empty.className = "empty-state";
+
+                    empty.textContent =
+                        "No slots available in this section.";
+
+                    grid.appendChild(empty);
+                }
+
+                fragment.appendChild(grid);
+
+            });
+
+            container.replaceChildren(fragment);
+        }
+
+        // ==========================================
+        // UPDATE PARKING COUNTERS
+        // ==========================================
+
+        function updateParkingCounters(slots) {
+
+            const available = slots.filter(
+                s => s.status === "Available"
+            ).length;
+
+            setText("availableCount", available);
+
+            if (IS_ADMIN) {
+
+                const occupied = slots.filter(
+                    s => s.status === "Occupied"
+                ).length;
+
+                const reserved = slots.filter(
+                    s => s.status === "Reserved"
+                ).length;
+
+                setText("occupiedCount", occupied);
+
+                setText("reservedCount", reserved);
+            }
+        }
+
+        // ==========================================
+        // SENSOR TIMESTAMP VALIDATION
+        // ==========================================
+
+        function parseSensorTime(value) {
+
+            if (!value) return NaN;
+
+            const normalized =
+                String(value).replace(" ", "T");
+
+            return Date.parse(normalized);
+        }
+
+        // ==========================================
+        // ADMIN SENSOR TELEMETRY
+        // ==========================================
+
+        function updateSensorCards(slots) {
+
+            if (!IS_ADMIN) return;
+
+            let freshSensors = 0;
+
+            MONITORED_SLOTS.forEach(slotName => {
+
+                const slot = slots.find(
+                    s => s.slot_number === slotName
+                );
+
+                const distance =
+                    slot && slot.distance_cm != null
+                        ? Number(slot.distance_cm)
+                        : NaN;
+
+                const timestamp =
+                    parseSensorTime(
+                        slot?.last_sensor_update
+                    );
+
+                const age = Date.now() - timestamp;
+
+                const valid =
+                    Number.isFinite(distance) &&
+                    distance >= 2 &&
+                    distance <= 400 &&
+                    Number.isFinite(timestamp) &&
+                    age >= -2000 &&
+                    age <= SENSOR_OFFLINE_TIMEOUT;
+
+                if (!valid) {
+
+                    setText("dist_" + slotName, "—");
+
+                    setText(
+                        "sensor_" + slotName,
+                        "Reading unavailable or outdated"
+                    );
+
+                    setText(
+                        "updated_" + slotName,
+                        "Waiting for fresh data"
+                    );
+
+                    return;
+                }
+
+                freshSensors++;
+
+                setText(
+                    "dist_" + slotName,
+                    distance.toFixed(1) + " cm"
+                );
+
+                setText(
+                    "sensor_" + slotName,
+                    distance <= SENSOR_THRESHOLD
+                        ? "Object detected"
+                        : "No nearby object detected"
+                );
+
+                setText(
+                    "updated_" + slotName,
+                    "Updated: " +
+                    new Date(timestamp)
+                        .toLocaleTimeString("en-IN")
+                );
+
+            });
+
+            setText(
+                "sensorConnectionStatus",
+                freshSensors + "/4 sensors with fresh readings"
+            );
+        }
+
+        // ==========================================
+        // AUTOMATIC PARKING REFRESH
+        // ==========================================
+
+        async function refreshParkingData() {
+
+            if (refreshRunning) return;
+
+            refreshRunning = true;
+
+            const controller =
+                new AbortController();
+
+            const timeout = setTimeout(() => {
+                controller.abort();
+            }, 5000);
+
+            try {
+
+                const response = await fetch("/api/slots", {
+
+                    method: "GET",
+
+                    credentials: "same-origin",
+
+                    cache: "no-store",
+
+                    signal: controller.signal
+
+                });
+
+                if (response.status === 401 ||
+                    response.status === 403) {
+
+                    clearInterval(refreshTimer);
+
+                    setText(
+                        "refreshStatus",
+                        "Login required"
+                    );
+
+                    return;
+                }
+
+                if (!response.ok) {
+
+                    throw new Error("Server unavailable");
+                }
+
+                const data = await response.json();
+
+                if (!Array.isArray(data.slots)) {
+
+                    throw new Error("Invalid slot data");
+                }
+
+                renderParkingLayout(data.slots);
+
+                updateParkingCounters(data.slots);
+
+                updateSensorCards(data.slots);
+
+                setText(
+                    "refreshStatus",
+                    "Updated " +
+                    new Date().toLocaleTimeString("en-IN")
+                );
+
+            } catch (error) {
+
+                setText(
+                    "refreshStatus",
+                    "Connection unavailable — last known status"
+                );
+
+                document.querySelectorAll(
+                    "#parkingLayout a"
+                ).forEach(link => {
+
+                    link.removeAttribute("href");
+
+                });
+
+                if (IS_ADMIN) {
+
+                    setText(
+                        "sensorConnectionStatus",
+                        "Telemetry unavailable"
+                    );
+
+                    MONITORED_SLOTS.forEach(slot => {
+
+                        setText("dist_" + slot, "—");
+
+                        setText(
+                            "sensor_" + slot,
+                            "Connection unavailable"
+                        );
+
+                        setText(
+                            "updated_" + slot,
+                            "Waiting for fresh data"
+                        );
+
+                    });
+                }
+
+            } finally {
+
+                clearTimeout(timeout);
+
+                refreshRunning = false;
+            }
+        }
+
+        // ==========================================
+        // PROFILE DROPDOWN
+        // ==========================================
+
+        const profileButton =
+            document.getElementById("profileButton");
+
+        const profileDropdown =
+            document.getElementById("profileDropdown");
+
+        profileDropdown.style.display = "none";
+
+        profileButton.addEventListener("click", () => {
+
+            const open =
+                profileDropdown.style.display === "block";
+
+            profileDropdown.style.display =
+                open ? "none" : "block";
+
+            profileButton.setAttribute(
+                "aria-expanded", String(!open)
+            );
+
+        });
+
+        // ==========================================
+        // MOBILE NAVIGATION
+        // ==========================================
+
+        const sidebar =
+            document.getElementById("sidebar");
+
+        const menuButton =
+            document.getElementById("menuButton");
+
+        menuButton.addEventListener("click", () => {
+
+            const open =
+                sidebar.classList.toggle("mobile-open");
+
+            menuButton.setAttribute(
+                "aria-expanded", String(open)
+            );
+
+        });
+
+        document.addEventListener("click", event => {
+
+            if (!event.target.closest(".profile-container")) {
+
+                profileDropdown.style.display = "none";
+
+                profileButton.setAttribute(
+                    "aria-expanded", "false"
+                );
+
+            }
+
+            if (!sidebar.contains(event.target) &&
+                !menuButton.contains(event.target)) {
+
+                sidebar.classList.remove("mobile-open");
+
+                menuButton.setAttribute(
+                    "aria-expanded", "false"
+                );
+
+            }
+
+        });
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+
+        updateClock();
+
+        setInterval(updateClock, 1000);
+
+        refreshParkingData();
+
+        refreshTimer = setInterval(
+            refreshParkingData,
+            REFRESH_INTERVAL
+        );
+
+    </script>
+
 </body>
 </html>
