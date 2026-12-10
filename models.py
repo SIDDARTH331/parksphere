@@ -824,3 +824,152 @@ def check_exit_eligibility(booking_id):
         return False, "Outstanding payment required"
 
     return True, "Exit eligibility verified"
+
+
+# ============================================================
+# ATOMIC ENTRY QR VERIFICATION
+# ============================================================
+
+def verify_entry_pass(booking_id, received_token):
+
+    import hmac
+
+    conn = get_connection()
+
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+
+        booking = conn.execute(
+            """
+            SELECT b.*, l.booking_type,
+                   l.actual_entry_at, s.slot_number
+            FROM bookings b
+            JOIN booking_lifecycle l
+                ON b.booking_id = l.booking_id
+            JOIN parking_slots s
+                ON b.slot_id = s.slot_id
+            WHERE b.booking_id = ?
+            """,
+            (booking_id,)
+        ).fetchone()
+
+        if not booking:
+            return False, "Booking not found"
+
+        if booking["booking_status"] != "Confirmed":
+            return False, "Booking is not eligible for entry"
+
+        if booking["actual_entry_at"]:
+            return False, "Entry already recorded"
+
+        qr_pass = conn.execute(
+            """
+            SELECT * FROM booking_passes
+            WHERE booking_id = ?
+            AND pass_type = 'ENTRY'
+            """,
+            (booking_id,)
+        ).fetchone()
+
+        if not qr_pass:
+            return False, "Entry QR not found"
+
+        if qr_pass["used_at"] or qr_pass["revoked_at"]:
+            return False, "Entry QR is no longer valid"
+
+        if not isinstance(received_token, str):
+            return False, "Invalid QR token"
+
+        if not hmac.compare_digest(
+            qr_pass["qr_token"].encode("utf-8"),
+            received_token.encode("utf-8")
+        ):
+            return False, "Invalid QR token"
+
+        paid = conn.execute(
+            """
+            SELECT COALESCE(SUM(amount), 0) AS total
+            FROM payments
+            WHERE booking_id = ?
+            AND payment_status = 'Success'
+            """,
+            (booking_id,)
+        ).fetchone()
+
+        if round(float(paid["total"]), 2) < round(
+            float(booking["amount"]), 2
+        ):
+            return False, "Payment incomplete"
+
+        now = datetime.now()
+
+        if booking["booking_type"] == "PREBOOKING":
+
+            scheduled_entry = datetime.fromisoformat(
+                booking["entry_time"]
+            )
+
+            scheduled_exit = datetime.fromisoformat(
+                booking["exit_time"]
+            )
+
+            if now < scheduled_entry:
+                return False, "Prebooking entry time has not started"
+
+            if now >= scheduled_exit:
+                return False, "Prebooking period has expired"
+
+        timestamp = now.strftime("%Y-%m-%d %H:%M:%S")
+
+        conn.execute(
+            """
+            UPDATE booking_passes
+            SET used_at = ?
+            WHERE pass_id = ?
+            """,
+            (timestamp, qr_pass["pass_id"])
+        )
+
+        conn.execute(
+            """
+            UPDATE booking_lifecycle
+            SET actual_entry_at = ?
+            WHERE booking_id = ?
+            """,
+            (timestamp, booking_id)
+        )
+
+        conn.execute(
+            """
+            UPDATE bookings
+            SET booking_status = 'Active',
+                entry_time = ?
+            WHERE booking_id = ?
+            """,
+            (timestamp, booking_id)
+        )
+
+        conn.execute(
+            """
+            INSERT INTO parking_history
+            (booking_id, action, action_time)
+            VALUES (?, ?, ?)
+            """,
+            (
+                booking_id,
+                "ENTRY QR verified",
+                timestamp
+            )
+        )
+
+        conn.commit()
+
+        return True, "Entry QR verified successfully"
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        conn.close()
+
