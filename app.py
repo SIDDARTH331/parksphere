@@ -634,113 +634,106 @@ def api_gate_poll():
     return jsonify({"open": False})
 
 
+
 @app.route("/api/gate/scan", methods=["POST"])
 @app.route("/api/rpi/camera-scan", methods=["POST"])
 def api_rpi_camera_scan():
 
-    global rpi_entry_gate_open
+    data = request.get_json(silent=True)
 
-    data = request.get_json(silent=True) or {}
-    qr_data = data.get("qr_data", "")
-
-    def reject(message):
+    def reject(message, status=400):
         return jsonify({
             "success": False,
             "verified": False,
             "message": message
-        }), 400
+        }), status
+
+    if not isinstance(data, dict):
+        return reject("Invalid request")
+
+    qr_data = data.get("qr_data", "")
 
     if not isinstance(qr_data, str):
-        return reject("Invalid QR data.")
+        return reject("Invalid QR data")
 
     qr_data = qr_data.strip()
 
-    # Validate QR format
+    # Identify ENTRY or EXIT QR
     match = re.fullmatch(
-        r"SMART-PARK:ID=(\d{1,12}):"
-        r"VEHICLE=([^:]+):"
-        r"SLOT=([^:]+):"
-        r"TOKEN=([a-fA-F0-9]+)",
+        r"SMART-PARK:TYPE=(ENTRY|EXIT):"
+        r"ID=(\d{1,12}):"
+        r"TOKEN=([a-f0-9]{64})",
         qr_data
     )
 
     if not match:
-        return reject("Invalid QR code.")
+        return reject("Invalid ParkSphere QR code")
 
-    booking_id = int(match.group(1))
-    vehicle_number = match.group(2)
-    slot_number = match.group(3)
-    received_token = match.group(4)
+    pass_type = match.group(1)
+    booking_id = int(match.group(2))
+    received_token = match.group(3)
 
-    # Check booking
-    booking = models.get_booking(booking_id)
+    try:
 
-    if not booking:
-        return reject("Booking not found.")
+        booking = models.get_booking(booking_id)
 
-    if booking.get("booking_status") not in (
-        "Confirmed", "Reserved"
-    ):
-        return reject("Booking already used or inactive.")
+        if not booking:
+            return reject("Booking not found", 404)
 
-    # Check stored QR token
-    qr_info = models.get_qr(booking_id)
+        # ENTRY QR verification
+        if pass_type == "ENTRY":
 
-    if not qr_info:
-        return reject("QR pass not found.")
+            verified, message = models.verify_entry_pass(
+                booking_id,
+                received_token
+            )
 
-    stored_token = str(qr_info.get("qr_token") or "")
+        # EXIT QR verification
+        else:
 
-    if not stored_token or not hmac.compare_digest(
-        received_token, stored_token
-    ):
-        return reject("QR verification failed.")
+            verified, message = models.verify_exit_pass(
+                booking_id,
+                received_token
+            )
 
-    # Verify vehicle and slot details
-    if vehicle_number != booking.get("vehicle_number"):
-        return reject("Vehicle details do not match.")
+        if not verified:
+            return reject(message, 409)
 
-    if slot_number != booking.get("slot_number"):
-        return reject("Parking slot does not match.")
-
-    # Check recorded demo payment
-    payment = models.get_booking_payment(booking_id)
-
-    if not payment or payment.get("payment_status") != "Success":
-        return reject("Payment not completed.")
-
-    # Update booking and parking status
-    if not models.vehicle_entry(booking_id):
-        return reject("Unable to process vehicle entry.")
-
-    method = (
-        "RPI_CAMERA"
-        if request.path == "/api/rpi/camera-scan"
-        else "WEB_SCANNER"
-    )
-
-    models.record_gate_event(
-        "ENTRY",
-        booking_id,
-        vehicle_number,
-        "OPEN",
-        method
-    )
-
-    # Queue authorized entry requests
-    rpi_entry_gate_open = True
-
-    return jsonify({
-        "success": True,
-        "verified": True,
-        "booking_id": booking_id,
-        "vehicle_number": vehicle_number,
-        "slot_number": slot_number,
-        "message": (
-            f"QR verified successfully! "
-            f"Entry authorized for slot {slot_number}."
+        method = (
+            "RPI_CAMERA"
+            if request.path == "/api/rpi/camera-scan"
+            else "WEB_SCANNER"
         )
-    })
+
+        app.logger.info(
+            "%s QR verified for booking %s via %s",
+            pass_type,
+            booking_id,
+            method
+        )
+
+        return jsonify({
+            "success": True,
+            "verified": True,
+            "test_mode": True,
+            "pass_type": pass_type,
+            "booking_id": booking_id,
+            "vehicle_number": booking["vehicle_number"],
+            "slot_number": booking["slot_number"],
+            "authorization_duration": (
+                60 if pass_type == "EXIT" else 5
+            ),
+            "message": message
+        })
+
+    except Exception:
+
+        app.logger.exception("QR verification failed")
+
+        return reject(
+            "Unable to verify QR pass",
+            500
+        )
 
 
 # ============================================================
