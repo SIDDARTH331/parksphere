@@ -23,6 +23,7 @@ logs/
 
 # Generated QR codes
 static/qr_codes/
+private_qr/
 
 # Editor and OS files
 .vscode/
