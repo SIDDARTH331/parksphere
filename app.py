@@ -236,42 +236,114 @@ def api_slots():
     slots = models.get_all_slots()
     return jsonify({"slots": slots})
 
+
 @app.route("/api/book-slot", methods=["POST"])
 def api_book_slot():
-    data = request.get_json() or {}
-    vehicle_number = data.get("vehicle_number", "").strip().upper()
-    slot_id = data.get("slot_id")
-    duration = int(data.get("duration_hours", 2))
-    entry_time = data.get("entry_time")
 
-    if not vehicle_number or not slot_id:
-        return jsonify({"success": False, "error": "Vehicle number and slot selection are required."}), 400
-
-    slot = models.get_slot_by_id(int(slot_id))
-    if not slot or slot["status"] != "Available":
-        return jsonify({"success": False, "error": "Selected slot is no longer available. Please choose another."}), 409
-
-    hourly_rate = float(models.get_setting("hourly_rate", 30))
-    amount = duration * hourly_rate
-
-    now = datetime.now()
-    if not entry_time:
-        entry_time = now.strftime("%Y-%m-%d %H:%M:%S")
-    exit_time = (now + timedelta(hours=duration)).strftime("%Y-%m-%d %H:%M:%S")
+    data = request.get_json(silent=True) or {}
 
     user = get_current_user()
-    user_id = user["id"] if user else 1
 
-    booking_id = models.create_booking(
-        user_id=user_id,
-        slot_id=int(slot_id),
-        vehicle_number=vehicle_number,
-        entry_time=entry_time,
-        exit_time=exit_time,
-        amount=amount
+    if not user:
+        return jsonify({
+            "success": False,
+            "error": "Authentication required"
+        }), 401
+
+    vehicle_number = str(
+        data.get("vehicle_number") or ""
+    ).strip().upper()
+
+    try:
+        slot_id = int(data.get("slot_id"))
+        duration = int(data.get("duration_hours", 2))
+    except (TypeError, ValueError):
+        return jsonify({
+            "success": False,
+            "error": "Invalid slot or duration"
+        }), 400
+
+    if not vehicle_number or not 1 <= duration <= 24:
+        return jsonify({
+            "success": False,
+            "error": "Invalid vehicle number or duration"
+        }), 400
+
+    now = datetime.now()
+    requested_entry = data.get("entry_time")
+
+    booking_type = "NORMAL"
+    entry_dt = now
+
+    if requested_entry:
+        try:
+            entry_dt = datetime.fromisoformat(
+                requested_entry
+            )
+
+            if entry_dt.tzinfo is not None:
+                raise ValueError("Use local time")
+
+            if entry_dt > now:
+                booking_type = "PREBOOKING"
+            else:
+                entry_dt = now
+
+        except (TypeError, ValueError):
+            return jsonify({
+                "success": False,
+                "error": "Invalid entry date or time"
+            }), 400
+
+    exit_dt = entry_dt + timedelta(hours=duration)
+
+    entry_time = entry_dt.strftime(
+        "%Y-%m-%d %H:%M:%S"
     )
 
-    return jsonify({"success": True, "booking_id": booking_id, "amount": amount})
+    exit_time = exit_dt.strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )
+
+    slot = models.get_slot_by_id(slot_id)
+
+    if not slot or slot["status"] != "Available":
+        return jsonify({
+            "success": False,
+            "error": "Selected slot is unavailable"
+        }), 409
+
+    hourly_rate = float(
+        models.get_setting("hourly_rate", 30)
+    )
+
+    amount = round(duration * hourly_rate, 2)
+
+    try:
+        booking_id = models.create_booking(
+            user_id=user["id"],
+            slot_id=slot_id,
+            vehicle_number=vehicle_number,
+            entry_time=entry_time,
+            exit_time=exit_time,
+            amount=amount,
+            booking_type=booking_type
+        )
+
+    except ValueError as e:
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 409
+
+    return jsonify({
+        "success": True,
+        "booking_id": booking_id,
+        "booking_type": booking_type,
+        "amount": amount,
+        "entry_time": entry_time,
+        "exit_time": exit_time
+    })
 
 @app.route("/api/payment", methods=["POST"])
 def api_payment():
