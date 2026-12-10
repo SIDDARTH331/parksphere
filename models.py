@@ -516,45 +516,88 @@ def vehicle_exit(booking_id):
     return True
 
 
-def calculate_exit_fare(booking_id, hourly_rate=30.0):
-    """
-    Calculates actual elapsed parking duration and fare upon arrival at Exit Gate.
-    """
+
+def calculate_exit_fare(booking_id, hourly_rate=None):
+
+    import math
+
     booking = get_booking(booking_id)
+
     if not booking:
         return None
 
-    entry_str = booking.get("entry_time")
-    now = datetime.now()
-    if entry_str:
-        try:
-            entry_dt = datetime.strptime(entry_str, "%Y-%m-%d %H:%M:%S")
-        except ValueError:
-            entry_dt = now - timedelta(hours=1)
+    lifecycle = get_booking_lifecycle(booking_id)
+
+    if not lifecycle:
+        return None
+
+    if not lifecycle["actual_entry_at"]:
+        return None
+
+    if hourly_rate is None:
+        hourly_rate = float(
+            get_setting("hourly_rate", 30.0)
+        )
+
+    if not math.isfinite(hourly_rate) or hourly_rate < 0:
+        return None
+
+    entry_dt = datetime.fromisoformat(
+        lifecycle["actual_entry_at"]
+    )
+
+    if lifecycle["vacated_at"]:
+
+        exit_dt = datetime.fromisoformat(
+            lifecycle["vacated_at"]
+        )
+
     else:
-        entry_dt = now - timedelta(hours=1)
+        exit_dt = datetime.now()
 
-    duration_seconds = max((now - entry_dt).total_seconds(), 60)
-    duration_hours = max(1, int((duration_seconds + 3599) // 3600))  # Round up to next hour
+    if exit_dt < entry_dt:
+        return None
 
-    fare = duration_hours * hourly_rate
+    duration_seconds = max(
+        (exit_dt - entry_dt).total_seconds(),
+        60
+    )
 
-    # Calculate total successful payments
+    duration_hours = max(
+        1, math.ceil(duration_seconds / 3600)
+    )
+
+    fare = round(
+        duration_hours * hourly_rate, 2
+    )
+
     already_paid = get_total_paid(booking_id)
-    balance_due = round(max(0.0, fare - already_paid), 2)
+
+    balance_due = round(
+        max(0.0, fare - already_paid), 2
+    )
 
     return {
         "booking_id": booking_id,
         "vehicle_number": booking.get("vehicle_number"),
         "slot_number": booking.get("slot_number"),
-        "entry_time": entry_str,
-        "exit_time": now.strftime("%Y-%m-%d %H:%M:%S"),
+        "entry_time": entry_dt.strftime(
+            "%Y-%m-%d %H:%M:%S"
+        ),
+        "exit_time": exit_dt.strftime(
+            "%Y-%m-%d %H:%M:%S"
+        ),
         "duration_hours": duration_hours,
+        "hourly_rate": hourly_rate,
         "total_fare": fare,
         "already_paid": already_paid,
         "balance_due": balance_due,
-        "is_cleared": balance_due <= 0.0
+        "is_cleared": balance_due <= 0.0,
+        "vehicle_vacated": bool(
+            lifecycle["vacated_at"]
+        )
     }
+
 
 
 # ============================================================
