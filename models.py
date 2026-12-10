@@ -337,10 +337,9 @@ def calculate_exit_fare(booking_id, hourly_rate=30.0):
 
     fare = duration_hours * hourly_rate
 
-    # Check if already paid
-    payment = get_booking_payment(booking_id)
-    already_paid = float(payment["amount"]) if payment and payment.get("payment_status") == "Success" else 0.0
-    balance_due = max(0.0, fare - already_paid)
+    # Calculate total successful payments
+    already_paid = get_total_paid(booking_id)
+    balance_due = round(max(0.0, fare - already_paid), 2)
 
     return {
         "booking_id": booking_id,
@@ -528,3 +527,57 @@ def generate_booking_pass(booking_id, pass_type, qr_dir):
     )
 
     return get_booking_pass(booking_id, pass_type)
+
+# ============================================================
+# BOOKING LIFECYCLE AND PAYMENT TRACKING
+# ============================================================
+
+def initialize_booking_lifecycle(
+    booking_id, booking_type="NORMAL"
+):
+
+    booking_type = booking_type.upper()
+
+    if booking_type not in ("NORMAL", "PREBOOKING"):
+        raise ValueError("Invalid booking type")
+
+    execute_query(
+        """
+        INSERT INTO booking_lifecycle
+        (booking_id, booking_type)
+        VALUES (?, ?)
+        ON CONFLICT(booking_id) DO NOTHING
+        """,
+        (booking_id, booking_type),
+        commit=True
+    )
+
+    return get_booking_lifecycle(booking_id)
+
+
+def get_booking_lifecycle(booking_id):
+
+    return execute_query(
+        """
+        SELECT * FROM booking_lifecycle
+        WHERE booking_id = ?
+        """,
+        (booking_id,),
+        fetch_one=True
+    )
+
+
+def get_total_paid(booking_id):
+
+    result = execute_query(
+        """
+        SELECT COALESCE(SUM(amount), 0) AS total
+        FROM payments
+        WHERE booking_id = ?
+        AND payment_status = 'Success'
+        """,
+        (booking_id,),
+        fetch_one=True
+    )
+
+    return round(float(result["total"]), 2)
