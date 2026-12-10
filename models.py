@@ -447,3 +447,84 @@ def set_setting(key, value):
 def get_all_settings():
     rows = execute_query("SELECT setting_key, setting_value FROM system_settings", fetch_all=True)
     return {r["setting_key"]: r["setting_value"] for r in rows}
+# ============================================================
+# PARKSPHERE DUAL QR PASS SYSTEM
+# ============================================================
+
+def get_booking_pass(booking_id, pass_type):
+
+    pass_type = pass_type.upper()
+
+    return execute_query(
+        """
+        SELECT * FROM booking_passes
+        WHERE booking_id = ? AND pass_type = ?
+        """,
+        (booking_id, pass_type),
+        fetch_one=True
+    )
+
+
+def generate_booking_pass(booking_id, pass_type, qr_dir):
+
+    import qrcode
+
+    pass_type = pass_type.upper()
+
+    if pass_type not in ("ENTRY", "EXIT"):
+        raise ValueError("Invalid QR pass type")
+
+    booking = get_booking(booking_id)
+
+    if not booking:
+        return None
+
+    existing = get_booking_pass(booking_id, pass_type)
+
+    if existing:
+        return existing
+
+    token = secrets.token_hex(32)
+
+    qr_data = (
+        f"SMART-PARK:TYPE={pass_type}:"
+        f"ID={booking_id}:"
+        f"TOKEN={token}"
+    )
+
+    os.makedirs(qr_dir, exist_ok=True)
+
+    filename = (
+        f"booking_{booking_id}_{pass_type.lower()}.png"
+    )
+
+    filepath = os.path.join(qr_dir, filename)
+    relative_path = f"qr_codes/{filename}"
+
+    qr = qrcode.QRCode(
+        error_correction=qrcode.constants.ERROR_CORRECT_M,
+        box_size=10,
+        border=4
+    )
+
+    qr.add_data(qr_data)
+    qr.make(fit=True)
+
+    image = qr.make_image(
+        fill_color="black",
+        back_color="white"
+    )
+
+    image.save(filepath)
+
+    execute_query(
+        """
+        INSERT INTO booking_passes
+        (booking_id, pass_type, qr_token, qr_path)
+        VALUES (?, ?, ?, ?)
+        """,
+        (booking_id, pass_type, token, relative_path),
+        commit=True
+    )
+
+    return get_booking_pass(booking_id, pass_type)
