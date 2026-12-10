@@ -11,12 +11,14 @@ from flask import Flask, render_template, request, jsonify, session, redirect, u
 import database
 import models
 import seed_data
+import config
+
+from waitress import serve
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "smart-parking-secret-key-2026-prod")
 
-# Ensure static directories exist
-QR_FOLDER = os.path.join(app.root_path, "static", "qr_codes")
+QR_FOLDER = str(config.QR_FOLDER)
 os.makedirs(QR_FOLDER, exist_ok=True)
 
 # Initialize database schema and default seeds on boot
@@ -484,11 +486,27 @@ def api_chat():
 
     return jsonify({"reply": reply})
 
+
 # ============================================================
-# Run Server
+# ParkSphere Local Network Server
 # ============================================================
 
 if __name__ == "__main__":
-    port = int(os.environ.get("PORT", 5001))
-    print(f"Starting Smart Parking Management System on http://127.0.0.1:{port} ...")
-    app.run(host="127.0.0.1", port=port, debug=True)
+
+    # Keep access local until security changes are completed.
+    host = "127.0.0.1"
+
+    print("=" * 55)
+    print("ParkSphere - Smart Parking Management System")
+    print(f"Server Host : {host}")
+    print(f"Server Port : {config.PORT}")
+    print(f"Local URL   : http://localhost:{config.PORT}")
+    print("=" * 55)
+
+    serve(
+        app,
+        host=host,
+        port=config.PORT,
+        threads=4
+    )
+
