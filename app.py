@@ -797,48 +797,187 @@ def api_calculate_exit(booking_id):
         return jsonify({"success": True, "fare_info": fare_info})
     return jsonify({"success": False, "error": "Booking not found"}), 404
 
+
 @app.route("/api/gate/exit-pay-and-open", methods=["POST"])
-@app.route("/api/rpi/exit-trigger", methods=["POST"])
+@app.route("/api/gate/exit-payment", methods=["POST"])
 def api_exit_pay_and_open():
-    """
-    Verifies payment, checks out vehicle in database,
-    and signals the Raspberry Pi Exit Servo (GPIO 13) to raise the exit barrier!
-    """
-    global rpi_exit_gate_open
-    data = request.get_json() or {}
-    booking_id = data.get("booking_id")
 
-    if not booking_id:
-        return jsonify({"success": False, "error": "Booking ID required"}), 400
+    user = get_current_user()
 
-    booking_id = int(booking_id)
-    payment_method = data.get("payment_method", "UPI")
+    if not user:
+        return jsonify({
+            "success": False,
+            "error": "Authentication required"
+        }), 401
 
-    hourly_rate = float(models.get_setting("hourly_rate", 30))
-    fare_info = models.calculate_exit_fare(booking_id, hourly_rate=hourly_rate)
+    data = request.get_json(silent=True) or {}
 
-    if not fare_info:
-        return jsonify({"success": False, "error": "Invalid booking"}), 404
+    try:
+        booking_id = int(data.get("booking_id"))
+    except (TypeError, ValueError):
+        return jsonify({
+            "success": False,
+            "error": "Invalid booking ID"
+        }), 400
 
-    # Record payment if balance was due
-    if fare_info["balance_due"] > 0:
-        models.make_payment(booking_id, fare_info["balance_due"], payment_method=payment_method, payment_status="Success")
+    conn = database.get_connection()
 
-    # Mark vehicle checked out and slot reset to Available
-    models.vehicle_exit(booking_id)
+    try:
+        conn.execute("BEGIN IMMEDIATE")
 
-    # Log gate event in database
-    models.record_gate_event("EXIT", booking_id, fare_info["vehicle_number"], "OPEN", "EXIT_KIOSK")
+        booking = conn.execute(
+            """
+            SELECT b.*, l.actual_entry_at,
+                   l.parked_at, l.vacated_at,
+                   l.exit_authorized_at,
+                   l.actual_exit_at
+            FROM bookings b
+            JOIN booking_lifecycle l
+                ON b.booking_id = l.booking_id
+            WHERE b.booking_id = ?
+            """,
+            (booking_id,)
+        ).fetchone()
 
-    # Trigger Raspberry Pi Exit Gate Servo Motor (GPIO 13)!
-    rpi_exit_gate_open = True
+        if not booking:
+            return jsonify({
+                "success": False,
+                "error": "Booking not found"
+            }), 404
+
+        if booking["user_id"] != user["id"]:
+            return jsonify({
+                "success": False,
+                "error": "Access denied"
+            }), 403
+
+        if booking["booking_status"] != "Active":
+            return jsonify({
+                "success": False,
+                "error": "Booking is not active"
+            }), 409
+
+        if (
+            not booking["actual_entry_at"]
+            or not booking["parked_at"]
+            or not booking["vacated_at"]
+        ):
+            return jsonify({
+                "success": False,
+                "error": "Vehicle must enter, park and vacate the slot"
+            }), 409
+
+        if (
+            booking["exit_authorized_at"]
+            or booking["actual_exit_at"]
+        ):
+            return jsonify({
+                "success": False,
+                "error": "Exit already processed"
+            }), 409
+
+        fare_info = models.calculate_exit_fare(
+            booking_id
+        )
+
+        if not fare_info:
+            return jsonify({
+                "success": False,
+                "error": "Unable to calculate fare"
+            }), 409
+
+        balance = fare_info["balance_due"]
+
+        timestamp = datetime.now().strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
+
+        payment_id = None
+
+        if balance > 0:
+
+            cursor = conn.execute(
+                """
+                INSERT INTO payments
+                (
+                    booking_id, amount,
+                    payment_method, payment_status,
+                    payment_time
+                )
+                VALUES (?, ?, 'DEMO', 'Success', ?)
+                """,
+                (booking_id, balance, timestamp)
+            )
+
+            payment_id = cursor.lastrowid
+
+            conn.execute(
+                """
+                INSERT INTO parking_history
+                (booking_id, action, action_time)
+                VALUES (?, ?, ?)
+                """,
+                (
+                    booking_id,
+                    f"Demo exit payment of Rs.{balance}",
+                    timestamp
+                )
+            )
+
+        conn.commit()
+
+    except Exception:
+        conn.rollback()
+        app.logger.exception("Exit payment failed")
+
+        return jsonify({
+            "success": False,
+            "error": "Unable to process exit payment"
+        }), 500
+
+    finally:
+        conn.close()
+
+    exit_pass = models.generate_booking_pass(
+        booking_id,
+        "EXIT",
+        QR_FOLDER
+    )
+
+    if not exit_pass:
+        return jsonify({
+            "success": False,
+            "error": "Unable to generate EXIT QR"
+        }), 500
 
     return jsonify({
         "success": True,
-        "message": f"Payment verified! Raspberry Pi Exit Barrier Servo (GPIO 13) Raised for vehicle {fare_info['vehicle_number']}.",
-        "fare_info": fare_info
+        "demo_payment": True,
+        "booking_id": booking_id,
+        "payment_id": payment_id,
+        "amount_paid": balance,
+        "exit_authorized": False,
+        "exit_qr": url_for(
+            "download_booking_pass",
+            booking_id=booking_id,
+            pass_type="EXIT"
+        ),
+        "fare_info": models.calculate_exit_fare(
+            booking_id
+        ),
+        "message": (
+            "Payment cleared. EXIT QR is ready."
+        )
     })
 
+
+@app.route("/api/rpi/exit-trigger", methods=["POST"])
+def api_rpi_exit_trigger():
+
+    return jsonify({
+        "success": False,
+        "error": "Exit requires a valid EXIT QR pass"
+    }), 403
 
 @app.route("/api/settings", methods=["POST"])
 def api_save_settings():
