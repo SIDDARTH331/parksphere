@@ -1,0 +1,1532 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find Parking - ParkSphere</title>
+
+    <link rel="stylesheet" href="/static/css/style.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .content {
+            max-width: 1450px;
+            margin: auto;
+            padding: 24px;
+        }
+
+        .banner {
+            background: linear-gradient(120deg, #14213d, #2454a4);
+            color: white;
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 24px;
+        }
+
+        .banner h1 {
+            font-size: 30px;
+            margin: 0 0 12px;
+        }
+
+        .banner p {
+            font-size: 14px;
+            color: #dbeafe;
+            line-height: 1.8;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 20px;
+        }
+
+        .stat-card p {
+            color: #64748b;
+            font-size: 13px;
+            margin: 0 0 12px;
+        }
+
+        .stat-card h2 {
+            color: #14213d;
+            font-size: 28px;
+            margin: 0;
+        }
+
+        .panel-box {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 22px;
+            margin-bottom: 24px;
+        }
+
+        .panel-box h2 {
+            font-size: 20px;
+            color: #14213d;
+            margin: 0 0 16px;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .toolbar input,
+        .toolbar select {
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            background: white;
+            color: #334155;
+            font-size: 13px;
+        }
+
+        .toolbar input {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .action-btn {
+            display: inline-block;
+            padding: 12px 17px;
+            border: none;
+            border-radius: 9px;
+            background: #2563eb;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .action-btn:hover {
+            background: #1d4ed8;
+        }
+
+        .action-btn.secondary {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .action-btn:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .station-grid {
+            display: grid;
+            grid-template-columns: repeat(
+                auto-fill, minmax(290px, 1fr)
+            );
+            gap: 18px;
+        }
+
+        .station-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            overflow: hidden;
+            background: white;
+        }
+
+        .station-cover {
+            height: 115px;
+            background: linear-gradient(
+                135deg, #14213d, #2563eb
+            );
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 52px;
+        }
+
+        .station-content {
+            padding: 20px;
+        }
+
+        .station-content h3 {
+            color: #14213d;
+            font-size: 19px;
+            margin: 12px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .station-label {
+            display: inline-block;
+            padding: 6px 10px;
+            border-radius: 20px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .station-label.approved {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .address {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.8;
+            overflow-wrap: anywhere;
+            min-height: 45px;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 18px 0;
+        }
+
+        .detail {
+            padding: 12px;
+            background: #f8fafc;
+            border-radius: 9px;
+            overflow-wrap: anywhere;
+        }
+
+        .detail span {
+            display: block;
+            font-size: 11px;
+            color: #64748b;
+            margin-bottom: 7px;
+        }
+
+        .detail strong {
+            font-size: 15px;
+            color: #14213d;
+        }
+
+        .station-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 18px;
+        }
+
+        .station-actions > * {
+            flex: 1;
+        }
+
+        .coordinates {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 12px;
+            border-radius: 9px;
+            margin-top: 14px;
+            font-size: 12px;
+            line-height: 1.8;
+            color: #475569;
+            overflow-wrap: anywhere;
+        }
+
+        .distance-label {
+            color: #2563eb;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 12px;
+        }
+
+        .notice {
+            background: #eff6ff;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 13px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+
+        .description {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .empty-state {
+            padding: 45px 20px;
+            text-align: center;
+            color: #64748b;
+        }
+
+        .empty-state h3 {
+            color: #14213d;
+        }
+
+        .expansion-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .expansion-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        .expansion-card h3 {
+            color: #14213d;
+            font-size: 17px;
+        }
+
+        .mobile-menu-button {
+            display: none;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+
+            .mobile-menu-button {
+                display: inline-block;
+            }
+
+            .sidebar {
+                display: none !important;
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                width: 250px;
+                height: 100dvh;
+                overflow-y: auto;
+                z-index: 1000;
+            }
+
+            .sidebar.mobile-open {
+                display: block !important;
+            }
+
+            .main {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+
+            .topbar {
+                flex-wrap: wrap;
+                padding: 12px !important;
+                gap: 10px;
+            }
+
+            .topbar h2 {
+                font-size: 17px;
+            }
+
+            .content {
+                padding: 12px;
+            }
+
+            .banner {
+                padding: 20px;
+            }
+
+            .banner h1 {
+                font-size: 24px;
+            }
+
+            .panel-box {
+                padding: 15px;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .station-grid,
+            .expansion-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .toolbar input,
+            .toolbar select {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+{% set is_admin = user and (user.role|lower == 'admin') %}
+{% set station = prototype_station|default({}, true) %}
+
+<!-- SIDEBAR -->
+
+<div class="sidebar" id="sidebar">
+
+    <div class="logo">
+        🅿<br>ParkSphere
+    </div>
+
+    <div class="menu">
+
+        <a href="/home">⌂ Home</a>
+        <a href="/dashboard">▦ Dashboard</a>
+
+        {% if is_admin %}
+
+            <a href="/parking">🅿 Parking Management</a>
+            <a href="/reports">📊 Revenue & Reports</a>
+            <a href="/history">◷ Booking Records</a>
+            <a href="/scan">▣ QR Scanner</a>
+            <a href="/admin/requests">📋 Site Approvals</a>
+
+        {% elif user %}
+
+            <a href="/find-parking" class="active">
+                📍 Find Parking
+            </a>
+
+            <a href="/slotbooking">📅 Book Parking</a>
+            <a href="/parking">🅿 Available Slots</a>
+            <a href="/payment">₹ My Payments</a>
+            <a href="/qr">▣ My QR Passes</a>
+            <a href="/history">◷ My Bookings</a>
+            <a href="/exit">↗ Checkout</a>
+            <a href="/list-space">🏞 List Your Space</a>
+            <a href="/my-requests">📋 My Site Requests</a>
+
+        {% endif %}
+
+        {% if user %}
+
+            <a href="/customer-care">🤖 ParkSphere Assistant</a>
+            <a href="/settings">⚙ Settings</a>
+            <a href="/logout">↪ Logout</a>
+
+        {% else %}
+
+            <a href="/login">Login</a>
+            <a href="/register">Create Account</a>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+<!-- MAIN CONTENT -->
+
+<div class="main">
+
+    <div class="topbar">
+
+        <button type="button"
+                id="menuButton"
+                class="mobile-menu-button"
+                aria-label="Toggle navigation"
+                aria-expanded="false">
+            ☰
+        </button>
+
+        <div class="topbar-left">
+
+            <h2>📍 Find Parking</h2>
+
+            <div class="topbar-time"
+                 id="currentTime"></div>
+
+        </div>
+
+        <div class="profile-container">
+
+            <button type="button"
+                    class="profile-btn"
+                    id="profileButton"
+                    aria-expanded="false">
+
+                👤 {{ user.username if user else 'Guest' }} ▾
+
+            </button>
+
+            <div class="profile-dropdown"
+                 id="profileDropdown"
+                 style="display:none;">
+
+                <div class="profile-header">
+
+                    <h3>
+                        {{ user.username if user else 'Guest' }}
+                    </h3>
+
+                    <p>
+                        {{ 'Administrator' if is_admin else ('User' if user else 'Guest') }}
+                    </p>
+
+                </div>
+
+                <hr>
+
+                {% if user %}
+
+                    <a href="/settings">Profile Settings</a>
+                    <a href="/logout" style="color:#ef4444;">
+                        Logout
+                    </a>
+
+                {% else %}
+
+                    <a href="/login">Login</a>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="content">
+
+        <section class="banner">
+
+            <h1>Find Your Next Parking Space.</h1>
+
+            <p>
+                Discover parking facilities, compare parking
+                charges and find suitable locations through
+                the ParkSphere parking network.
+            </p>
+
+            {% if user and not is_admin %}
+
+                <a href="/slotbooking" class="action-btn">
+                    Book Parking Now
+                </a>
+
+                <a href="/slotbooking?type=PREBOOKING"
+                   class="action-btn secondary">
+                    Prebook Parking
+                </a>
+
+            {% elif not user %}
+
+                <a href="/login" class="action-btn">
+                    Sign In to Book
+                </a>
+
+            {% endif %}
+
+        </section>
+
+        <!-- NETWORK STATISTICS -->
+
+        <div class="stats-grid">
+
+            <div class="stat-card">
+
+                <p>Listed Parking Stations</p>
+
+                <h2 id="stationCount">0</h2>
+
+            </div>
+
+            <div class="stat-card">
+
+                <p>Prototype Available Slots</p>
+
+                <h2 id="availableCount"
+                    style="color:#15803d;">
+
+                    {{ station.available_slots|default('—') }}
+
+                </h2>
+
+            </div>
+
+            <div class="stat-card">
+
+                <p>Approved Partner Stations</p>
+
+                <h2 id="partnerCount">0</h2>
+
+            </div>
+
+        </div>
+
+        <!-- SEARCH AND FILTERS -->
+
+        <section class="panel-box">
+
+            <h2>Discover Parking Locations</h2>
+
+            <div class="toolbar">
+
+                <input type="search"
+                       id="searchInput"
+                       aria-label="Search parking stations"
+                       placeholder="Search station, area, city or PIN code">
+
+                <select id="typeFilter"
+                        aria-label="Filter station type">
+
+                    <option value="ALL">
+                        All Stations
+                    </option>
+
+                    <option value="PROTOTYPE">
+                        ParkSphere Prototype
+                    </option>
+
+                    <option value="PARTNER">
+                        Partner Stations
+                    </option>
+
+                </select>
+
+                <select id="sortFilter"
+                        aria-label="Sort parking stations">
+
+                    <option value="DEFAULT">
+                        Default Order
+                    </option>
+
+                    <option value="PRICE_LOW">
+                        Lowest Hourly Rate
+                    </option>
+
+                    <option value="PRICE_HIGH">
+                        Highest Hourly Rate
+                    </option>
+
+                    <option value="DISTANCE">
+                        Nearest Location
+                    </option>
+
+                </select>
+
+                <button type="button"
+                        id="locationButton"
+                        class="action-btn secondary">
+
+                    📍 Find Nearby
+
+                </button>
+
+                <button type="button"
+                        id="refreshButton"
+                        class="action-btn secondary">
+
+                    ↻ Refresh
+
+                </button>
+
+            </div>
+
+            <p id="locationStatus"
+               class="description"
+               role="status">
+
+                Search by city or area without sharing
+                your current location.
+
+            </p>
+
+            <div class="notice">
+
+                Online booking is currently supported only
+                at the ParkSphere prototype station.
+                Partner stations are directory listings.
+                Their live availability is not connected
+                to the prototype sensors.
+
+            </div>
+
+            <div class="station-grid" id="stationGrid">
+
+                <!-- PROTOTYPE STATION -->
+
+                <article class="station-card"
+                         data-type="PROTOTYPE"
+                         data-price="{{ station.hourly_rate|default('') }}"
+                         data-lat="{{ station.latitude|default('') }}"
+                         data-lon="{{ station.longitude|default('') }}"
+                         data-search="{{ station.name|default('ParkSphere Prototype Station') }} {{ station.address|default('') }} {{ station.city|default('') }}">
+
+                    <div class="station-cover">🅿</div>
+
+                    <div class="station-content">
+
+                        <span class="station-label">
+                            ParkSphere Prototype
+                        </span>
+
+                        <h3>
+                            {{ station.name|default('ParkSphere Smart Parking Station') }}
+                        </h3>
+
+                        <p class="address">
+
+                            📍 {{ station.address|default('Prototype location not configured', true) }}
+
+                        </p>
+
+                        <div class="details-grid">
+
+                            <div class="detail">
+
+                                <span>Hourly Rate</span>
+
+                                <strong>
+
+                                    {% if station.hourly_rate is defined and station.hourly_rate is not none %}
+                                        ₹{{ station.hourly_rate }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+
+                                </strong>
+
+                            </div>
+
+                            <div class="detail">
+
+                                <span>Total Capacity</span>
+
+                                <strong>
+                                    {{ station.total_slots|default('—') }}
+                                </strong>
+
+                            </div>
+
+                            <div class="detail">
+
+                                <span>Available Slots</span>
+
+                                <strong id="prototypeAvailable">
+                                    {{ station.available_slots|default('—') }}
+                                </strong>
+
+                            </div>
+
+                            <div class="detail">
+
+                                <span>Reservation</span>
+
+                                <strong>Supported</strong>
+
+                            </div>
+
+                        </div>
+
+                        <p class="description">
+
+                            QR entry and exit passes, demo
+                            payments and Raspberry Pi parking
+                            slot monitoring.
+
+                        </p>
+
+                        <div class="distance-label" hidden></div>
+
+                        <div class="station-actions">
+
+                            {% if user and not is_admin %}
+
+                                <a href="/slotbooking"
+                                   class="action-btn">
+                                    Book Now
+                                </a>
+
+                                <a href="/parking"
+                                   class="action-btn secondary">
+                                    View Slots
+                                </a>
+
+                            {% elif is_admin %}
+
+                                <a href="/parking"
+                                   class="action-btn">
+                                    Manage Station
+                                </a>
+
+                            {% else %}
+
+                                <a href="/login"
+                                   class="action-btn">
+                                    Login to Book
+                                </a>
+
+                            {% endif %}
+
+                        </div>
+
+                        <div class="station-actions">
+
+                            <button type="button"
+                                    class="action-btn secondary"
+                                    data-action="coordinates">
+                                View Location
+                            </button>
+
+                        </div>
+
+                        <div class="coordinates" hidden></div>
+
+                    </div>
+
+                </article>
+
+                <!-- APPROVED PARTNER STATIONS -->
+
+                {% for item in approved_stations|default([], true) %}
+
+                {% if item.request_type == 'EXISTING_STATION'
+                      and item.status|upper == 'APPROVED'
+                      and item.is_operational %}
+
+                <article class="station-card"
+                         data-type="PARTNER"
+                         data-price="{{ item.hourly_rate|default('') }}"
+                         data-lat="{{ item.latitude|default('') }}"
+                         data-lon="{{ item.longitude|default('') }}"
+                         data-search="{{ item.property_name }} {{ item.address }} {{ item.city }} {{ item.state }} {{ item.pincode }}">
+
+                    <div class="station-cover">🚗</div>
+
+                    <div class="station-content">
+
+                        <span class="station-label approved">
+                            Approved Partner
+                        </span>
+
+                        <h3>{{ item.property_name }}</h3>
+
+                        <p class="address">
+
+                            📍 {{ item.address }},
+                            {{ item.city }},
+                            {{ item.state }} -
+                            {{ item.pincode }}
+
+                        </p>
+
+                        <div class="details-grid">
+
+                            <div class="detail">
+
+                                <span>Hourly Rate</span>
+
+                                <strong>
+
+                                    {% if item.hourly_rate is defined and item.hourly_rate is not none %}
+                                        ₹{{ item.hourly_rate }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+
+                                </strong>
+
+                            </div>
+
+                            <div class="detail">
+
+                                <span>Total Capacity</span>
+
+                                <strong>
+
+                                    {{ item.parking_capacity|default('—', true) }}
+
+                                </strong>
+
+                            </div>
+
+                            <div class="detail">
+
+                                <span>Operating Hours</span>
+
+                                <strong>
+
+                                    {{ item.operating_hours|default('Not specified', true) }}
+
+                                </strong>
+
+                            </div>
+
+                            <div class="detail">
+
+                                <span>Live Availability</span>
+
+                                <strong>Not connected</strong>
+
+                            </div>
+
+                        </div>
+
+                        <p class="description">
+
+                            Directory listing only. Confirm
+                            current charges and availability
+                            directly at the parking station.
+
+                        </p>
+
+                        <div class="distance-label" hidden></div>
+
+                        <div class="station-actions">
+
+                            <button type="button"
+                                    class="action-btn"
+                                    data-action="coordinates">
+
+                                📍 View Location
+
+                            </button>
+
+                        </div>
+
+                        <div class="coordinates" hidden></div>
+
+                    </div>
+
+                </article>
+
+                {% endif %}
+
+                {% endfor %}
+
+            </div>
+
+            <div id="emptyState"
+                 class="empty-state"
+                 hidden>
+
+                <div style="font-size:45px;">🅿</div>
+
+                <h3>No Matching Parking Stations</h3>
+
+                <p>
+                    Try searching for another city or area.
+                </p>
+
+                <button type="button"
+                        id="clearFilters"
+                        class="action-btn secondary">
+
+                    Clear Filters
+
+                </button>
+
+            </div>
+
+            <p id="resultCount"
+               class="description"
+               role="status"></p>
+
+        </section>
+
+        <!-- FUTURE NETWORK EXPANSION -->
+
+        {% if user and not is_admin %}
+
+        <section class="panel-box">
+
+            <h2>Help Expand the Parking Network</h2>
+
+            <div class="expansion-grid">
+
+                <div class="expansion-card">
+
+                    <div style="font-size:35px;">🏞</div>
+
+                    <h3>Have Vacant Land?</h3>
+
+                    <p class="description">
+
+                        Propose unused land in busy areas
+                        for future parking development
+                        under a yearly lease agreement.
+
+                    </p>
+
+                    <a href="/list-space?type=LAND_LEASE"
+                       class="action-btn">
+
+                        Submit Land Proposal
+
+                    </a>
+
+                </div>
+
+                <div class="expansion-card">
+
+                    <div style="font-size:35px;">🅿</div>
+
+                    <h3>Own a Parking Station?</h3>
+
+                    <p class="description">
+
+                        Register your existing parking
+                        facility and make it discoverable
+                        after administrator approval.
+
+                    </p>
+
+                    <a href="/list-space?type=EXISTING_STATION"
+                       class="action-btn">
+
+                        Register Your Station
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        {% endif %}
+
+        <div class="footer">
+
+            © 2026 ParkSphere • Smart Parking Network
+
+            <br>
+
+            Academic Project Prototype
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+"use strict";
+
+const element = id => document.getElementById(id);
+
+// CLOCK
+
+function updateClock() {
+
+    element("currentTime").textContent =
+        new Date().toLocaleString("en-IN", {
+            timeZone: "Asia/Kolkata"
+        });
+
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+
+// MOBILE NAVIGATION
+
+const sidebar = element("sidebar");
+const menuButton = element("menuButton");
+
+menuButton.addEventListener("click", () => {
+
+    const open = sidebar.classList.toggle("mobile-open");
+
+    menuButton.setAttribute(
+        "aria-expanded",
+        String(open)
+    );
+
+});
+
+// PROFILE MENU
+
+const profileButton = element("profileButton");
+const profileDropdown = element("profileDropdown");
+
+profileButton.addEventListener("click", () => {
+
+    const open =
+        profileDropdown.style.display === "block";
+
+    profileDropdown.style.display =
+        open ? "none" : "block";
+
+    profileButton.setAttribute(
+        "aria-expanded",
+        String(!open)
+    );
+
+});
+
+document.addEventListener("click", event => {
+
+    if (!event.target.closest(".profile-container")) {
+
+        profileDropdown.style.display = "none";
+
+        profileButton.setAttribute(
+            "aria-expanded",
+            "false"
+        );
+
+    }
+
+    if (
+        !sidebar.contains(event.target) &&
+        !menuButton.contains(event.target)
+    ) {
+
+        sidebar.classList.remove("mobile-open");
+
+        menuButton.setAttribute(
+            "aria-expanded",
+            "false"
+        );
+
+    }
+
+});
+
+// PARKING DIRECTORY
+
+const cards = Array.from(
+    document.querySelectorAll(".station-card")
+);
+
+let currentLocation = null;
+
+function parseNumber(value) {
+
+    if (
+        value === undefined ||
+        value === null ||
+        String(value).trim() === ""
+    ) return null;
+
+    const number = Number(value);
+
+    return Number.isFinite(number) ? number : null;
+
+}
+
+function getCoordinates(card) {
+
+    const latitude = parseNumber(card.dataset.lat);
+    const longitude = parseNumber(card.dataset.lon);
+
+    if (
+        latitude === null ||
+        longitude === null ||
+        latitude < -90 ||
+        latitude > 90 ||
+        longitude < -180 ||
+        longitude > 180
+    ) return null;
+
+    return {
+        latitude,
+        longitude
+    };
+
+}
+
+function getPrice(card) {
+
+    const price = parseNumber(card.dataset.price);
+
+    return price !== null && price >= 0
+        ? price
+        : null;
+
+}
+
+// STRAIGHT-LINE DISTANCE
+
+function calculateDistance(lat1, lon1, lat2, lon2) {
+
+    const radians = value => value * Math.PI / 180;
+
+    const dLat = radians(lat2 - lat1);
+    const dLon = radians(lon2 - lon1);
+
+    const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(radians(lat1)) *
+        Math.cos(radians(lat2)) *
+        Math.sin(dLon / 2) ** 2;
+
+    return 6371 * 2 * Math.asin(
+        Math.sqrt(Math.min(1, Math.max(0, a)))
+    );
+
+}
+
+function getDistance(card) {
+
+    const coordinates = getCoordinates(card);
+
+    if (!currentLocation || !coordinates) {
+
+        return null;
+
+    }
+
+    return calculateDistance(
+
+        currentLocation.latitude,
+        currentLocation.longitude,
+
+        coordinates.latitude,
+        coordinates.longitude
+
+    );
+
+}
+
+// STATISTICS
+
+function updateStatistics() {
+
+    element("stationCount").textContent =
+        cards.length;
+
+    element("partnerCount").textContent =
+        cards.filter(
+            card => card.dataset.type === "PARTNER"
+        ).length;
+
+}
+
+// SEARCH, FILTER AND SORT
+
+function filterStations() {
+
+    const query =
+        element("searchInput").value.trim().toLowerCase();
+
+    const type =
+        element("typeFilter").value;
+
+    const sort =
+        element("sortFilter").value;
+
+    const sortedCards = [...cards];
+
+    if (
+        sort === "PRICE_LOW" ||
+        sort === "PRICE_HIGH" ||
+        sort === "DISTANCE"
+    ) {
+
+        sortedCards.sort((a, b) => {
+
+            const first = sort === "DISTANCE"
+                ? getDistance(a)
+                : getPrice(a);
+
+            const second = sort === "DISTANCE"
+                ? getDistance(b)
+                : getPrice(b);
+
+            if (first === null && second === null) return 0;
+            if (first === null) return 1;
+            if (second === null) return -1;
+
+            return sort === "PRICE_HIGH"
+                ? second - first
+                : first - second;
+
+        });
+
+    }
+
+    let visible = 0;
+
+    sortedCards.forEach(card => {
+
+        element("stationGrid").appendChild(card);
+
+        const matchesSearch =
+            card.dataset.search.toLowerCase().includes(query);
+
+        const matchesType =
+            type === "ALL" ||
+            card.dataset.type === type;
+
+        const show =
+            matchesSearch && matchesType;
+
+        card.hidden = !show;
+
+        if (show) visible++;
+
+        const distance = getDistance(card);
+
+        const label =
+            card.querySelector(".distance-label");
+
+        label.hidden = distance === null;
+
+        if (distance !== null) {
+
+            label.textContent =
+                distance.toFixed(2) +
+                " km away (straight-line distance)";
+
+        }
+
+    });
+
+    element("emptyState").hidden = visible !== 0;
+
+    element("resultCount").textContent =
+        "Showing " + visible +
+        " of " + cards.length +
+        " parking station(s)";
+
+}
+
+element("searchInput").addEventListener(
+    "input",
+    filterStations
+);
+
+element("typeFilter").addEventListener(
+    "change",
+    filterStations
+);
+
+element("sortFilter").addEventListener(
+    "change",
+    () => {
+
+        if (
+            element("sortFilter").value === "DISTANCE" &&
+            !currentLocation
+        ) {
+
+            element("locationStatus").textContent =
+                "Use Find Nearby to enable distance sorting.";
+
+        }
+
+        filterStations();
+
+    }
+);
+
+element("clearFilters").addEventListener("click", () => {
+
+    element("searchInput").value = "";
+    element("typeFilter").value = "ALL";
+    element("sortFilter").value = "DEFAULT";
+
+    filterStations();
+
+});
+
+element("refreshButton").addEventListener("click", () => {
+
+    window.location.reload();
+
+});
+
+// OPTIONAL GPS LOCATION
+
+element("locationButton").addEventListener("click", () => {
+
+    const status = element("locationStatus");
+
+    if (currentLocation) {
+
+        currentLocation = null;
+
+        element("locationButton").textContent =
+            "📍 Find Nearby";
+
+        element("sortFilter").value = "DEFAULT";
+
+        status.textContent =
+            "Location cleared. Search by city or area.";
+
+        filterStations();
+
+        return;
+
+    }
+
+    if (!window.isSecureContext || !navigator.geolocation) {
+
+        status.textContent =
+            "GPS is unavailable on this connection. " +
+            "Search by city or area instead.";
+
+        return;
+
+    }
+
+    element("locationButton").disabled = true;
+
+    status.textContent =
+        "Waiting for location permission...";
+
+    navigator.geolocation.getCurrentPosition(
+
+        position => {
+
+            currentLocation = {
+
+                latitude: position.coords.latitude,
+
+                longitude: position.coords.longitude
+
+            };
+
+            element("sortFilter").value = "DISTANCE";
+
+            element("locationButton").textContent =
+                "Clear My Location";
+
+            status.textContent =
+                "Stations sorted by approximate straight-line distance. " +
+                "Your location is used only in this browser.";
+
+            element("locationButton").disabled = false;
+
+            filterStations();
+
+        },
+
+        error => {
+
+            status.textContent =
+                "Location unavailable. Search by city or area.";
+
+            element("locationButton").disabled = false;
+
+        },
+
+        {
+
+            enableHighAccuracy: false,
+
+            timeout: 12000,
+
+            maximumAge: 60000
+
+        }
+
+    );
+
+});
+
+// DISPLAY STATION COORDINATES
+
+document.querySelectorAll('[data-action="coordinates"]')
+    .forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            const card =
+                button.closest(".station-card");
+
+            const box =
+                card.querySelector(".coordinates");
+
+            if (!box.hidden) {
+
+                box.hidden = true;
+
+                button.textContent = "📍 View Location";
+
+                return;
+
+            }
+
+            box.replaceChildren();
+
+            const coordinates = getCoordinates(card);
+
+            if (!coordinates) {
+
+                box.textContent =
+                    "GPS coordinates have not been configured.";
+
+            } else {
+
+                const coordinateText =
+                    coordinates.latitude.toFixed(6) +
+                    ", " +
+                    coordinates.longitude.toFixed(6);
+
+                const text = document.createElement("p");
+
+                text.textContent =
+                    "GPS coordinates: " + coordinateText;
+
+                box.appendChild(text);
+
+                const link = document.createElement("a");
+
+                link.href =
+                    "https://www.google.com/maps/search/?api=1&query=" +
+                    encodeURIComponent(coordinateText);
+
+                link.target = "_blank";
+
+                link.rel = "noopener noreferrer";
+
+                link.className = "action-btn secondary";
+
+                link.textContent =
+                    "Open in Google Maps";
+
+                box.appendChild(link);
+
+                const note = document.createElement("p");
+
+                note.textContent =
+                    "External maps require an internet connection.";
+
+                box.appendChild(note);
+
+            }
+
+            box.hidden = false;
+
+            button.textContent = "Hide Location";
+
+        });
+
+    });
+
+// INITIALIZATION
+
+updateStatistics();
+filterStations();
+
+</script>
+
+</body>
+</html>
