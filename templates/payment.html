@@ -1,254 +1,1767 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Payment - Smart Parking</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <meta name="theme-color" content="#14213d">
+
+    <title>Payments - ParkSphere</title>
+
     <link rel="stylesheet" href="/static/css/style.css">
+
     <style>
-        .pay-wrap {
-            max-width: 1000px;
-            margin: 24px auto;
-            background: #fff;
-            padding: 30px;
-            border-radius: 18px;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.06);
+        * {
+            box-sizing: border-box;
         }
-        .pay-grid {
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .payment-content {
+            max-width: 1200px;
+            margin: auto;
+            padding: 24px;
+        }
+
+        .payment-banner {
+            background: linear-gradient(120deg, #14213d, #2454a4);
+            color: white;
+            border-radius: 16px;
+            padding: 26px;
+            margin-bottom: 24px;
+        }
+
+        .payment-banner h1 {
+            font-size: 26px;
+            margin: 0 0 12px;
+        }
+
+        .payment-banner p {
+            font-size: 14px;
+            line-height: 1.7;
+            color: #dbeafe;
+            margin: 0;
+        }
+
+        .payment-steps {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .payment-step {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        .payment-step.active {
+            border-color: #2563eb;
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .payment-step.completed {
+            background: #f0fdf4;
+            color: #15803d;
+        }
+
+        .step-number {
+            font-size: 21px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .payment-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 25px;
-            margin-top: 20px;
+            gap: 22px;
+            align-items: start;
         }
-        .pay-card {
-            background: #f8fafc;
-            padding: 24px;
-            border-radius: 14px;
+
+        .payment-card {
+            background: white;
             border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 24px;
         }
+
+        .payment-card h2 {
+            color: #14213d;
+            font-size: 19px;
+            margin: 0 0 20px;
+        }
+
         .pay-row {
             display: flex;
             justify-content: space-between;
-            padding: 10px 0;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 13px 0;
             border-bottom: 1px solid #e2e8f0;
-            font-size: 14px;
-        }
-        .pay-row:last-child {
-            border-bottom: none;
-        }
-        .apps {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
-            margin: 18px 0;
-        }
-        .app-item {
-            border: 2px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 14px 8px;
-            text-align: center;
-            cursor: pointer;
-            transition: all 0.2s;
-            background: white;
             font-size: 13px;
         }
-        .app-item.selected,
-        .app-item:hover {
-            border-color: #2563eb;
+
+        .pay-row span {
+            color: #64748b;
+        }
+
+        .pay-row strong {
+            color: #14213d;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+        .amount-box {
             background: #eff6ff;
-            transform: translateY(-2px);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
         }
-        .app-icon {
-            font-size: 26px;
-            margin-bottom: 6px;
+
+        .amount-label {
+            font-size: 12px;
+            color: #475569;
         }
+
+        .amount-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1d4ed8;
+            margin-top: 8px;
+        }
+
+        .booking-type {
+            display: inline-block;
+            background: #dbeafe;
+            color: #1d4ed8;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 7px 12px;
+            border-radius: 20px;
+        }
+
+        .demo-notice {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 20px;
+        }
+
+        .payment-method {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 18px;
+            border: 2px solid #2563eb;
+            background: #eff6ff;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .method-icon {
+            font-size: 32px;
+        }
+
+        .method-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #14213d;
+        }
+
+        .method-description {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 6px;
+            line-height: 1.6;
+        }
+
+        .method-check {
+            margin-left: auto;
+            color: #2563eb;
+            font-size: 20px;
+        }
+
+        .pass-information {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+
+        .pass-information h3 {
+            color: #14213d;
+            font-size: 14px;
+            margin: 0 0 12px;
+        }
+
+        .pass-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 10px 0;
+        }
+
+        .pass-icon {
+            font-size: 23px;
+        }
+
+        .pass-row strong {
+            color: #14213d;
+            font-size: 13px;
+        }
+
+        .pass-row p {
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.6;
+            margin: 5px 0 0;
+        }
+
+        .confirmation {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 12px;
+            color: #475569;
+            line-height: 1.7;
+            margin-bottom: 18px;
+        }
+
+        .confirmation input {
+            width: 17px;
+            height: 17px;
+            accent-color: #2563eb;
+            flex-shrink: 0;
+        }
+
+        .payment-button {
+            display: inline-block;
+            border: none;
+            border-radius: 9px;
+            padding: 13px 18px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .primary-button {
+            background: #2563eb;
+            color: white;
+        }
+
+        .primary-button:hover {
+            background: #1d4ed8;
+        }
+
+        .secondary-button {
+            background: #f1f5f9;
+            color: #334155;
+        }
+
+        .full-width {
+            width: 100%;
+        }
+
+        .payment-button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .payment-alert {
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 18px;
+        }
+
+        .payment-alert.error {
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+
+        .payment-alert.success {
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .payment-alert.info {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
+
+        .empty-state {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 40px 20px;
+            text-align: center;
+        }
+
+        .empty-state h2 {
+            color: #14213d;
+            font-size: 21px;
+        }
+
+        .empty-state p {
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.8;
+            margin: 15px 0 22px;
+        }
+
+        .empty-icon {
+            font-size: 45px;
+        }
+
+        .action-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+        }
+
+        .empty-state .action-row {
+            justify-content: center;
+        }
+
+        .booking-list {
+            margin-top: 24px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 20px;
+        }
+
+        .booking-list h2 {
+            font-size: 18px;
+            color: #14213d;
+            margin: 0 0 15px;
+        }
+
+        .booking-list-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 15px 0;
+        }
+
+        .booking-list-row:last-child {
+            border-bottom: none;
+        }
+
+        .booking-list-row strong {
+            font-size: 14px;
+            color: #14213d;
+        }
+
+        .booking-list-row p {
+            color: #64748b;
+            font-size: 12px;
+            margin: 6px 0;
+        }
+
+        .small-note {
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.7;
+            margin-top: 16px;
+        }
+
+        .nav-icon {
+            display: inline-block;
+            width: 24px;
+            text-align: center;
+            margin-right: 5px;
+        }
+
+        .mobile-menu-button {
+            display: none;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 900px) {
+            .payment-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
         @media (max-width: 768px) {
-            .pay-grid { grid-template-columns: 1fr; }
+            .mobile-menu-button {
+                display: inline-block;
+            }
+
+            .sidebar {
+                display: none !important;
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                width: 250px;
+                height: 100dvh;
+                overflow-y: auto;
+                z-index: 1000;
+            }
+
+            .sidebar.mobile-open {
+                display: block !important;
+            }
+
+            .main {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+
+            .topbar {
+                padding: 12px !important;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            .topbar h2 {
+                font-size: 17px;
+            }
+
+            .payment-content {
+                padding: 12px;
+            }
+
+            .payment-banner {
+                padding: 20px;
+            }
+
+            .payment-banner h1 {
+                font-size: 22px;
+            }
+
+            .payment-steps {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+
+            .payment-card {
+                padding: 18px;
+            }
+
+            .amount-value {
+                font-size: 28px;
+            }
         }
     </style>
 </head>
+
 <body>
 
+    {% set is_admin = user and (user.role|lower == 'admin') %}
+
+    {% set owns_booking = user and booking and
+        booking.user_id is defined and
+        booking.user_id == user.id %}
+
+    {% set valid_booking = owns_booking and not is_admin %}
+
     <!-- SIDEBAR -->
-    <div class="sidebar">
+
+    <div class="sidebar" id="sidebar">
+
         <div class="logo">
-            <i class="fa-solid fa-square-parking"></i><br>
-            Smart Parking
+            🅿<br>
+            ParkSphere
         </div>
+
         <div class="menu">
-            <a href="/home"><i class="fa fa-house"></i> <span>Home</span></a>
-            <a href="/dashboard"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
-            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
-            <a href="/parking"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
-            <a href="/payment" class="active"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
-            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
-            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
-            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
-            <a href="/customer-care"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
-            <a href="/settings"><i class="fa fa-gear"></i> <span>Settings</span></a>
-            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+
+            <a href="/home">
+                <span class="nav-icon">⌂</span>
+                <span>Home</span>
+            </a>
+
+            <a href="/dashboard">
+                <span class="nav-icon">▦</span>
+                <span>Dashboard</span>
+            </a>
+
+            {% if is_admin %}
+
+                <a href="/parking">
+                    <span class="nav-icon">🅿</span>
+                    <span>Parking Management</span>
+                </a>
+
+                <a href="/reports">
+                    <span class="nav-icon">📊</span>
+                    <span>Revenue & Reports</span>
+                </a>
+
+                <a href="/history">
+                    <span class="nav-icon">◷</span>
+                    <span>Booking Records</span>
+                </a>
+
+                <a href="/scan">
+                    <span class="nav-icon">▣</span>
+                    <span>QR Scanner</span>
+                </a>
+
+                <a href="/admin/requests">
+                    <span class="nav-icon">📋</span>
+                    <span>Site Approvals</span>
+                </a>
+
+            {% else %}
+
+                <a href="/find-parking">
+                    <span class="nav-icon">📍</span>
+                    <span>Find Parking</span>
+                </a>
+
+                <a href="/slotbooking">
+                    <span class="nav-icon">📅</span>
+                    <span>Book Parking</span>
+                </a>
+
+                <a href="/parking">
+                    <span class="nav-icon">🅿</span>
+                    <span>Available Slots</span>
+                </a>
+
+                <a href="/payment" class="active">
+                    <span class="nav-icon">₹</span>
+                    <span>My Payments</span>
+                </a>
+
+                <a href="/qr">
+                    <span class="nav-icon">▣</span>
+                    <span>My QR Passes</span>
+                </a>
+
+                <a href="/history">
+                    <span class="nav-icon">◷</span>
+                    <span>My Bookings</span>
+                </a>
+
+                <a href="/exit">
+                    <span class="nav-icon">↗</span>
+                    <span>Checkout</span>
+                </a>
+
+                <a href="/list-space">
+                    <span class="nav-icon">🏞</span>
+                    <span>List Your Space</span>
+                </a>
+
+                <a href="/my-requests">
+                    <span class="nav-icon">📋</span>
+                    <span>My Site Requests</span>
+                </a>
+
+            {% endif %}
+
+            <a href="/customer-care">
+                <span class="nav-icon">🤖</span>
+                <span>ParkSphere Assistant</span>
+            </a>
+
+            <a href="/settings">
+                <span class="nav-icon">⚙</span>
+                <span>Settings</span>
+            </a>
+
+            <a href="/logout">
+                <span class="nav-icon">↪</span>
+                <span>Logout</span>
+            </a>
+
         </div>
     </div>
 
     <!-- MAIN -->
+
     <div class="main">
+
         <div class="topbar">
+
+            <button type="button"
+                    class="mobile-menu-button"
+                    id="menuButton"
+                    aria-label="Toggle navigation"
+                    aria-expanded="false">
+                ☰
+            </button>
+
             <div class="topbar-left">
-                <h2>💳 Payments Gateway</h2>
-                <div class="topbar-time" id="currentTime">Loading...</div>
+
+                <h2>
+                    {{ 'Payment Management' if is_admin else 'My Payments' }}
+                </h2>
+
+                <div class="topbar-time" id="currentTime">
+                    Loading...
+                </div>
+
             </div>
 
             <div class="profile-container">
-                <button class="profile-btn" onclick="toggleProfile()">
-                    <i class="fa-solid fa-user-shield"></i>
-                    <span>{{ user.username if user else 'Admin' }}</span>
-                    <i class="fa-solid fa-caret-down"></i>
+
+                <button type="button"
+                        class="profile-btn"
+                        id="profileButton"
+                        aria-expanded="false">
+
+                    {{ '🛡' if is_admin else '👤' }}
+
+                    <span>
+                        {{ user.username if user else 'Guest' }}
+                    </span>
+
+                    ▾
+
                 </button>
-                <div class="profile-dropdown" id="profileDropdown">
+
+                <div class="profile-dropdown"
+                     id="profileDropdown">
+
                     <div class="profile-header">
-                        <i class="fa-solid fa-circle-user"></i>
-                        <h3>{{ user.username if user else 'Admin' }}</h3>
-                        <p>{{ user.role if user else 'Super Administrator' }}</p>
-                    </div>
-                    <hr>
-                    <a href="/settings"><i class="fa-solid fa-gear"></i> Profile Settings</a>
-                    <a href="/logout" style="color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
-                </div>
-            </div>
-        </div>
 
-        <div style="padding: 10px 24px;">
-            <div class="pay-wrap">
-                <h1 style="color:#1d4ed8; font-size: 24px;"><i class="fa-solid fa-credit-card"></i> Booking Checkout</h1>
-                <p style="color:#64748b; font-size: 14px;">Review your parking reservation details and select an instant payment method.</p>
+                        <h3>
+                            {{ user.username if user else 'Guest' }}
+                        </h3>
 
-                <div class="pay-grid">
-                    <!-- SUMMARY -->
-                    <div class="pay-card">
-                        <h3 style="color:#0f172a; margin-bottom: 12px;"><i class="fa-solid fa-receipt"></i> Booking Summary</h3>
-
-                        <div class="pay-row">
-                            <span>Booking ID</span>
-                            <strong>#BK-{{ booking.booking_id if booking else '20260001' }}</strong>
-                        </div>
-                        <div class="pay-row">
-                            <span>Vehicle Number</span>
-                            <strong>{{ booking.vehicle_number if booking else 'KA01AB1234' }}</strong>
-                        </div>
-                        <div class="pay-row">
-                            <span>Allocated Slot</span>
-                            <strong style="color:#2563eb;">{{ booking.slot_number if booking else 'A4' }} ({{ booking.slot_type if booking else 'Standard' }})</strong>
-                        </div>
-                        <div class="pay-row">
-                            <span>Booking Date</span>
-                            <strong>{{ booking.booking_time.split(' ')[0] if (booking and booking.booking_time) else 'Today' }}</strong>
-                        </div>
-                        <div class="pay-row">
-                            <span>Entry Time</span>
-                            <strong>{{ booking.entry_time if booking else '10:00 AM' }}</strong>
-                        </div>
-                        <div class="pay-row">
-                            <span>Exit Time</span>
-                            <strong>{{ booking.exit_time if booking else '12:00 PM' }}</strong>
-                        </div>
-                        <div class="pay-row" style="margin-top: 10px; padding-top: 12px; border-top: 2px solid #cbd5e1; font-size: 16px;">
-                            <strong>Total Parking Fee</strong>
-                            <strong style="color:#16a34a; font-size: 20px;">₹{{ (booking.amount | int) if booking else '60' }}</strong>
-                        </div>
-                    </div>
-
-                    <!-- UPI SELECTION -->
-                    <div class="pay-card">
-                        <h3 style="color:#0f172a; margin-bottom: 10px;"><i class="fa-solid fa-mobile-screen-button"></i> Select UPI Application</h3>
-                        <p style="font-size: 12.5px; color:#64748b;">Instant verified settlement with automatic QR pass issuance.</p>
-
-                        <div class="apps">
-                            <div class="app-item selected" onclick="selectApp(this, 'PhonePe')">
-                                <div class="app-icon" style="color:#5f259f;"><i class="fa-solid fa-wallet"></i></div>
-                                <b>PhonePe</b>
-                            </div>
-                            <div class="app-item" onclick="selectApp(this, 'Google Pay')">
-                                <div class="app-icon" style="color:#ea4335;"><i class="fa-brands fa-google-pay"></i></div>
-                                <b>Google Pay</b>
-                            </div>
-                            <div class="app-item" onclick="selectApp(this, 'Paytm')">
-                                <div class="app-icon" style="color:#00b9f5;"><i class="fa-solid fa-money-bill-wave"></i></div>
-                                <b>Paytm</b>
-                            </div>
-                            <div class="app-item" onclick="selectApp(this, 'BHIM UPI')">
-                                <div class="app-icon" style="color:#f97316;"><i class="fa-solid fa-building-columns"></i></div>
-                                <b>BHIM UPI</b>
-                            </div>
-                            <div class="app-item" onclick="selectApp(this, 'Amazon Pay')">
-                                <div class="app-icon" style="color:#f59e0b;"><i class="fa-brands fa-amazon-pay"></i></div>
-                                <b>Amazon Pay</b>
-                            </div>
-                            <div class="app-item" onclick="selectApp(this, 'Net Banking / Card')">
-                                <div class="app-icon" style="color:#2563eb;"><i class="fa-solid fa-credit-card"></i></div>
-                                <b>Card / UPI</b>
-                            </div>
-                        </div>
-
-                        <button type="button" class="btn btn-primary" style="width: 100%; padding: 14px; font-size: 15px;" id="payBtn" onclick="processPayment()">
-                            <i class="fa-solid fa-lock"></i> Pay ₹{{ (booking.amount | int) if booking else '60' }} & Generate QR Pass
-                        </button>
-
-                        <p style="margin-top: 16px; font-size: 12px; color: #64748b; line-height: 1.5;">
-                            <i class="fa-solid fa-circle-info" style="color:#2563eb;"></i> <strong>Workflow:</strong> Book Slot → Review → Instant Payment → Secure QR Generation → Print/Download QR → Gate Barcode Scan.
+                        <p>
+                            {{ 'Administrator' if is_admin else 'User' }}
                         </p>
+
                     </div>
+
+                    <hr>
+
+                    <a href="/settings">
+                        Profile Settings
+                    </a>
+
+                    <a href="/logout" style="color:#ef4444;">
+                        Logout
+                    </a>
+
                 </div>
+
             </div>
+
         </div>
 
-        <div class="footer">
-            © 2026 Smart Parking Management System • 256-bit Encrypted Transaction Gateway
+        <div class="payment-content">
+
+            <section class="payment-banner">
+
+                <h1>₹ ParkSphere Payments</h1>
+
+                <p>
+                    {% if is_admin %}
+
+                        Review recorded parking revenue and
+                        payment transactions from the
+                        administrator reports.
+
+                    {% else %}
+
+                        Review your reservation, complete
+                        your demonstration payment and
+                        receive your parking QR passes.
+
+                    {% endif %}
+                </p>
+
+            </section>
+
+            {% if not user %}
+
+                <div class="empty-state">
+
+                    <div class="empty-icon">🔑</div>
+
+                    <h2>Login Required</h2>
+
+                    <p>
+                        Please sign in to access your bookings
+                        and payment information.
+                    </p>
+
+                    <a href="/login"
+                       class="payment-button primary-button">
+                        Login
+                    </a>
+
+                </div>
+
+            {% elif is_admin %}
+
+                <!-- ADMIN VIEW -->
+
+                <div class="empty-state">
+
+                    <div class="empty-icon">📊</div>
+
+                    <h2>Administrator Payment Management</h2>
+
+                    <p>
+                        Access total recorded earnings,
+                        transaction summaries and booking
+                        reports from the administrator portal.
+                    </p>
+
+                    <div class="action-row">
+
+                        <a href="/reports"
+                           class="payment-button primary-button">
+                            Revenue & Reports
+                        </a>
+
+                        <a href="/dashboard"
+                           class="payment-button secondary-button">
+                            Dashboard
+                        </a>
+
+                    </div>
+
+                </div>
+
+            {% elif not valid_booking %}
+
+                <!-- NO BOOKING SELECTED -->
+
+                <div class="empty-state">
+
+                    <div class="empty-icon">🧾</div>
+
+                    <h2>No Booking Selected</h2>
+
+                    <p>
+                        Select one of your existing bookings
+                        or create a new parking reservation
+                        to continue.
+                    </p>
+
+                    <div class="action-row">
+
+                        <a href="/slotbooking"
+                           class="payment-button primary-button">
+                            Book Parking
+                        </a>
+
+                        <a href="/history"
+                           class="payment-button secondary-button">
+                            My Bookings
+                        </a>
+
+                    </div>
+
+                </div>
+
+            {% else %}
+
+                <!-- CUSTOMER PAYMENT VIEW -->
+
+                {% set payment_info = payment_summary|default({}, true) %}
+
+                {% set booking_type = booking.booking_type|default(
+                    'UNKNOWN', true
+                ) %}
+
+                {% set amount_due = payment_info.balance_due|default(none) %}
+
+                {% set payment_ready = (
+                    amount_due is not none and
+                    amount_due is number and
+                    amount_due >= 0
+                ) %}
+
+                {% set is_payable = booking.booking_status == 'Confirmed' %}
+
+                <div class="payment-steps">
+
+                    <div class="payment-step completed">
+
+                        <div class="step-number">✓</div>
+                        Reservation
+
+                    </div>
+
+                    <div class="payment-step active"
+                         id="paymentStep">
+
+                        <div class="step-number"
+                             id="paymentStepNumber">
+                            2
+                        </div>
+
+                        Payment
+
+                    </div>
+
+                    <div class="payment-step"
+                         id="qrStep">
+
+                        <div class="step-number">3</div>
+                        QR Passes
+
+                    </div>
+
+                    <div class="payment-step">
+
+                        <div class="step-number">4</div>
+                        Parking
+
+                    </div>
+
+                </div>
+
+                <div class="payment-grid">
+
+                    <!-- BOOKING SUMMARY -->
+
+                    <section class="payment-card">
+
+                        <h2>Booking Summary</h2>
+
+                        <div class="pay-row">
+
+                            <span>Booking ID</span>
+
+                            <strong>
+                                #BK-{{ booking.booking_id }}
+                            </strong>
+
+                        </div>
+
+                        <div class="pay-row">
+
+                            <span>Booking Type</span>
+
+                            <strong class="booking-type">
+
+                                {% if booking_type == 'PREBOOKING' %}
+                                    Advance Booking
+                                {% elif booking_type == 'NORMAL' %}
+                                    Normal Booking
+                                {% else %}
+                                    Not specified
+                                {% endif %}
+
+                            </strong>
+
+                        </div>
+
+                        <div class="pay-row">
+
+                            <span>Vehicle Number</span>
+
+                            <strong>
+                                {{ booking.vehicle_number or '—' }}
+                            </strong>
+
+                        </div>
+
+                        <div class="pay-row">
+
+                            <span>Allocated Slot</span>
+
+                            <strong>
+                                {{ booking.slot_number or '—' }}
+                            </strong>
+
+                        </div>
+
+                        <div class="pay-row">
+
+                            <span>Slot Type</span>
+
+                            <strong>
+                                {{ booking.slot_type|default('Standard', true) }}
+                            </strong>
+
+                        </div>
+
+                        <div class="pay-row">
+
+                            <span>Booking Time</span>
+
+                            <strong>
+                                {{ booking.booking_time or '—' }}
+                            </strong>
+
+                        </div>
+
+                        <div class="pay-row">
+
+                            <span>Entry Time</span>
+
+                            <strong>
+                                {{ booking.entry_time or '—' }}
+                            </strong>
+
+                        </div>
+
+                        <div class="pay-row">
+
+                            <span>Scheduled Exit</span>
+
+                            <strong>
+                                {{ booking.exit_time or '—' }}
+                            </strong>
+
+                        </div>
+
+                        <div class="pay-row">
+
+                            <span>Booking Status</span>
+
+                            <strong>
+                                {{ booking.booking_status or '—' }}
+                            </strong>
+
+                        </div>
+
+                        <div class="pay-row">
+
+                            <span>Reservation Fee</span>
+
+                            <strong>
+                                {% if booking.amount is number %}
+                                    ₹{{ "%.2f"|format(booking.amount) }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </strong>
+
+                        </div>
+
+                        <div class="pay-row">
+
+                            <span>Already Paid</span>
+
+                            <strong>
+
+                                {% if payment_info.total_paid is defined
+                                    and payment_info.total_paid is number %}
+
+                                    ₹{{ "%.2f"|format(payment_info.total_paid) }}
+
+                                {% else %}
+
+                                    —
+
+                                {% endif %}
+
+                            </strong>
+
+                        </div>
+
+                        <div class="amount-box">
+
+                            <div class="amount-label">
+                                Reservation Balance
+                            </div>
+
+                            <div class="amount-value"
+                                 id="amountDisplay">
+
+                                {% if payment_ready %}
+
+                                    ₹{{ "%.2f"|format(amount_due) }}
+
+                                {% else %}
+
+                                    —
+
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                        <p class="small-note">
+
+                            The final parking fare may include
+                            additional charges based on your
+                            actual parking duration.
+
+                        </p>
+
+                    </section>
+
+                    <!-- PAYMENT SECTION -->
+
+                    <section class="payment-card">
+
+                        <h2>Complete Your Payment</h2>
+
+                        <div class="demo-notice">
+
+                            <strong>Demonstration Mode</strong>
+
+                            <br>
+
+                            This is an academic project prototype.
+                            No real money is transferred, and no
+                            UPI PIN, card number or banking
+                            credentials are required.
+
+                        </div>
+
+                        <div id="paymentAlert"
+                             class="payment-alert"
+                             role="status"
+                             aria-live="polite"
+                             hidden>
+                        </div>
+
+                        {% if is_payable %}
+
+                            <div class="payment-method">
+
+                                <div class="method-icon">₹</div>
+
+                                <div>
+
+                                    <div class="method-title">
+                                        ParkSphere Demo Payment
+                                    </div>
+
+                                    <div class="method-description">
+                                        Simulated digital transaction
+                                        recorded in the local database.
+                                    </div>
+
+                                </div>
+
+                                <div class="method-check">✓</div>
+
+                            </div>
+
+                            <!-- QR PASS INFORMATION -->
+
+                            <div class="pass-information">
+
+                                <h3>Your Parking Passes</h3>
+
+                                <div class="pass-row">
+
+                                    <div class="pass-icon">▣</div>
+
+                                    <div>
+
+                                        <strong>ENTRY QR Pass</strong>
+
+                                        <p>
+                                            Available after successful
+                                            reservation payment.
+                                            Present it at the parking
+                                            station scanner.
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                                <div class="pass-row">
+
+                                    <div class="pass-icon">▣</div>
+
+                                    <div>
+
+                                        <strong>EXIT QR Pass</strong>
+
+                                        <p>
+
+                                            {% if booking_type == 'PREBOOKING' %}
+
+                                                Generated with your advance
+                                                booking payment. Exit
+                                                eligibility is checked
+                                                when scanned.
+
+                                            {% elif booking_type == 'NORMAL' %}
+
+                                                Available after the vehicle
+                                                vacates its slot and the
+                                                outstanding parking fare
+                                                is settled.
+
+                                            {% else %}
+
+                                                Issued according to your
+                                                booking type and checkout
+                                                eligibility.
+
+                                            {% endif %}
+
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                            {% if payment_ready %}
+
+                                <form id="paymentForm">
+
+                                    <label class="confirmation">
+
+                                        <input type="checkbox"
+                                               id="confirmPayment"
+                                               required>
+
+                                        <span>
+                                            I have reviewed the booking
+                                            details and understand that
+                                            this is a simulated payment.
+                                        </span>
+
+                                    </label>
+
+                                    <button type="submit"
+                                            class="payment-button primary-button full-width"
+                                            id="payButton"
+                                            disabled>
+
+                                        {% if amount_due > 0 %}
+
+                                            Pay ₹{{ "%.2f"|format(amount_due) }} — Demo
+
+                                        {% else %}
+
+                                            Retrieve QR Passes
+
+                                        {% endif %}
+
+                                    </button>
+
+                                </form>
+
+                            {% else %}
+
+                                <div class="payment-alert info">
+
+                                    Payment balance is currently
+                                    unavailable. Refresh this page
+                                    before proceeding.
+
+                                </div>
+
+                                <button type="button"
+                                        class="payment-button secondary-button full-width"
+                                        onclick="window.location.reload()">
+
+                                    Refresh Payment Details
+
+                                </button>
+
+                            {% endif %}
+
+                        {% elif booking.booking_status == 'Active' %}
+
+                            <div class="payment-alert info">
+
+                                Your parking session is active.
+                                Any additional parking charges
+                                must be settled through Checkout.
+
+                            </div>
+
+                            <a href="/exit"
+                               class="payment-button primary-button full-width">
+
+                                Go to Checkout
+
+                            </a>
+
+                        {% else %}
+
+                            <div class="payment-alert info">
+
+                                This booking is not eligible for
+                                a new reservation payment.
+
+                            </div>
+
+                        {% endif %}
+
+                        <div class="action-row">
+
+                            <a href="/qr?booking_id={{ booking.booking_id }}"
+                               class="payment-button secondary-button">
+
+                                My QR Passes
+
+                            </a>
+
+                            <a href="/history"
+                               class="payment-button secondary-button">
+
+                                My Bookings
+
+                            </a>
+
+                        </div>
+
+                        <p class="small-note">
+
+                            Payment does not directly operate
+                            the parking barrier. QR verification
+                            is required separately.
+
+                        </p>
+
+                    </section>
+
+                </div>
+
+            {% endif %}
+
+            <!-- USER BOOKING SELECTION -->
+
+            {% if user and not is_admin %}
+
+                <section class="booking-list">
+
+                    <h2>My Reservations</h2>
+
+                    {% set personal_bookings =
+                        my_bookings|default([], true) %}
+
+                    {% for item in personal_bookings
+                        if item.user_id is defined
+                        and item.user_id == user.id %}
+
+                        <div class="booking-list-row">
+
+                            <div>
+
+                                <strong>
+                                    #BK-{{ item.booking_id }}
+                                </strong>
+
+                                <p>
+                                    {{ item.vehicle_number or '—' }}
+                                    • Slot {{ item.slot_number or '—' }}
+                                </p>
+
+                                <p>
+                                    Status:
+                                    {{ item.booking_status or '—' }}
+                                </p>
+
+                            </div>
+
+                            {% if item.booking_status == 'Confirmed' %}
+
+                                <a href="/payment?booking_id={{ item.booking_id }}"
+                                   class="payment-button primary-button">
+
+                                    View Payment
+
+                                </a>
+
+                            {% elif item.booking_status == 'Active' %}
+
+                                <a href="/exit"
+                                   class="payment-button secondary-button">
+
+                                    Checkout
+
+                                </a>
+
+                            {% else %}
+
+                                <a href="/history"
+                                   class="payment-button secondary-button">
+
+                                    View History
+
+                                </a>
+
+                            {% endif %}
+
+                        </div>
+
+                    {% else %}
+
+                        <p class="small-note">
+
+                            No additional reservations to display.
+
+                        </p>
+
+                    {% endfor %}
+
+                </section>
+
+            {% endif %}
+
+            <div class="footer">
+
+                © 2026 ParkSphere • Parking Payment Management
+
+                <br>
+
+                Academic Project Prototype — Demo Transactions Only
+
+            </div>
+
         </div>
+
     </div>
 
-    <script src="/static/js/script.js"></script>
     <script>
-        let selectedMethod = "PhonePe";
-        const currentBookingId = {{ booking.booking_id if booking else 1 }};
-        const payableAmount = {{ booking.amount if booking else 60.0 }};
 
-        function selectApp(element, name) {
-            document.querySelectorAll(".app-item").forEach(el => el.classList.remove("selected"));
-            element.classList.add("selected");
-            selectedMethod = name;
+        "use strict";
+
+        // =====================================
+        // BOOKING CONFIGURATION
+        // =====================================
+
+        const BOOKING_ID =
+            {{ (booking.booking_id if valid_booking else none)|tojson }};
+
+        const PAYMENT_AMOUNT =
+            {{ (amount_due if valid_booking and payment_ready else none)|tojson }};
+
+        let paymentInProgress = false;
+
+        let paymentCompleted = false;
+
+        const paymentForm =
+            document.getElementById("paymentForm");
+
+        const payButton =
+            document.getElementById("payButton");
+
+        const confirmPayment =
+            document.getElementById("confirmPayment");
+
+        const paymentAlert =
+            document.getElementById("paymentAlert");
+
+        // =====================================
+        // PAYMENT UTILITIES
+        // =====================================
+
+        function showAlert(message, type) {
+
+            if (!paymentAlert) return;
+
+            paymentAlert.className =
+                "payment-alert " + type;
+
+            paymentAlert.textContent = message;
+
+            paymentAlert.hidden = false;
         }
 
-        async function processPayment() {
-            const btn = document.getElementById("payBtn");
-            btn.disabled = true;
-            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Processing Payment...`;
+        function formatMoney(amount) {
 
-            try {
-                const res = await fetch("/api/payment", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        booking_id: currentBookingId,
-                        amount: payableAmount,
-                        payment_method: selectedMethod
-                    })
-                });
-                const data = await res.json();
-                if (data.success) {
-                    window.location.href = `/qr?booking_id=${currentBookingId}`;
-                } else {
-                    alert(data.error || "Payment failed.");
-                    btn.disabled = false;
-                    btn.innerHTML = `<i class="fa-solid fa-lock"></i> Retry Payment`;
-                }
-            } catch (e) {
-                alert("Error connecting to payment gateway.");
-                btn.disabled = false;
-                btn.innerHTML = `<i class="fa-solid fa-lock"></i> Retry Payment`;
+            return new Intl.NumberFormat("en-IN", {
+                style: "currency",
+                currency: "INR"
+            }).format(amount);
+        }
+
+        function updatePaymentButton() {
+
+            if (!payButton || !confirmPayment) return;
+
+            payButton.disabled =
+                paymentInProgress ||
+                paymentCompleted ||
+                !confirmPayment.checked;
+
+            if (paymentCompleted) {
+
+                payButton.textContent =
+                    "Payment Confirmed";
+
+            } else if (paymentInProgress) {
+
+                payButton.textContent =
+                    "Processing...";
+
+            } else if (PAYMENT_AMOUNT > 0) {
+
+                payButton.textContent =
+                    "Pay " +
+                    formatMoney(PAYMENT_AMOUNT) +
+                    " — Demo";
+
+            } else {
+
+                payButton.textContent =
+                    "Retrieve QR Passes";
+
             }
         }
+
+        // =====================================
+        // PAYMENT PROCESSING
+        // =====================================
+
+        async function processPayment(event) {
+
+            event.preventDefault();
+
+            if (paymentInProgress ||
+                paymentCompleted) return;
+
+            if (!Number.isInteger(BOOKING_ID) ||
+                BOOKING_ID <= 0) {
+
+                showAlert(
+                    "Invalid booking. Please select your reservation.",
+                    "error"
+                );
+
+                return;
+            }
+
+            if (typeof PAYMENT_AMOUNT !== "number" ||
+                !Number.isFinite(PAYMENT_AMOUNT) ||
+                PAYMENT_AMOUNT < 0) {
+
+                showAlert(
+                    "Payment amount unavailable. Refresh this page.",
+                    "error"
+                );
+
+                return;
+            }
+
+            if (!confirmPayment.checked) {
+
+                showAlert(
+                    "Please confirm your booking details.",
+                    "error"
+                );
+
+                return;
+            }
+
+            paymentInProgress = true;
+
+            confirmPayment.disabled = true;
+
+            updatePaymentButton();
+
+            showAlert(
+                "Processing your demonstration transaction...",
+                "info"
+            );
+
+            const controller =
+                new AbortController();
+
+            const timeout = setTimeout(
+                () => controller.abort(),
+                15000
+            );
+
+            try {
+
+                const response = await fetch(
+                    "/api/payment",
+                    {
+                        method: "POST",
+
+                        credentials: "same-origin",
+
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Accept": "application/json"
+                        },
+
+                        body: JSON.stringify({
+                            booking_id: BOOKING_ID,
+                            payment_method: "DEMO"
+                        }),
+
+                        signal: controller.signal
+                    }
+                );
+
+                if (response.status === 401) {
+
+                    window.location.replace("/login");
+
+                    return;
+                }
+
+                if (response.status === 403) {
+
+                    throw new Error(
+                        "You do not have access to this booking."
+                    );
+
+                }
+
+                const data = await response.json();
+
+                if (!response.ok || data.success !== true) {
+
+                    throw new Error(
+                        data.error ||
+                        data.message ||
+                        "Unable to complete payment."
+                    );
+
+                }
+
+                paymentCompleted = true;
+
+                showAlert(
+                    "Reservation payment confirmed. Opening your QR passes...",
+                    "success"
+                );
+
+                const paymentStep =
+                    document.getElementById("paymentStep");
+
+                const paymentStepNumber =
+                    document.getElementById("paymentStepNumber");
+
+                const qrStep =
+                    document.getElementById("qrStep");
+
+                if (paymentStep) {
+
+                    paymentStep.classList.remove("active");
+
+                    paymentStep.classList.add("completed");
+
+                }
+
+                if (paymentStepNumber) {
+
+                    paymentStepNumber.textContent = "✓";
+
+                }
+
+                if (qrStep) {
+
+                    qrStep.classList.add("active");
+
+                }
+
+                window.location.assign(
+                    "/qr?booking_id=" +
+                    encodeURIComponent(BOOKING_ID)
+                );
+
+            } catch (error) {
+
+                if (error.name === "AbortError" ||
+                    error instanceof TypeError ||
+                    error instanceof SyntaxError) {
+
+                    showAlert(
+                        "Payment confirmation could not be retrieved. " +
+                        "Refresh your booking details before retrying.",
+                        "error"
+                    );
+
+                    // Avoid immediately repeating a transaction
+                    // whose result is unknown.
+
+                    paymentCompleted = true;
+
+                    payButton.disabled = true;
+
+                    payButton.textContent =
+                        "Refresh Booking Details";
+
+                    confirmPayment.disabled = true;
+
+                    return;
+
+                }
+
+                showAlert(
+                    error.message ||
+                    "Payment could not be completed.",
+                    "error"
+                );
+
+            } finally {
+
+                clearTimeout(timeout);
+
+                paymentInProgress = false;
+
+                if (!paymentCompleted) {
+
+                    confirmPayment.disabled = false;
+
+                    updatePaymentButton();
+
+                } else {
+
+                    payButton.disabled = true;
+
+                }
+
+            }
+        }
+
+        if (paymentForm) {
+
+            paymentForm.addEventListener(
+                "submit",
+                processPayment
+            );
+
+        }
+
+        if (confirmPayment) {
+
+            confirmPayment.addEventListener(
+                "change",
+                updatePaymentButton
+            );
+
+        }
+
+        // =====================================
+        // LIVE CLOCK
+        // =====================================
+
+        function updateClock() {
+
+            document.getElementById(
+                "currentTime"
+            ).textContent =
+                new Date().toLocaleString("en-IN", {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hour12: true
+                });
+
+        }
+
+        updateClock();
+
+        setInterval(updateClock, 1000);
+
+        // =====================================
+        // PROFILE DROPDOWN
+        // =====================================
+
+        const profileButton =
+            document.getElementById("profileButton");
+
+        const profileDropdown =
+            document.getElementById("profileDropdown");
+
+        profileDropdown.style.display = "none";
+
+        profileButton.addEventListener("click", () => {
+
+            const open =
+                profileDropdown.style.display === "block";
+
+            profileDropdown.style.display =
+                open ? "none" : "block";
+
+            profileButton.setAttribute(
+                "aria-expanded",
+                String(!open)
+            );
+
+        });
+
+        // =====================================
+        // MOBILE NAVIGATION
+        // =====================================
+
+        const sidebar =
+            document.getElementById("sidebar");
+
+        const menuButton =
+            document.getElementById("menuButton");
+
+        menuButton.addEventListener("click", () => {
+
+            const open =
+                sidebar.classList.toggle("mobile-open");
+
+            menuButton.setAttribute(
+                "aria-expanded",
+                String(open)
+            );
+
+        });
+
+        document.addEventListener("click", event => {
+
+            if (!event.target.closest(".profile-container")) {
+
+                profileDropdown.style.display = "none";
+
+                profileButton.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+
+            }
+
+            if (!sidebar.contains(event.target) &&
+                !menuButton.contains(event.target)) {
+
+                sidebar.classList.remove("mobile-open");
+
+                menuButton.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+
+            }
+
+        });
+
+        updatePaymentButton();
+
     </script>
+
 </body>
 </html>
