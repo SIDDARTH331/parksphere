@@ -1,185 +1,1202 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Parking - Login</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#14213d">
+
+    <title>Login - ParkSphere</title>
+
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
         body {
+            font-family: Arial, Helvetica, sans-serif;
             min-height: 100vh;
+            background: #f8fafc;
+            color: #14213d;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .page-container {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        /* LEFT BRAND SECTION */
+
+        .brand-panel {
+            background: linear-gradient(
+                145deg,
+                #14213d,
+                #1e3a8a,
+                #2563eb
+            );
+
+            color: white;
+            padding: 50px;
             display: flex;
+            flex-direction: column;
             justify-content: center;
+        }
+
+        .brand {
+            display: flex;
             align-items: center;
-            background: linear-gradient(135deg, #1e3a8a, #2563eb, #0284c7);
-            padding: 20px;
+            gap: 14px;
+            margin-bottom: 55px;
         }
-        .login-box {
-            width: 420px;
+
+        .brand-icon {
+            width: 55px;
+            height: 55px;
+            display: grid;
+            place-items: center;
             background: white;
-            border-radius: 20px;
-            padding: 40px;
-            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+            color: #2563eb;
+            border-radius: 14px;
+            font-size: 35px;
+            font-weight: 700;
         }
-        .logo {
-            text-align: center;
+
+        .brand-name {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .brand-caption {
+            font-size: 10px;
+            color: #bfdbfe;
+            letter-spacing: 1px;
+            margin-top: 6px;
+        }
+
+        .brand-panel h1 {
+            font-size: clamp(32px, 4vw, 48px);
+            line-height: 1.2;
+            margin-bottom: 22px;
+        }
+
+        .brand-panel h1 span {
+            color: #93c5fd;
+        }
+
+        .brand-description {
+            font-size: 15px;
+            line-height: 1.9;
+            color: #dbeafe;
+            max-width: 520px;
+            margin-bottom: 35px;
+        }
+
+        .feature-list {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .feature-icon {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            background: rgba(255,255,255,0.13);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 11px;
+            font-size: 21px;
+        }
+
+        .feature-item h3 {
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .feature-item p {
+            font-size: 12px;
+            color: #bfdbfe;
+            line-height: 1.6;
+        }
+
+        .brand-footer {
+            margin-top: 45px;
+            color: #bfdbfe;
+            font-size: 12px;
+            line-height: 1.8;
+        }
+
+        /* RIGHT LOGIN SECTION */
+
+        .login-panel {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 35px;
+        }
+
+        .login-box {
+            width: 100%;
+            max-width: 440px;
+        }
+
+        .back-link {
+            display: inline-block;
+            color: #64748b;
+            text-decoration: none;
+            font-size: 13px;
             margin-bottom: 25px;
         }
-        .logo i {
-            font-size: 55px;
+
+        .back-link:hover {
             color: #2563eb;
+        }
+
+        .login-heading {
+            margin-bottom: 25px;
+        }
+
+        .login-heading h2 {
+            font-size: 29px;
             margin-bottom: 10px;
         }
-        .logo h2 {
-            color: #0f172a;
-            font-size: 22px;
-        }
-        .logo p {
+
+        .login-heading p {
             color: #64748b;
-            font-size: 13.5px;
-            margin-top: 4px;
-        }
-        .alert {
-            padding: 12px;
-            background: #fee2e2;
-            color: #b91c1c;
-            border-radius: 10px;
-            font-size: 13px;
-            margin-bottom: 20px;
-            display: none;
-        }
-        .input-group {
-            margin-bottom: 18px;
-        }
-        .input-group label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 600;
-            font-size: 13.5px;
-            color: #334155;
-        }
-        .input-group input {
-            width: 100%;
-            padding: 12px 14px;
-            border: 1px solid #cbd5e1;
-            border-radius: 10px;
-            outline: none;
             font-size: 14px;
+            line-height: 1.7;
+        }
+
+        /* ROLE SELECTION */
+
+        .role-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .role-option {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 17px 10px;
+            cursor: pointer;
+            color: #475569;
             transition: 0.2s;
         }
-        .input-group input:focus {
-            border-color: #2563eb;
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+
+        .role-option:hover {
+            border-color: #93c5fd;
         }
-        .login-btn {
+
+        .role-option.active {
+            background: #eff6ff;
+            border-color: #2563eb;
+            color: #1d4ed8;
+        }
+
+        .role-icon {
+            display: block;
+            font-size: 26px;
+            margin-bottom: 9px;
+        }
+
+        .role-title {
+            display: block;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .role-description {
+            display: block;
+            font-size: 10px;
+            margin-top: 6px;
+        }
+
+        /* LOGIN FORM */
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 9px;
+        }
+
+        .input-group input {
             width: 100%;
             padding: 14px;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 14px;
+            color: #14213d;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        .input-group input:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+        }
+
+        .password-wrapper {
+            position: relative;
+        }
+
+        .password-wrapper input {
+            padding-right: 70px;
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: transparent;
+            border: none;
+            color: #2563eb;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .login-btn {
+            width: 100%;
             border: none;
             background: #2563eb;
             color: white;
+            padding: 15px;
             border-radius: 10px;
             font-size: 15px;
             font-weight: 600;
             cursor: pointer;
-            transition: 0.3s;
-            margin-top: 8px;
+            transition: 0.2s;
+            margin-top: 5px;
         }
+
         .login-btn:hover {
             background: #1d4ed8;
         }
-        .demo-credentials {
-            margin-top: 20px;
-            background: #f8fafc;
-            border: 1px dashed #cbd5e1;
+
+        .login-btn.admin-mode {
+            background: #14213d;
+        }
+
+        .login-btn.admin-mode:hover {
+            background: #263c61;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        button:focus-visible,
+        a:focus-visible {
+            outline: 3px solid #60a5fa;
+            outline-offset: 3px;
+        }
+
+        /* ERROR MESSAGE */
+
+        .alert {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+            padding: 13px;
             border-radius: 10px;
-            padding: 12px;
-            font-size: 12.5px;
-            color: #475569;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 20px;
         }
-        .demo-credentials strong {
-            color: #0f172a;
-        }
-        .footer {
-            margin-top: 20px;
+
+        /* REGISTRATION */
+
+        .register-section {
             text-align: center;
-            color: #94a3b8;
-            font-size: 12.5px;
+            margin-top: 25px;
         }
+
+        .register-section p {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 12px;
+        }
+
+        .register-btn {
+            display: block;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            color: #2563eb;
+            background: white;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .register-btn:hover {
+            background: #eff6ff;
+            border-color: #93c5fd;
+        }
+
+        /* ADMIN INFORMATION */
+
+        .admin-notice {
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 16px;
+            margin-top: 24px;
+        }
+
+        .admin-notice h3 {
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .admin-notice p {
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.8;
+        }
+
+        /* FOOTER */
+
+        .login-footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e2e8f0;
+            text-align: center;
+            color: #64748b;
+            font-size: 11px;
+            line-height: 1.8;
+        }
+
+        /* MOBILE RESPONSIVENESS */
+
+        @media (max-width: 850px) {
+
+            .page-container {
+                grid-template-columns: 1fr;
+            }
+
+            .brand-panel {
+                padding: 30px 24px;
+            }
+
+            .brand {
+                margin-bottom: 25px;
+            }
+
+            .brand-panel h1 {
+                font-size: 32px;
+            }
+
+            .brand-description {
+                font-size: 13px;
+                margin-bottom: 0;
+            }
+
+            .feature-list,
+            .brand-footer {
+                display: none;
+            }
+
+            .login-panel {
+                padding: 28px 20px;
+            }
+
+        }
+
+        @media (max-width: 380px) {
+
+            .login-panel {
+                padding: 24px 15px;
+            }
+
+            .login-heading h2 {
+                font-size: 25px;
+            }
+
+            .role-description {
+                font-size: 9px;
+            }
+
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            * {
+                transition: none !important;
+            }
+
+        }
+
     </style>
+
 </head>
+
 <body>
-    <div class="login-box">
-        <div class="logo">
-            <i class="fa-solid fa-square-parking"></i>
-            <h2>Smart Parking System</h2>
-            <p>Enter your credentials to access the portal</p>
-        </div>
 
-        <div id="errorAlert" class="alert"></div>
+    <div class="page-container">
 
-        <form id="loginForm">
-            <div class="input-group">
-                <label><i class="fa-solid fa-envelope"></i> Email Address</label>
-                <input type="email" id="email" value="admin@gmail.com" required placeholder="Enter your email">
+        <!-- =====================================
+             BRAND INFORMATION
+        ====================================== -->
+
+        <section class="brand-panel">
+
+            <div class="brand">
+
+                <div class="brand-icon">P</div>
+
+                <div>
+
+                    <div class="brand-name">
+                        ParkSphere
+                    </div>
+
+                    <div class="brand-caption">
+                        SMART PARKING & URBAN MOBILITY
+                    </div>
+
+                </div>
+
             </div>
 
-            <div class="input-group">
-                <label><i class="fa-solid fa-lock"></i> Password</label>
-                <input type="password" id="password" value="admin123" required placeholder="Enter your password">
+            <h1>
+
+                Your Parking.<br>
+
+                <span>Your Convenience.</span>
+
+            </h1>
+
+            <p class="brand-description">
+
+                One unified platform for parking reservations,
+                sensor-based monitoring, digital QR passes,
+                parking management and future community
+                parking partnerships.
+
+            </p>
+
+            <div class="feature-list">
+
+                <div class="feature-item">
+
+                    <div class="feature-icon">🅿</div>
+
+                    <div>
+
+                        <h3>Smart Parking Reservations</h3>
+
+                        <p>
+                            Find available slots and plan your parking.
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="feature-item">
+
+                    <div class="feature-icon">▣</div>
+
+                    <div>
+
+                        <h3>ENTRY & EXIT QR Passes</h3>
+
+                        <p>
+                            Separate digital passes for your parking journey.
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="feature-item">
+
+                    <div class="feature-icon">🏞</div>
+
+                    <div>
+
+                        <h3>Community Parking Network</h3>
+
+                        <p>
+                            Propose unused land or existing parking facilities.
+                        </p>
+
+                    </div>
+
+                </div>
+
+                <div class="feature-item">
+
+                    <div class="feature-icon">🤖</div>
+
+                    <div>
+
+                        <h3>ParkSphere Assistant</h3>
+
+                        <p>
+                            Guided parking and account support.
+                        </p>
+
+                    </div>
+
+                </div>
+
             </div>
 
-            <button type="submit" class="login-btn" id="loginBtn">
-                <i class="fa-solid fa-right-to-bracket"></i> Login
-            </button>
-        </form>
+            <div class="brand-footer">
 
-        <div class="demo-credentials">
-            <strong>Default Demo Credentials:</strong><br>
-            Email: <code>admin@gmail.com</code><br>
-            Password: <code>admin123</code>
-        </div>
+                Smart Parking • Sustainable Mobility
+                • Community Partnerships
 
-        <div class="footer">
-            © 2026 Smart Parking Management System
-        </div>
+                <br>
+
+                Academic Project Prototype
+
+            </div>
+
+        </section>
+
+        <!-- =====================================
+             LOGIN SECTION
+        ====================================== -->
+
+        <main class="login-panel">
+
+            <div class="login-box">
+
+                <a href="/" class="back-link">
+
+                    ← Back to ParkSphere
+
+                </a>
+
+                <div class="login-heading">
+
+                    <h2 id="loginTitle">
+                        Welcome Back
+                    </h2>
+
+                    <p id="loginDescription">
+
+                        Select your portal and sign in
+                        to your ParkSphere account.
+
+                    </p>
+
+                </div>
+
+                <!-- ROLE SELECTION -->
+
+                <div class="role-selector"
+                     role="group"
+                     aria-label="Select account portal">
+
+                    <button type="button"
+                            class="role-option active"
+                            id="userRoleBtn"
+                            aria-pressed="true">
+
+                        <span class="role-icon">👤</span>
+
+                        <span class="role-title">
+                            User
+                        </span>
+
+                        <span class="role-description">
+                            Personal parking account
+                        </span>
+
+                    </button>
+
+                    <button type="button"
+                            class="role-option"
+                            id="adminRoleBtn"
+                            aria-pressed="false">
+
+                        <span class="role-icon">🛡</span>
+
+                        <span class="role-title">
+                            Admin
+                        </span>
+
+                        <span class="role-description">
+                            Management portal
+                        </span>
+
+                    </button>
+
+                </div>
+
+                <!-- ERROR ALERT -->
+
+                <div id="errorAlert"
+                     class="alert"
+                     role="alert"
+                     hidden>
+                </div>
+
+                <!-- LOGIN FORM -->
+
+                <form id="loginForm" method="post">
+
+                    <input type="hidden"
+                           id="selectedRole"
+                           name="role"
+                           value="user">
+
+                    <div class="input-group">
+
+                        <label for="email">
+                            Email Address
+                        </label>
+
+                        <input type="email"
+                               id="email"
+                               name="email"
+                               placeholder="Enter your email address"
+                               autocomplete="username"
+                               maxlength="254"
+                               required>
+
+                    </div>
+
+                    <div class="input-group">
+
+                        <label for="password">
+                            Password
+                        </label>
+
+                        <div class="password-wrapper">
+
+                            <input type="password"
+                                   id="password"
+                                   name="password"
+                                   placeholder="Enter your password"
+                                   autocomplete="current-password"
+                                   required>
+
+                            <button type="button"
+                                    class="password-toggle"
+                                    id="passwordToggle"
+                                    aria-label="Show password"
+                                    aria-pressed="false">
+
+                                Show
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                    <button type="submit"
+                            class="login-btn"
+                            id="loginBtn">
+
+                        Login as User →
+
+                    </button>
+
+                </form>
+
+                <!-- USER REGISTRATION -->
+
+                <div class="register-section"
+                     id="registerSection">
+
+                    <p>New to ParkSphere?</p>
+
+                    <a href="/register"
+                       class="register-btn">
+
+                        Create New User Account
+
+                    </a>
+
+                </div>
+
+                <!-- ADMIN NOTICE -->
+
+                <div class="admin-notice"
+                     id="adminNotice"
+                     hidden>
+
+                    <h3>
+                        🛡 Restricted Administrator Access
+                    </h3>
+
+                    <p>
+
+                        This portal is intended for authorized
+                        ParkSphere administrators only.
+
+                        Use your privately assigned administrator
+                        credentials. Public administrator
+                        registration is not available.
+
+                    </p>
+
+                </div>
+
+                <div class="login-footer">
+
+                    © 2026 ParkSphere
+
+                    <br>
+
+                    Smart Parking & Urban Mobility Platform
+
+                    <br>
+
+                    Academic Project Prototype
+
+                </div>
+
+            </div>
+
+        </main>
+
     </div>
 
     <script>
-        document.getElementById("loginForm").addEventListener("submit", async function(e) {
-            e.preventDefault();
-            const btn = document.getElementById("loginBtn");
-            const err = document.getElementById("errorAlert");
-            btn.disabled = true;
-            btn.innerText = "Signing in...";
-            err.style.display = "none";
 
-            const email = document.getElementById("email").value;
-            const password = document.getElementById("password").value;
+        "use strict";
 
-            try {
-                const res = await fetch("/api/login", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ email, password })
-                });
-                const data = await res.json();
-                if (data.success) {
-                    window.location.href = "/home";
-                } else {
-                    err.innerText = data.error || "Invalid credentials";
-                    err.style.display = "block";
-                    btn.disabled = false;
-                    btn.innerText = "Login";
-                }
-            } catch (error) {
-                err.innerText = "Connection error. Please try again.";
-                err.style.display = "block";
-                btn.disabled = false;
-                btn.innerText = "Login";
+        // =====================================
+        // ELEMENT REFERENCES
+        // =====================================
+
+        const loginForm =
+            document.getElementById("loginForm");
+
+        const loginBtn =
+            document.getElementById("loginBtn");
+
+        const emailInput =
+            document.getElementById("email");
+
+        const passwordInput =
+            document.getElementById("password");
+
+        const passwordToggle =
+            document.getElementById("passwordToggle");
+
+        const selectedRole =
+            document.getElementById("selectedRole");
+
+        const userRoleBtn =
+            document.getElementById("userRoleBtn");
+
+        const adminRoleBtn =
+            document.getElementById("adminRoleBtn");
+
+        const registerSection =
+            document.getElementById("registerSection");
+
+        const adminNotice =
+            document.getElementById("adminNotice");
+
+        const errorAlert =
+            document.getElementById("errorAlert");
+
+        const loginTitle =
+            document.getElementById("loginTitle");
+
+        const loginDescription =
+            document.getElementById("loginDescription");
+
+        let isSubmitting = false;
+
+        // =====================================
+        // ERROR HANDLING
+        // =====================================
+
+        function showError(message) {
+
+            errorAlert.textContent = message;
+
+            errorAlert.hidden = false;
+
+        }
+
+        function clearError() {
+
+            errorAlert.textContent = "";
+
+            errorAlert.hidden = true;
+
+        }
+
+        // =====================================
+        // ROLE SELECTION
+        // =====================================
+
+        function selectRole(role) {
+
+            if (isSubmitting) return;
+
+            role = role === "admin"
+                ? "admin"
+                : "user";
+
+            selectedRole.value = role;
+
+            const isAdmin = role === "admin";
+
+            userRoleBtn.classList.toggle(
+                "active",
+                !isAdmin
+            );
+
+            adminRoleBtn.classList.toggle(
+                "active",
+                isAdmin
+            );
+
+            userRoleBtn.setAttribute(
+                "aria-pressed",
+                String(!isAdmin)
+            );
+
+            adminRoleBtn.setAttribute(
+                "aria-pressed",
+                String(isAdmin)
+            );
+
+            registerSection.hidden = isAdmin;
+
+            adminNotice.hidden = !isAdmin;
+
+            loginBtn.classList.toggle(
+                "admin-mode",
+                isAdmin
+            );
+
+            if (isAdmin) {
+
+                loginTitle.textContent =
+                    "Administrator Login";
+
+                loginDescription.textContent =
+                    "Sign in with your authorized administrator credentials.";
+
+                emailInput.placeholder =
+                    "Enter administrator email";
+
+                loginBtn.textContent =
+                    "Login as Administrator →";
+
+            } else {
+
+                loginTitle.textContent =
+                    "Welcome Back";
+
+                loginDescription.textContent =
+                    "Sign in to manage your personal parking account.";
+
+                emailInput.placeholder =
+                    "Enter your email address";
+
+                loginBtn.textContent =
+                    "Login as User →";
+
             }
-        });
+
+            passwordInput.value = "";
+
+            passwordInput.type = "password";
+
+            passwordToggle.textContent = "Show";
+
+            passwordToggle.setAttribute(
+                "aria-label",
+                "Show password"
+            );
+
+            passwordToggle.setAttribute(
+                "aria-pressed",
+                "false"
+            );
+
+            clearError();
+
+        }
+
+        userRoleBtn.addEventListener(
+            "click",
+            () => selectRole("user")
+        );
+
+        adminRoleBtn.addEventListener(
+            "click",
+            () => selectRole("admin")
+        );
+
+        // =====================================
+        // PASSWORD VISIBILITY
+        // =====================================
+
+        passwordToggle.addEventListener(
+            "click",
+            () => {
+
+                const show =
+                    passwordInput.type === "password";
+
+                passwordInput.type =
+                    show ? "text" : "password";
+
+                passwordToggle.textContent =
+                    show ? "Hide" : "Show";
+
+                passwordToggle.setAttribute(
+                    "aria-label",
+                    show ? "Hide password" : "Show password"
+                );
+
+                passwordToggle.setAttribute(
+                    "aria-pressed",
+                    String(show)
+                );
+
+            }
+        );
+
+        // =====================================
+        // LOADING STATE
+        // =====================================
+
+        function setLoading(loading) {
+
+            isSubmitting = loading;
+
+            loginBtn.disabled = loading;
+
+            userRoleBtn.disabled = loading;
+
+            adminRoleBtn.disabled = loading;
+
+            emailInput.readOnly = loading;
+
+            passwordInput.readOnly = loading;
+
+            if (loading) {
+
+                loginBtn.textContent =
+                    "Signing in...";
+
+            } else {
+
+                loginBtn.textContent =
+                    selectedRole.value === "admin"
+                    ? "Login as Administrator →"
+                    : "Login as User →";
+
+            }
+
+        }
+
+        // =====================================
+        // LOGIN REQUEST
+        // =====================================
+
+        loginForm.addEventListener(
+            "submit",
+            async function(event) {
+
+                event.preventDefault();
+
+                if (isSubmitting) return;
+
+                clearError();
+
+                const email =
+                    emailInput.value.trim();
+
+                const password =
+                    passwordInput.value;
+
+                const role =
+                    selectedRole.value;
+
+                if (!email || !password) {
+
+                    showError(
+                        "Please enter your email and password."
+                    );
+
+                    return;
+
+                }
+
+                setLoading(true);
+
+                const controller =
+                    new AbortController();
+
+                const timeout = setTimeout(
+                    () => controller.abort(),
+                    15000
+                );
+
+                try {
+
+                    const response = await fetch(
+                        "/api/login",
+                        {
+                            method: "POST",
+
+                            credentials: "same-origin",
+
+                            headers: {
+                                "Content-Type":
+                                    "application/json",
+
+                                "Accept":
+                                    "application/json"
+                            },
+
+                            body: JSON.stringify({
+                                email: email,
+                                password: password,
+                                role: role
+                            }),
+
+                            signal: controller.signal
+                        }
+                    );
+
+                    const contentType =
+                        response.headers.get(
+                            "content-type"
+                        ) || "";
+
+                    if (!contentType.includes(
+                        "application/json"
+                    )) {
+
+                        showError(
+                            "Unexpected server response. Please try again."
+                        );
+
+                        return;
+
+                    }
+
+                    const data =
+                        await response.json();
+
+                    if (response.ok && data.success) {
+
+                        // The backend must verify the
+                        // selected role before creating
+                        // an authenticated session.
+
+                        passwordInput.value = "";
+
+                        window.location.replace("/home");
+
+                        return;
+
+                    }
+
+                    if (response.status === 429) {
+
+                        showError(
+                            "Too many login attempts. Please try again later."
+                        );
+
+                    } else if (response.status >= 500) {
+
+                        showError(
+                            "The server is temporarily unavailable."
+                        );
+
+                    } else {
+
+                        showError(
+                            "Invalid credentials or incorrect account portal."
+                        );
+
+                    }
+
+                } catch (error) {
+
+                    if (error.name === "AbortError") {
+
+                        showError(
+                            "The request timed out. Please try again."
+                        );
+
+                    } else {
+
+                        showError(
+                            "Unable to connect to ParkSphere. Check your connection and try again."
+                        );
+
+                    }
+
+                } finally {
+
+                    clearTimeout(timeout);
+
+                    setLoading(false);
+
+                }
+
+            }
+        );
+
+        // =====================================
+        // AUTOMATIC PORTAL SELECTION
+        // =====================================
+
+        const params =
+            new URLSearchParams(
+                window.location.search
+            );
+
+        const requestedRole =
+            params.get("role");
+
+        selectRole(
+            requestedRole === "admin"
+                ? "admin"
+                : "user"
+        );
+
     </script>
+
 </body>
 </html>
