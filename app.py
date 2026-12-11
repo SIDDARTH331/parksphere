@@ -6,8 +6,10 @@
 import os
 import re
 import hmac
+import math
+import secrets
 from datetime import datetime, timedelta
-from flask import Flask, render_template, request, jsonify, session, redirect, url_for, send_file
+from flask import abort, g, Flask, render_template, request, jsonify, session, redirect, url_for, send_file
 from io import BytesIO
 import qrcode
 
@@ -20,6 +22,7 @@ from waitress import serve
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or os.urandom(32)
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax", MAX_CONTENT_LENGTH=65536)
 
 QR_FOLDER = str(config.QR_FOLDER)
 os.makedirs(QR_FOLDER, exist_ok=True)
@@ -30,84 +33,32 @@ with app.app_context():
 
 
 def get_current_user():
-    user_id = session.get("user_id")
-
-    if not user_id:
-        return None
-
-    return models.get_user(user_id)
+    user = models.get_user(session['user_id']) if session.get('user_id') else None
+    if user and session.get('session_version') == user.get('session_version',1):
+        return user
+    return None
 
 
 
 @app.before_request
 def protect_routes():
-
-    public_endpoints = {
-        "index",
-        "login",
-        "api_login",
-        "static"
-    }
-
-    hardware_paths = {
-        "/api/sensors/update",
-        "/api/gate/poll",
-        "/api/rpi/entry-gate-poll",
-        "/api/gate/exit-poll",
-        "/api/rpi/exit-gate-poll",
-        "/api/rpi/camera-scan",
-        "/api/rpi/exit-trigger"
-    }
-
-    if request.endpoint is None:
-        return None
-
-    if request.endpoint in public_endpoints:
-        return None
-
-    if request.path in hardware_paths:
-
-        received_key = request.headers.get(
-            "X-Hardware-Key", ""
-        )
-
-        expected_key = config.HARDWARE_API_KEY
-
-        if (
-            expected_key
-            and request.remote_addr == "127.0.0.1"
-            and hmac.compare_digest(
-                received_key.encode("utf-8"),
-                expected_key.encode("utf-8")
-            )
-        ):
-            return None
-
-        return jsonify({
-            "success": False,
-            "error": "Hardware authentication failed"
-        }), 403
-
+    if request.endpoint is None: return None
+    hardware = {"/api/sensors/update", "/api/gate/poll", "/api/rpi/entry-gate-poll", "/api/gate/exit-poll", "/api/rpi/exit-gate-poll", "/api/rpi/camera-scan", "/api/rpi/exit-trigger"}
+    if request.path in hardware:
+        key = config.HARDWARE_API_KEY
+        if key and request.remote_addr == '127.0.0.1' and hmac.compare_digest(key.encode(),request.headers.get('X-Hardware-Key','').encode()): return None
+        return fail('Hardware authentication failed',403)
+    if request.method == 'POST':
+        if not request.is_json: return fail('JSON required',415)
+        origin = request.headers.get('Origin')
+        if origin and origin.rstrip('/') != request.host_url.rstrip('/'): return fail('Origin denied',403)
+    if request.endpoint in {'index','login','register','api_register','api_login','static'}: return None
     user = get_current_user()
-
-    if user:
-
-        if request.path == "/api/gate/scan":
-            if user.get("role") != "admin":
-                return jsonify({
-                    "success": False,
-                    "error": "Scanner access denied"
-                }), 403
-
-        return None
-
-    if request.path.startswith("/api/"):
-        return jsonify({
-            "success": False,
-            "error": "Authentication required"
-        }), 401
-
-    return redirect(url_for("login"))
+    if not user:
+        return fail('Authentication required',401) if request.path.startswith('/api/') else redirect(url_for('login'))
+    if request.endpoint in {'reports','scan','admin_requests','api_review','api_admin_settings','api_operational','api_sensors_live'} or request.path == '/api/gate/scan':
+        if not is_admin(user): abort(403)
+    return None
 
 
 
@@ -129,17 +80,11 @@ def logout():
 
 @app.route("/home")
 def home():
-    user = get_current_user()
-    stats = models.get_dashboard_stats()
-    return render_template("home.html", user=user, stats=stats)
+    return dashboard_page('home.html')
 
 @app.route("/dashboard")
 def dashboard():
-    user = get_current_user()
-    stats = models.get_dashboard_stats()
-    recent = models.get_recent_bookings(8)
-    slots = models.get_all_slots()
-    return render_template("dashboard.html", user=user, stats=stats, recent_bookings=recent, slots=slots)
+    return dashboard_page('dashboard.html')
 
 @app.route("/slotbooking")
 @app.route("/booking")
@@ -147,7 +92,7 @@ def slotbooking():
     user = get_current_user()
     available_slots = models.get_available_slots()
     all_slots = models.get_all_slots()
-    hourly_rate = int(models.get_setting("hourly_rate", 30))
+    hourly_rate = float(models.get_setting("hourly_rate", 30))
     return render_template("slotbooking.html", user=user, available_slots=available_slots, all_slots=all_slots, hourly_rate=hourly_rate)
 
 @app.route("/parking")
@@ -158,40 +103,20 @@ def parking():
 
 @app.route("/payment")
 def payment():
-    user = get_current_user()
-    booking_id = request.args.get("booking_id")
-    booking = None
-    if booking_id:
-        booking = models.get_booking(int(booking_id))
-    if not booking:
-        # Fallback to most recent booking
-        recent = models.get_recent_bookings(1)
-        if recent:
-            booking = models.get_booking(recent[0]["booking_id"])
-    return render_template("payment.html", user=user, booking=booking)
+    user=get_current_user()
+    booking=selected_booking(user)
+    return render_template('payment.html',user=user,booking=booking,bookings=models.get_user_bookings(user['id']),already_paid=models.get_total_paid(booking['booking_id']) if booking else 0)
 
 @app.route("/qr")
 def qr():
-    user = get_current_user()
-    booking_id = request.args.get("booking_id")
-    booking = None
-    if booking_id:
-        booking = models.get_booking(int(booking_id))
-    if not booking:
-        recent = models.get_recent_bookings(1)
-        if recent:
-            booking = models.get_booking(recent[0]["booking_id"])
-
-    qr_info = None
-    if booking:
-        qr_info = models.get_qr(booking["booking_id"])
-
-    return render_template("qr.html", user=user, booking=booking, qr_info=qr_info)
+    user=get_current_user()
+    booking=selected_booking(user)
+    return render_template('qr.html',user=user,booking=booking,bookings=models.get_user_bookings(user['id']),qr_info=None)
 
 @app.route("/history")
 def history():
     user = get_current_user()
-    logs = models.get_history(50)
+    logs = models.get_history(50, user_id=None if is_admin(user) else user["id"])
     return render_template("history.html", user=user, history_logs=logs)
 
 @app.route("/reports")
@@ -225,8 +150,8 @@ def scan():
 def exit_kiosk():
     user = get_current_user()
     active_bookings = models.execute_query(
-        "SELECT b.*, s.slot_number FROM bookings b JOIN parking_slots s ON b.slot_id = s.slot_id WHERE b.booking_status = 'Active' ORDER BY b.booking_id DESC",
-        fetch_all=True
+        "SELECT b.*, s.slot_number FROM bookings b JOIN parking_slots s ON b.slot_id = s.slot_id WHERE b.booking_status = 'Active' AND b.user_id = ? ORDER BY b.booking_id DESC",
+        (user["id"],), fetch_all=True
     )
     return render_template("exit.html", user=user, active_bookings=active_bookings)
 
@@ -236,15 +161,15 @@ def exit_kiosk():
 
 @app.route("/api/login", methods=["POST"])
 def api_login():
-    data = request.get_json() or {}
-    email = data.get("email", "").strip()
-    password = data.get("password", "").strip()
-
-    user = models.login_user(email, password)
-    if user:
-        session["user_id"] = user["id"]
-        return jsonify({"success": True, "user": {"id": user["id"], "username": user["username"], "role": user["role"]}})
-    return jsonify({"success": False, "error": "Invalid email or password."}), 401
+    data = payload()
+    email,password = data.get('email'),data.get('password')
+    if not isinstance(email,str) or not isinstance(password,str) or len(password)>128: return fail('Invalid credentials',401)
+    user = models.login_user(email,password)
+    role = data.get('role') or data.get('login_type') or data.get('login_role')
+    if not user or (role and str(role).lower()!=str(user['role']).lower()): return fail('Invalid credentials',401)
+    session.clear()
+    session.update(user_id=user['id'],session_version=user.get('session_version',1))
+    return jsonify(success=True,user=user,redirect_url='/dashboard')
 
 @app.route("/api/logout", methods=["POST"])
 def api_logout():
@@ -347,7 +272,8 @@ def api_book_slot():
             entry_time=entry_time,
             exit_time=exit_time,
             amount=amount,
-            booking_type=booking_type
+            booking_type=booking_type,
+            vehicle_type=str(data.get("vehicle_type", "Standard"))
         )
 
     except ValueError as e:
@@ -416,24 +342,15 @@ def api_payment():
 
     booking_type = lifecycle["booking_type"]
 
-    required_amount = float(booking["amount"])
-    already_paid = models.get_total_paid(booking_id)
-
-    balance = round(
-        max(0.0, required_amount - already_paid), 2
-    )
-
-    payment_id = None
-
-    # Record simulated payment for demonstration only
-    if balance > 0:
-
-        payment_id = models.make_payment(
-            booking_id,
-            balance,
-            payment_method="DEMO",
-            payment_status="Success"
-        )
+    with database.get_connection() as conn:
+        conn.execute('BEGIN IMMEDIATE')
+        current=conn.execute('SELECT * FROM bookings WHERE booking_id=?',(booking_id,)).fetchone()
+        if not current or current['booking_status']!='Confirmed' or current['user_id']!=user['id']: return fail('Booking unavailable',409)
+        paid=conn.execute("SELECT COALESCE(SUM(amount),0) FROM payments WHERE booking_id=? AND payment_status='Success'",(booking_id,)).fetchone()[0]
+        balance=round(max(0,float(current['amount'])-float(paid)),2)
+        payment_id=None
+        if balance>0:
+            payment_id=conn.execute("INSERT INTO payments(booking_id,amount,payment_method,payment_status) VALUES(?,?,'DEMO','Success')",(booking_id,balance)).lastrowid
 
     # Generate entry QR
     entry_pass = models.generate_booking_pass(
@@ -460,9 +377,9 @@ def api_payment():
         "booking_id": booking_id,
         "booking_type": booking_type,
         "amount_paid": balance,
-        "entry_qr": entry_pass["qr_path"],
+        "entry_qr": url_for("download_booking_pass", booking_id=booking_id, pass_type="ENTRY"),
         "exit_qr": (
-            exit_pass["qr_path"]
+            url_for("download_booking_pass", booking_id=booking_id, pass_type="EXIT")
             if exit_pass else None
         ),
         "message": "Demo payment completed successfully"
@@ -604,7 +521,8 @@ def download_booking_pass(booking_id, pass_type):
 
 @app.route("/api/dashboard-stats", methods=["GET"])
 def api_dashboard_stats():
-    return jsonify(models.get_dashboard_stats())
+    user=get_current_user()
+    return jsonify(models.get_dashboard_stats() if is_admin(user) else models.get_user_stats(user['id']))
 
 
 @app.route("/api/gate/entry/<int:booking_id>", methods=["POST"])
@@ -639,6 +557,7 @@ def api_gate_poll():
 @app.route("/api/rpi/camera-scan", methods=["POST"])
 def api_rpi_camera_scan():
 
+    if not config.SIMULATION_MODE: return fail("Only software simulation is enabled",409)
     data = request.get_json(silent=True)
 
     def reject(message, status=400):
@@ -741,26 +660,20 @@ def api_rpi_camera_scan():
 # ============================================================
 @app.route("/api/sensors/update", methods=["POST"])
 def api_sensors_update():
-    """
-    Receives live ultrasonic sensor distance telemetry from Raspberry Pi.
-    Saves raw readings into sensor_telemetry table and updates parking_slots in database.
-    Payload: {"slots": {"A1": {"distance_cm": 8.2, "status": "Occupied"}, ...}}
-             or {"slots": {"A1": "Occupied", "A2": "Available"}}
-    """
-    data = request.get_json() or {}
-    slot_updates = data.get("slots", {})
-
-    for slot_num, val in slot_updates.items():
-        if isinstance(val, dict):
-            status = val.get("status", "Available")
-            dist = float(val.get("distance_cm", 99.0))
-            models.record_sensor_reading(slot_num, dist, status)
-        else:
-            status = str(val)
-            dist = 8.0 if status == "Occupied" else 45.0
-            models.record_sensor_reading(slot_num, dist, status)
-
-    return jsonify({"success": True, "updated_count": len(slot_updates)})
+    if not config.SIMULATION_MODE: return fail('Only software simulation is enabled',409)
+    slots=payload().get('slots')
+    if not isinstance(slots,dict): return fail('Invalid slots')
+    readings=[]
+    for name,val in slots.items():
+        if name not in {'A1','A2','A3','A4'} or not isinstance(val,dict): return fail('Invalid sensor')
+        try: dist=float(val['distance_cm'])
+        except (KeyError,ValueError,TypeError): return fail('Invalid distance')
+        if not 2<=dist<=400: return fail('Invalid distance')
+        status='Occupied' if dist<=config.SENSOR_THRESHOLD_CM else 'Available'
+        if val.get('status')!=status: return fail('Inconsistent reading')
+        readings.append((name,dist,status))
+    count=sum(bool(models.record_sensor_reading(*r)) for r in readings)
+    return jsonify(success=count==len(readings),updated_count=count)
 
 @app.route("/api/sensors/live", methods=["GET"])
 def api_sensors_live():
@@ -783,12 +696,9 @@ def api_gate_exit_poll():
 
 @app.route("/api/gate/calculate-exit/<int:booking_id>", methods=["GET"])
 def api_calculate_exit(booking_id):
-    """Raspberry Pi / Backend calculates total parking elapsed time + fare."""
-    hourly_rate = float(models.get_setting("hourly_rate", 30))
-    fare_info = models.calculate_exit_fare(booking_id, hourly_rate=hourly_rate)
-    if fare_info:
-        return jsonify({"success": True, "fare_info": fare_info})
-    return jsonify({"success": False, "error": "Booking not found"}), 404
+    owned_booking(booking_id)
+    fare=models.calculate_exit_fare(booking_id)
+    return jsonify(success=True,fare_info=fare) if fare else fail('Fare unavailable',409)
 
 
 @app.route("/api/gate/exit-pay-and-open", methods=["POST"])
@@ -974,77 +884,137 @@ def api_rpi_exit_trigger():
 
 @app.route("/api/settings", methods=["POST"])
 def api_save_settings():
-    data = request.get_json() or {}
-    user = get_current_user()
-
-    # Update profile if provided
-    if user and "username" in data:
-        models.update_user(user["id"], data.get("username"), data.get("email"), data.get("phone"))
-
-    # Update system parameters
-    for key in ["total_slots", "hourly_rate", "opening_time", "closing_time",
-                "email_notifications", "sms_notifications", "low_parking_alert",
-                "payment_notifications", "theme", "language", "qr_validation", "auto_logout"]:
-        if key in data:
-            models.set_setting(key, str(data[key]))
-
-    return jsonify({"success": True, "message": "Settings saved successfully."})
+    return fail('Use profile or administrator settings endpoints',403)
 
 @app.route("/api/chat", methods=["POST"])
 def api_chat():
-    data = request.get_json() or {}
-    user_msg = (data.get("message") or "").strip().lower()
-
-    if not user_msg:
-        return jsonify({"reply": "Please ask a question about parking, slots, tariffs, or passes!"})
-
-    # Intelligent parking assistant response generator
-    if any(w in user_msg for w in ["rate", "charge", "cost", "price", "fee", "tariff", "pricing"]):
-        hourly = models.get_setting("hourly_rate", 30)
-        reply = (f"The standard parking charge is ₹{hourly}/hour for 4-wheelers and EV vehicles. "
-                 f"We also offer discounted daily parking passes and EV charging slots.")
-
-    elif any(w in user_msg for w in ["available", "vacancy", "free slot", "empty", "space", "find slot"]):
-        avail = models.get_available_slots()
-        slot_names = ", ".join([s["slot_number"] for s in avail[:6]])
-        count = len(avail)
-        reply = (f"We currently have {count} available slots ready for booking, including slots: {slot_names}. "
-                 f"You can reserve any available space instantly via the 'Book Slot' tab.")
-
-    elif any(w in user_msg for w in ["qr", "pass", "barcode", "scan", "code", "ticket"]):
-        reply = ("Once your slot reservation and payment are confirmed, a secure encrypted QR pass is automatically generated. "
-                 "You can download or print it from the 'QR Code' tab. Present this code at the Raspberry Pi barrier scanner for touchless gate access.")
-
-    elif any(w in user_msg for w in ["payment", "upi", "pay", "google pay", "phonepe", "paytm", "refund"]):
-        reply = ("We support all standard UPI applications including PhonePe, Google Pay, Paytm, and BHIM UPI, as well as net banking and cards. "
-                 "All transactions are instantly verified and tamper-proof.")
-
-    elif any(w in user_msg for w in ["time", "hours", "timing", "open", "close"]):
-        open_time = models.get_setting("opening_time", "08:00")
-        close_time = models.get_setting("closing_time", "22:00")
-        reply = f"Our parking facility operates daily from {open_time} to {close_time}. 24×7 automated QR exit is active for vehicles already parked."
-
-    elif any(w in user_msg for w in ["gate", "barrier", "raspberry pi", "sensor", "hardware", "camera"]):
-        reply = ("Our entry gate is equipped with a Raspberry Pi 3B / ESP32 controller, a high-speed QR camera, and a precision servo barrier. "
-                 "You can test gate entry and exit simulations directly from your Dashboard!")
-
-    elif any(w in user_msg for w in ["cancel", "refund", "change"]):
-        reply = "Bookings can be managed or cancelled under the 'History' tab before vehicle check-in. Refunds are processed back to the original UPI payment method."
-
-    elif any(w in user_msg for w in ["hello", "hi", "hey", "help"]):
-        reply = ("Hello! I am your 24×7 Smart Parking Assistant. "
-                 "I can help you check live slot availability, review parking tariffs, guide you through UPI payments, and generate your QR entry pass. What would you like to know?")
-
-    else:
-        reply = ("Thank you for reaching out! You can book slots directly in the 'Book Slot' menu, inspect live floor layouts in 'Parking Slots', "
-                 "or review financial analytics in 'Reports'. Feel free to ask me about rates, QR passes, or available slots!")
-
-    return jsonify({"reply": reply})
+    user=get_current_user(); msg=str(payload().get('message',''))[:1000].lower()
+    if is_admin(user) and any(w in msg for w in ('revenue','earning','report')):
+        stats=models.get_dashboard_stats(); reply=f"Recorded demo revenue: ₹{stats['total_revenue']:.2f}."
+    elif 'request' in msg or 'lease' in msg:
+        rows=models.get_site_requests(None if is_admin(user) else user['id']); reply=f"Applications: {len(rows)}; pending: {sum(r['status']=='PENDING' for r in rows)}."
+    elif 'booking' in msg or 'history' in msg:
+        reply=f"Your active reservations: {models.get_user_stats(user['id'])['active_bookings']}. See History for details."
+    elif 'payment' in msg: reply='Payments are simulated. No real money is collected.'
+    elif 'qr' in msg: reply='Download your ENTRY pass after demo payment. EXIT requires parking, vacancy and cleared fare.'
+    elif 'rate' in msg or 'cost' in msg: reply=f"Current hourly rate: ₹{models.get_setting('hourly_rate',30)}."
+    else: reply=f"Available slots: {len(models.get_available_slots())}. Use Book Slot, My Bookings or Find Parking."
+    return jsonify(reply=reply)
 
 
 # ============================================================
 # ParkSphere Local Network Server
 # ============================================================
+
+
+def fail(message,status=400):
+    return jsonify(success=False,error=message,message=message),status
+
+def payload():
+    data=request.get_json(silent=True)
+    if not isinstance(data,dict): abort(400)
+    return data
+
+def is_admin(user):
+    return bool(user and str(user.get('role','')).lower()=='admin')
+
+def owned_booking(bid):
+    b=models.get_booking(bid)
+    if not b or b['user_id']!=get_current_user()['id']: abort(404)
+    return b
+
+def selected_booking(user):
+    bid=request.args.get('booking_id',type=int)
+    if bid: return owned_booking(bid)
+    rows=models.get_user_bookings(user['id'])
+    return models.get_booking(rows[0]['booking_id']) if rows else None
+
+def dashboard_page(template):
+    user=get_current_user(); admin=is_admin(user)
+    stats=models.get_dashboard_stats() if admin else {}
+    return render_template(template,user=user,stats=stats,user_stats=models.get_user_stats(user['id']),recent_bookings=models.get_recent_bookings(8) if admin else [],my_bookings=models.get_user_bookings(user['id']),slots=models.get_all_slots())
+
+@app.route('/register')
+def register(): return render_template('register.html')
+
+@app.post('/api/register')
+def api_register():
+    d=payload()
+    try:
+        name,email,phone,password=(d.get(k,'') for k in ('username','email','phone','password'))
+        if not all(isinstance(v,str) for v in (name,email,phone,password)) or not 2<=len(name.strip())<=100 or len(email)>100 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email) or len(phone)>20: return fail('Invalid account details')
+        user=models.create_user(name,email,phone,password)
+        return jsonify(success=True) if user else fail('Email already registered',409)
+    except ValueError as e: return fail(str(e))
+
+@app.route('/list-space')
+def list_space(): return render_template('list_space.html',user=get_current_user())
+
+@app.route('/my-requests')
+def my_requests():
+    u=get_current_user(); return render_template('my_requests.html',user=u,site_requests=models.get_site_requests(u['id']))
+
+@app.route('/admin/requests')
+def admin_requests(): return render_template('admin_requests.html',user=get_current_user(),site_requests=models.get_site_requests())
+
+@app.post('/api/site-requests')
+def api_site_requests():
+    try: return jsonify(success=True,request_id=models.create_site_request(get_current_user()['id'],payload()))
+    except (ValueError,TypeError,KeyError) as e: return fail('Invalid property details')
+
+@app.post('/api/admin/site-requests/<int:rid>/review')
+def api_review(rid):
+    d=payload()
+    try:
+        status=d.get('status'); ok=models.review_site_request(rid,get_current_user()['id'],status,d.get('admin_remarks',''))
+        return jsonify(success=True,status=status) if ok else fail('Request already reviewed or missing',409)
+    except ValueError as e: return fail(str(e))
+
+@app.route('/find-parking')
+def find_parking():
+    station=database.execute_query('SELECT * FROM prototype_station WHERE station_id=1',fetch_one=True) or {}
+    slots=models.get_all_slots(); station.update(hourly_rate=float(models.get_setting('hourly_rate',30)),total_slots=len(slots),available_slots=sum(s['status']=='Available' for s in slots))
+    return render_template('find_parking.html',user=get_current_user(),prototype_station=station,approved_stations=models.get_approved_stations())
+
+@app.post('/api/profile')
+def api_profile():
+    d=payload(); u=get_current_user()
+    if not models.login_user(u['email'],d.get('current_password','')): return fail('Incorrect password',403)
+    try:
+        name,email,phone=(d.get(k,'') for k in ('username','email','phone'))
+        if not all(isinstance(v,str) for v in (name,email,phone)) or not 2<=len(name.strip())<=100 or len(email)>100 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email) or len(phone)>20: return fail('Invalid profile')
+        return jsonify(success=True,user=models.update_user(u['id'],name,email,phone))
+    except ValueError as e: return fail(str(e))
+
+@app.post('/api/change-password')
+def api_change_password():
+    d=payload()
+    if not models.change_password(get_current_user()['id'],d.get('current_password'),d.get('new_password')): return fail('Password change rejected')
+    session.clear(); return jsonify(success=True)
+
+@app.post('/api/admin/settings')
+def api_admin_settings():
+    d=payload()
+    try:
+        rate=float(d['hourly_rate']); opening=d['opening_time']; closing=d['closing_time']
+        if not math.isfinite(rate) or not 0<=rate<=100000: raise ValueError()
+        for v in (opening,closing): datetime.strptime(v,'%H:%M')
+    except (KeyError,ValueError,TypeError): return fail('Invalid settings')
+    for k,v in [('hourly_rate',rate),('opening_time',opening),('closing_time',closing)]: models.set_setting(k,v)
+    return jsonify(success=True)
+
+@app.errorhandler(403)
+@app.errorhandler(404)
+@app.errorhandler(400)
+def request_error(error):
+    return fail(error.name,error.code) if request.path.startswith('/api/') else (error.name,error.code)
+
+@app.after_request
+def private_response(response):
+    if request.endpoint!='static': response.headers['Cache-Control']='no-store'
+    response.headers['X-Content-Type-Options']='nosniff'
+    return response
+
 
 if __name__ == "__main__":
 
