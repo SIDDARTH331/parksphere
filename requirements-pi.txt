@@ -16,3 +16,4 @@ pyzbar>=0.1.9,<0.2
 
 # Physical GPIO integration is pending.
 # No ESP32 or Arduino dependencies.
+
