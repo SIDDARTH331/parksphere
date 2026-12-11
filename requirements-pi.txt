@@ -1,13 +1,18 @@
+# ============================================================
+# ParkSphere - Raspberry Pi 3B Dependencies
+# ============================================================
 
-# ParkSphere - Raspberry Pi Dependencies
-# Includes core web application dependencies
-
+# Core web application dependencies
 -r requirements.txt
 
-# Hardware and QR scanner
-RPi.GPIO>=0.7.1,<0.8
+# QR code scanner
 pyzbar>=0.1.9,<0.2
-requests>=2.32,<3
 
-# OpenCV and NumPy will be installed
-# through Raspberry Pi OS packages.
+# System dependencies managed by setup.sh:
+# python3-opencv
+# python3-numpy
+# libzbar0
+# python3-venv
+
+# Physical GPIO integration is pending.
+# No ESP32 or Arduino dependencies.
