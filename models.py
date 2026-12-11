@@ -5,6 +5,10 @@
 
 import os
 import secrets
+import sqlite3
+import math
+import hmac
+from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, timedelta
 from database import execute_query, get_connection
 
@@ -13,46 +17,66 @@ from database import execute_query, get_connection
 # ============================================================
 
 def create_user(username, email, phone, password, role="User"):
-    query = """
-    INSERT INTO users (username, email, phone, password, role)
-    VALUES (?, ?, ?, ?, ?)
-    """
+    if role != "User":
+        raise ValueError("Administrator accounts require private provisioning")
+    if not isinstance(password, str) or not 12 <= len(password) <= 128:
+        raise ValueError("Password must contain 12–128 characters")
+    email = email.strip().lower()
+    conn = get_connection()
     try:
-        user_id = execute_query(query, (username, email, phone, password, role), commit=True)
-        return {"id": user_id, "username": username, "email": email, "role": role}
-    except Exception as e:
-        print(f"[Models] Error creating user: {e}")
-        return None
+        conn.execute("BEGIN IMMEDIATE")
+        if conn.execute("SELECT id FROM users WHERE lower(email)=?", (email,)).fetchone():
+            return None
+        uid = conn.execute("INSERT INTO users(username,email,phone,password,role) VALUES(?,?,?,?, 'User')", (username.strip(),email,phone,generate_password_hash(password))).lastrowid
+        conn.execute("INSERT INTO account_security(user_id) VALUES(?)", (uid,))
+        conn.commit()
+        return get_user(uid)
+    finally:
+        conn.close()
 
 
 def login_user(email, password):
-    query = "SELECT * FROM users WHERE email = ? AND password = ?"
-    user = execute_query(query, (email, password), fetch_one=True)
-    return user
+    row = execute_query("SELECT u.*, COALESCE(a.is_active,1) AS is_active FROM users u LEFT JOIN account_security a ON a.user_id=u.id WHERE lower(u.email)=?", (email.strip().lower(),), fetch_one=True)
+    if not row or not row['is_active'] or not _password_matches(row['password'], password):
+        return None
+    return get_user(row['id'])
 
 
 def get_user(user_id):
-    query = "SELECT id, username, email, phone, role, created_at FROM users WHERE id = ?"
-    return execute_query(query, (user_id,), fetch_one=True)
+    return execute_query("SELECT u.id,u.username,u.email,u.phone,u.role,u.created_at,COALESCE(a.session_version,1) AS session_version FROM users u LEFT JOIN account_security a ON a.user_id=u.id WHERE u.id=? AND COALESCE(a.is_active,1)=1", (user_id,), fetch_one=True)
 
 
 def update_user(user_id, username, email, phone, role=None):
-    if role:
-        query = "UPDATE users SET username = ?, email = ?, phone = ?, role = ? WHERE id = ?"
-        params = (username, email, phone, role, user_id)
-    else:
-        query = "UPDATE users SET username = ?, email = ?, phone = ? WHERE id = ?"
-        params = (username, email, phone, user_id)
-    execute_query(query, params, commit=True)
+    if role is not None:
+        raise ValueError("Role changes are not permitted")
+    conn = get_connection()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        email = email.strip().lower()
+        if conn.execute("SELECT id FROM users WHERE lower(email)=? AND id<>?", (email,user_id)).fetchone():
+            raise ValueError("Email already registered")
+        conn.execute("UPDATE users SET username=?,email=?,phone=? WHERE id=?", (username.strip(),email,phone,user_id))
+        conn.commit()
+    finally:
+        conn.close()
     return get_user(user_id)
 
 
 def change_password(user_id, old_password, new_password):
-    user = execute_query("SELECT id FROM users WHERE id = ? AND password = ?", (user_id, old_password), fetch_one=True)
-    if not user:
+    if not isinstance(new_password,str) or not 12 <= len(new_password) <= 128:
         return False
-    execute_query("UPDATE users SET password = ? WHERE id = ?", (new_password, user_id), commit=True)
-    return True
+    conn = get_connection()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        row=conn.execute("SELECT password FROM users WHERE id=?",(user_id,)).fetchone()
+        if not row or not _password_matches(row['password'],old_password):
+            return False
+        conn.execute("UPDATE users SET password=? WHERE id=?",(generate_password_hash(new_password),user_id))
+        conn.execute("INSERT INTO account_security(user_id,session_version,password_changed_at) VALUES(?,2,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET session_version=session_version+1,password_changed_at=CURRENT_TIMESTAMP",(user_id,))
+        conn.commit()
+        return True
+    finally:
+        conn.close()
 
 
 # ============================================================
@@ -96,7 +120,8 @@ def create_booking(
     entry_time=None,
     exit_time=None,
     amount=30.0,
-    booking_type="NORMAL"
+    booking_type="NORMAL",
+    vehicle_type="Standard"
 ):
 
     booking_type = booking_type.upper()
@@ -165,10 +190,14 @@ def create_booking(
             (booking_id, booking_type)
         )
 
+        duration = math.ceil((datetime.fromisoformat(exit_time)-datetime.fromisoformat(entry_time)).total_seconds()/3600)
+        if not 1 <= duration <= 24 or not math.isfinite(float(amount)) or float(amount)<0:
+            raise ValueError("Invalid booking duration or amount")
+        conn.execute("INSERT INTO booking_details(booking_id,vehicle_type,scheduled_entry_at,scheduled_exit_at,duration_hours,hourly_rate) VALUES(?,?,?,?,?,?)", (booking_id,vehicle_type,entry_time,exit_time,duration,float(amount)/duration))
         conn.execute(
             """
             UPDATE parking_slots
-            SET status = 'Reserved'
+            SET status = 'Reserved' 
             WHERE slot_id = ?
             """,
             (slot_id,)
@@ -226,7 +255,7 @@ def get_recent_bookings(limit=10):
     FROM bookings b
     LEFT JOIN users u ON b.user_id = u.id
     LEFT JOIN parking_slots s ON b.slot_id = s.slot_id
-    LEFT JOIN payments p ON b.booking_id = p.booking_id
+    LEFT JOIN payments p ON p.payment_id = (SELECT MAX(p2.payment_id) FROM payments p2 WHERE p2.booking_id=b.booking_id)
     ORDER BY b.booking_id DESC
     LIMIT ?
     """
@@ -238,7 +267,7 @@ def get_user_bookings(user_id):
     SELECT b.*, s.slot_number, s.slot_type, p.payment_status, p.payment_method
     FROM bookings b
     LEFT JOIN parking_slots s ON b.slot_id = s.slot_id
-    LEFT JOIN payments p ON b.booking_id = p.booking_id
+    LEFT JOIN payments p ON p.payment_id = (SELECT MAX(p2.payment_id) FROM payments p2 WHERE p2.booking_id=b.booking_id)
     WHERE b.user_id = ?
     ORDER BY b.booking_id DESC
     """
@@ -282,50 +311,8 @@ def get_booking_payment(booking_id):
 # ============================================================
 
 def generate_qr(booking_id, qr_dir):
-    """
-    Generates a secure QR code image for a booking and saves to static/qr_codes.
-    """
-    booking = get_booking(booking_id)
-    if not booking:
-        return None
-
-    token = secrets.token_hex(8)
-    qr_data = (
-        f"SMART-PARK:ID={booking_id}:"
-        f"VEHICLE={booking.get('vehicle_number', '')}:"
-        f"SLOT={booking.get('slot_number', '')}:"
-        f"TOKEN={token}"
-    )
-
-    os.makedirs(qr_dir, exist_ok=True)
-    filename = f"qr_booking_{booking_id}.png"
-    filepath = os.path.join(qr_dir, filename)
-    rel_path = f"qr_codes/{filename}"
-
-    try:
-        import qrcode
-        qr = qrcode.QRCode(
-            version=1,
-            error_correction=qrcode.constants.ERROR_CORRECT_M,
-            box_size=10,
-            border=2,
-        )
-        qr.add_data(qr_data)
-        qr.make(fit=True)
-        img = qr.make_image(fill_color="#1e3a8a", back_color="white")
-        img.save(filepath)
-    except Exception as e:
-        print(f"[Models] QR Generation fallback: {e}")
-        rel_path = f"https://api.qrserver.com/v1/create-qr-code/?size=220x220&data={qr_data}"
-
-    # Save to database
-    query = """
-    INSERT INTO qr_codes (booking_id, qr_path, qr_token, generated_at)
-    VALUES (?, ?, ?, ?)
-    """
-    execute_query(query, (booking_id, rel_path, token, datetime.now().strftime("%Y-%m-%d %H:%M:%S")), commit=True)
-    log_history(booking_id, "QR Pass generated")
-    return {"qr_path": rel_path, "token": token}
+    # Legacy callers must migrate to the independent pass API.
+    return generate_booking_pass(booking_id, "ENTRY", qr_dir)
 
 
 def get_qr(booking_id):
@@ -338,15 +325,7 @@ def get_qr(booking_id):
 # ============================================================
 
 def vehicle_entry(booking_id):
-    booking = get_booking(booking_id)
-    if not booking:
-        return False
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    execute_query("UPDATE bookings SET entry_time = ?, booking_status = 'Active' WHERE booking_id = ?", (now, booking_id), commit=True)
-    if booking.get("slot_id"):
-        update_slot_status(booking["slot_id"], "Occupied")
-    log_history(booking_id, f"Vehicle {booking.get('vehicle_number')} checked-in at Entry Gate")
-    return True
+    return False  # Legacy direct entry disabled.
 
 
 def update_slot_by_number(slot_number, status, distance_cm=None):
@@ -505,15 +484,7 @@ def get_gate_events(limit=20):
 
 
 def vehicle_exit(booking_id):
-    booking = get_booking(booking_id)
-    if not booking:
-        return False
-    now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    execute_query("UPDATE bookings SET exit_time = ?, booking_status = 'Completed' WHERE booking_id = ?", (now, booking_id), commit=True)
-    if booking.get("slot_id"):
-        update_slot_status(booking["slot_id"], "Available")
-    log_history(booking_id, f"Vehicle {booking.get('vehicle_number')} checked-out at Exit Gate")
-    return True
+    return False  # Legacy direct exit disabled.
 
 
 
@@ -535,9 +506,8 @@ def calculate_exit_fare(booking_id, hourly_rate=None):
         return None
 
     if hourly_rate is None:
-        hourly_rate = float(
-            get_setting("hourly_rate", 30.0)
-        )
+        detail = execute_query("SELECT hourly_rate FROM booking_details WHERE booking_id=?", (booking_id,), fetch_one=True)
+        hourly_rate = float(detail["hourly_rate"] if detail and detail["hourly_rate"] is not None else get_setting("hourly_rate", 30.0))
 
     if not math.isfinite(hourly_rate) or hourly_rate < 0:
         return None
@@ -610,16 +580,17 @@ def log_history(booking_id, action):
     execute_query(query, (booking_id, action, now), commit=True)
 
 
-def get_history(limit=50):
+def get_history(limit=50, user_id=None):
     query = """
-    SELECT h.*, b.vehicle_number, s.slot_number
+    SELECT h.*, b.user_id, b.vehicle_number, s.slot_number
     FROM parking_history h
     LEFT JOIN bookings b ON h.booking_id = b.booking_id
     LEFT JOIN parking_slots s ON b.slot_id = s.slot_id
+    WHERE (? IS NULL OR b.user_id = ?)
     ORDER BY h.history_id DESC
     LIMIT ?
     """
-    return execute_query(query, (limit,), fetch_all=True)
+    return execute_query(query, (user_id, user_id, limit), fetch_all=True)
 
 
 # ============================================================
@@ -665,9 +636,9 @@ def get_reports():
     if stats["most_used_slot"]:
         stats["most_used_slot"] = stats["most_used_slot"]["slot_number"]
     else:
-        stats["most_used_slot"] = "A4"
+        stats["most_used_slot"] = None
 
-    stats["pending_payments"] = execute_query("SELECT COUNT(*) as c FROM bookings b LEFT JOIN payments p ON b.booking_id = p.booking_id WHERE p.payment_id IS NULL", fetch_one=True)["c"] or 0
+    stats["pending_payments"] = execute_query("SELECT COUNT(*) as c FROM bookings b LEFT JOIN payments p ON p.payment_id = (SELECT MAX(p2.payment_id) FROM payments p2 WHERE p2.booking_id=b.booking_id) WHERE p.payment_id IS NULL", fetch_one=True)["c"] or 0
 
     return stats
 
@@ -1121,10 +1092,8 @@ def verify_exit_pass(booking_id, received_token):
             """
         ).fetchone()
 
-        hourly_rate = (
-            float(rate["setting_value"])
-            if rate else 30.0
-        )
+        detail = conn.execute("SELECT hourly_rate FROM booking_details WHERE booking_id=?", (booking_id,)).fetchone()
+        hourly_rate = float(detail["hourly_rate"] if detail and detail["hourly_rate"] is not None else (rate["setting_value"] if rate else 30.0))
 
         if not math.isfinite(hourly_rate) or hourly_rate < 0:
             return False, "Invalid hourly rate"
@@ -1203,3 +1172,76 @@ def verify_exit_pass(booking_id, received_token):
     finally:
         conn.close()
 
+
+
+# Account and site-sharing integration
+
+def _password_matches(stored, supplied):
+    # Legacy plaintext accounts must be migrated by the private setup process.
+    if not isinstance(stored,str) or not isinstance(supplied,str):
+        return False
+    if not stored.startswith(("scrypt:", "pbkdf2:")):
+        return False
+    try:
+        return check_password_hash(stored,supplied)
+    except (ValueError, TypeError):
+        return False
+
+
+def create_site_request(user_id, data):
+    """Store a proposal, not a lease agreement. Route must authenticate owner."""
+    kind = data.get("request_type")
+    if kind not in ("LAND_LEASE", "EXISTING_STATION") or data.get("consent") is not True:
+        raise ValueError("Invalid request type or missing consent")
+    def required(key, limit):
+        value = str(data.get(key) or "").strip()
+        if not value or len(value)>limit:
+            raise ValueError("Invalid " + key)
+        return value
+    def number(key, low, high):
+        value=float(data[key])
+        if not math.isfinite(value) or not low<=value<=high:
+            raise ValueError("Invalid " + key)
+        return value
+    lat=number("latitude",-90,90)
+    lon=number("longitude",-180,180)
+    land=kind=="LAND_LEASE"
+    years=number("lease_years",1,5) if land else None
+    capacity=number("parking_capacity",1,100000) if not land else None
+    if land and years not in (1,2,3,5) or capacity is not None and not capacity.is_integer():
+        raise ValueError("Invalid lease duration or capacity")
+    description="\n".join(str(data.get(k) or "")[:1000] for k in ("ownership","road_access","notes"))
+    return execute_query("""INSERT INTO site_requests(user_id,request_type,property_name,owner_name,contact_phone,address,city,state,pincode,latitude,longitude,land_area,lease_duration_years,expected_annual_rent,parking_capacity,hourly_rate,operating_hours,description) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (user_id,kind,required("property_name",150),required("owner_name",100),str(data.get("contact_number") or "")[:20],required("address",1000),required("city",100),required("state",100),required("pincode",10),lat,lon,number("land_area_sqft",1,1e9) if land else None,years,number("proposed_annual_rent",0,1e12) if land else None,capacity,number("hourly_rate",0,1e6) if not land else None,required("operating_hours",100) if not land else None,description),commit=True)
+
+
+def get_site_requests(user_id=None):
+    return execute_query("""SELECT r.*,r.contact_phone AS contact_number,r.land_area AS land_area_sqft,r.lease_duration_years AS lease_years,r.expected_annual_rent AS proposed_annual_rent,r.description AS notes FROM site_requests r WHERE (? IS NULL OR r.user_id=?) ORDER BY r.request_id DESC""",(user_id,user_id),fetch_all=True)
+
+
+def review_site_request(request_id, admin_id, status, admin_remarks="", is_operational=False):
+    if status not in ("APPROVED","REJECTED") or not isinstance(admin_remarks,str) or len(admin_remarks)>2000 or (status=="REJECTED" and not admin_remarks.strip()):
+        raise ValueError("Invalid review")
+    conn=get_connection()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        admin=conn.execute("SELECT u.role FROM users u LEFT JOIN account_security a ON a.user_id=u.id WHERE u.id=? AND COALESCE(a.is_active,1)=1",(admin_id,)).fetchone()
+        if not admin or admin['role']!='Admin':
+            raise PermissionError("Administrator required")
+        row=conn.execute("SELECT * FROM site_requests WHERE request_id=? AND status='PENDING'",(request_id,)).fetchone()
+        if not row:
+            return False
+        operational=int(is_operational is True and status=='APPROVED' and row['request_type']=='EXISTING_STATION')
+        conn.execute("UPDATE site_requests SET status=?,admin_remarks=?,reviewed_by=?,reviewed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP,is_operational=? WHERE request_id=?",(status,admin_remarks,admin_id,operational,request_id))
+        conn.execute("INSERT INTO site_request_history(request_id,actor_id,action,previous_status,new_status,remarks) VALUES(?,?,'REVIEW','PENDING',?,?)",(request_id,admin_id,status,admin_remarks))
+        conn.commit()
+        return True
+    finally:
+        conn.close()
+
+
+def get_approved_stations():
+    return execute_query("SELECT * FROM approved_parking_stations ORDER BY city,property_name",fetch_all=True)
+
+
+def get_user_stats(user_id):
+    return execute_query("""SELECT (SELECT COUNT(*) FROM bookings WHERE user_id=? AND booking_status IN ('Confirmed','Active')) AS active_bookings,(SELECT COALESCE(SUM(p.amount),0) FROM payments p JOIN bookings b ON b.booking_id=p.booking_id WHERE b.user_id=? AND p.payment_status='Success') AS total_paid,(SELECT COUNT(*) FROM site_requests WHERE user_id=?) AS site_requests""",(user_id,user_id,user_id),fetch_one=True)
