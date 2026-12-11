@@ -29,3 +29,8 @@ private_qr/
 .vscode/
 .idea/
 .DS_Store
+
+# Local test data and database backups
+test_data/
+backups/
+private_qr/
