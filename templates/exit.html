@@ -1,287 +1,1877 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Exit Barrier Kiosk - Smart Parking</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <title>Vehicle Checkout - ParkSphere</title>
+
     <link rel="stylesheet" href="/static/css/style.css">
+
     <style>
-        .exit-wrap {
-            max-width: 950px;
-            margin: 24px auto;
-            background: white;
-            border-radius: 18px;
-            padding: 35px;
-            box-shadow: 0 6px 25px rgba(0,0,0,0.08);
+        * {
+            box-sizing: border-box;
         }
-        .exit-header {
+
+        body {
+            font-family: Arial, sans-serif;
+        }
+
+        .checkout-content {
+            max-width: 1200px;
+            margin: auto;
+            padding: 24px;
+        }
+
+        .welcome-banner {
+            background: linear-gradient(120deg, #14213d, #2454a4);
+            color: white;
+            padding: 26px;
+            border-radius: 18px;
+            margin-bottom: 24px;
+        }
+
+        .welcome-banner h2 {
+            margin: 0 0 10px;
+            font-size: 25px;
+        }
+
+        .welcome-banner p {
+            color: #dbeafe;
+            font-size: 14px;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .checkout-steps {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .checkout-step {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        .step-number {
+            width: 32px;
+            height: 32px;
+            display: grid;
+            place-items: center;
+            margin: 0 auto 10px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            font-weight: 700;
+        }
+
+        .checkout-step.active {
+            border-color: #2563eb;
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+
+        .checkout-step.active .step-number {
+            background: #2563eb;
+            color: white;
+        }
+
+        .checkout-step.completed {
+            border-color: #bbf7d0;
+            background: #f0fdf4;
+            color: #166534;
+        }
+
+        .checkout-step.completed .step-number {
+            background: #16a34a;
+            color: white;
+        }
+
+        .checkout-panel {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 22px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+        }
+
+        .checkout-panel h3 {
+            color: #14213d;
+            font-size: 18px;
+            margin: 0 0 15px;
+        }
+
+        .section-description {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .checkout-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 9px;
+        }
+
+        .vehicle-select {
+            width: 100%;
+            padding: 13px;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            color: #334155;
+            font-size: 14px;
+        }
+
+        .vehicle-select:focus {
+            outline: 2px solid #bfdbfe;
+            border-color: #2563eb;
+        }
+
+        .fare-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 14px;
+            padding: 13px 0;
             border-bottom: 1px solid #e2e8f0;
-            padding-bottom: 16px;
-            margin-bottom: 24px;
+            font-size: 13px;
+            color: #475569;
         }
-        .card-grid {
-            display: grid;
-            grid-template-columns: 1.2fr 1fr;
-            gap: 24px;
+
+        .fare-row strong {
+            color: #14213d;
+            text-align: right;
+            overflow-wrap: anywhere;
         }
-        .fare-box {
-            background: #f8fafc;
-            border-radius: 14px;
-            padding: 24px;
-            border: 1px solid #e2e8f0;
+
+        .balance-box {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 18px;
+            margin-top: 20px;
         }
-        .fare-row {
-            display: flex;
-            justify-content: space-between;
-            padding: 10px 0;
-            border-bottom: 1px solid #e2e8f0;
-            font-size: 14px;
+
+        .balance-label {
+            color: #475569;
+            font-size: 13px;
         }
-        .esp-status-card {
-            background: #0f172a;
+
+        .balance-value {
+            color: #1d4ed8;
+            font-size: 32px;
+            font-weight: 700;
+            margin-top: 8px;
+        }
+
+        .primary-button {
+            display: block;
+            width: 100%;
+            padding: 14px 18px;
+            border: none;
+            border-radius: 10px;
+            background: #2563eb;
             color: white;
-            border-radius: 14px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+            margin-top: 16px;
+        }
+
+        .primary-button:hover {
+            background: #1d4ed8;
+        }
+
+        .primary-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .secondary-button {
+            display: block;
+            width: 100%;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 12px;
+            color: #334155;
+            text-align: center;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 12px;
+        }
+
+        .pass-card {
+            background: #14213d;
+            color: white;
+            border-radius: 16px;
             padding: 24px;
+            margin-bottom: 22px;
             text-align: center;
         }
-        .gate-icon {
-            font-size: 55px;
-            color: #f59e0b;
-            margin-bottom: 12px;
-            transition: 0.3s;
+
+        .pass-card h3 {
+            color: white;
+            margin: 12px 0;
         }
-        .gate-icon.open {
-            color: #22c55e;
-            transform: rotate(-45deg);
+
+        .pass-icon {
+            font-size: 52px;
+            margin: 12px 0;
+        }
+
+        .pass-description {
+            font-size: 13px;
+            line-height: 1.7;
+            color: #cbd5e1;
+        }
+
+        .pass-information {
+            text-align: left;
+            background: rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 20px;
+        }
+
+        .pass-information div {
+            padding: 8px 0;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .pass-information strong {
+            color: #bfdbfe;
+        }
+
+        .download-button {
+            display: block;
+            padding: 14px;
+            border-radius: 10px;
+            background: #16a34a;
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 18px;
+        }
+
+        .download-button:hover {
+            background: #15803d;
+        }
+
+        .message-box {
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.6;
+            margin-top: 16px;
+        }
+
+        .message-info {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
+
+        .message-success {
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .message-warning {
+            background: #fffbeb;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        .message-error {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .instruction-list {
+            padding-left: 20px;
+            color: #475569;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .instruction-list li {
+            margin-bottom: 8px;
+        }
+
+        .demo-notice {
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.6;
+            margin-top: 14px;
+        }
+
+        .nav-icon {
+            display: inline-block;
+            width: 24px;
+            text-align: center;
+            margin-right: 5px;
+        }
+
+        .mobile-menu-button {
+            display: none;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 1050px) {
+
+            .checkout-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+
+            .mobile-menu-button {
+                display: inline-block;
+            }
+
+            .sidebar {
+                display: none !important;
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                width: 250px;
+                height: 100dvh;
+                z-index: 1000;
+                overflow-y: auto;
+            }
+
+            .sidebar.mobile-open {
+                display: block !important;
+            }
+
+            .main {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+
+            .topbar {
+                padding: 12px !important;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            .topbar h2 {
+                font-size: 17px;
+            }
+
+            .checkout-content {
+                padding: 12px;
+            }
+
+            .welcome-banner {
+                padding: 20px;
+            }
+
+            .welcome-banner h2 {
+                font-size: 21px;
+            }
+
+            .checkout-panel {
+                padding: 16px;
+            }
+
+            .checkout-steps {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+
+            .fare-row {
+                font-size: 12px;
+            }
+
+            .balance-value {
+                font-size: 27px;
+            }
         }
     </style>
 </head>
+
 <body>
 
-    <!-- SIDEBAR -->
-    <div class="sidebar">
+    {% set is_admin = user and (user.role|lower == 'admin') %}
+
+    <!-- ==========================================
+         ROLE BASED SIDEBAR
+    =========================================== -->
+
+    <div class="sidebar" id="sidebar">
+
         <div class="logo">
-            <i class="fa-solid fa-square-parking"></i><br>
-            Smart Parking
+            🅿<br>
+            ParkSphere
         </div>
+
         <div class="menu">
-            <a href="/home"><i class="fa fa-house"></i> <span>Home</span></a>
-            <a href="/dashboard"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
-            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
-            <a href="/parking"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
-            <a href="/payment"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
-            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
-            <a href="/exit" class="active"><i class="fa fa-door-open"></i> <span>Exit Gate</span></a>
-            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
-            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
-            <a href="/customer-care"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
-            <a href="/settings"><i class="fa fa-gear"></i> <span>Settings</span></a>
-            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+
+            <a href="/home">
+                <span class="nav-icon">⌂</span>
+                <span>Home</span>
+            </a>
+
+            <a href="/dashboard">
+                <span class="nav-icon">▦</span>
+                <span>Dashboard</span>
+            </a>
+
+            {% if is_admin %}
+
+                <a href="/parking">
+                    <span class="nav-icon">🅿</span>
+                    <span>Parking Management</span>
+                </a>
+
+                <a href="/reports">
+                    <span class="nav-icon">📊</span>
+                    <span>Revenue & Reports</span>
+                </a>
+
+                <a href="/history">
+                    <span class="nav-icon">◷</span>
+                    <span>Booking Records</span>
+                </a>
+
+                <a href="/scan">
+                    <span class="nav-icon">▣</span>
+                    <span>QR Scanner</span>
+                </a>
+
+                <a href="/admin/requests">
+                    <span class="nav-icon">📋</span>
+                    <span>Site Approvals</span>
+                </a>
+
+            {% else %}
+
+                <a href="/find-parking">
+                    <span class="nav-icon">📍</span>
+                    <span>Find Parking</span>
+                </a>
+
+                <a href="/slotbooking">
+                    <span class="nav-icon">📅</span>
+                    <span>Book Parking</span>
+                </a>
+
+                <a href="/parking">
+                    <span class="nav-icon">🅿</span>
+                    <span>Available Slots</span>
+                </a>
+
+                <a href="/payment">
+                    <span class="nav-icon">₹</span>
+                    <span>My Payments</span>
+                </a>
+
+                <a href="/qr">
+                    <span class="nav-icon">▣</span>
+                    <span>My QR Passes</span>
+                </a>
+
+                <a href="/history">
+                    <span class="nav-icon">◷</span>
+                    <span>My Bookings</span>
+                </a>
+
+                <a href="/exit" class="active">
+                    <span class="nav-icon">↗</span>
+                    <span>Checkout</span>
+                </a>
+
+                <a href="/list-space">
+                    <span class="nav-icon">📍</span>
+                    <span>List Your Space</span>
+                </a>
+
+                <a href="/my-requests">
+                    <span class="nav-icon">📋</span>
+                    <span>My Site Requests</span>
+                </a>
+
+            {% endif %}
+
+            <a href="/customer-care">
+                <span class="nav-icon">🤖</span>
+                <span>ParkSphere Assistant</span>
+            </a>
+
+            <a href="/settings">
+                <span class="nav-icon">⚙</span>
+                <span>Settings</span>
+            </a>
+
+            <a href="/logout">
+                <span class="nav-icon">↪</span>
+                <span>Logout</span>
+            </a>
+
         </div>
+
     </div>
 
-    <!-- MAIN -->
+    <!-- ==========================================
+         MAIN CONTENT
+    =========================================== -->
+
     <div class="main">
+
         <div class="topbar">
+
+            <button type="button"
+                    class="mobile-menu-button"
+                    id="menuButton"
+                    aria-label="Toggle navigation"
+                    aria-expanded="false">
+                ☰
+            </button>
+
             <div class="topbar-left">
-                <h2>🚧 Vehicle Exit & Fare Settlement Kiosk</h2>
-                <div class="topbar-time" id="currentTime">Loading...</div>
+
+                <h2>Vehicle Checkout</h2>
+
+                <div class="topbar-time" id="currentTime">
+                    Loading...
+                </div>
+
             </div>
 
             <div class="profile-container">
-                <button class="profile-btn" onclick="toggleProfile()">
-                    <i class="fa-solid fa-user-shield"></i>
-                    <span>{{ user.username if user else 'Admin' }}</span>
-                    <i class="fa-solid fa-caret-down"></i>
+
+                <button type="button"
+                        class="profile-btn"
+                        id="profileButton"
+                        aria-expanded="false">
+
+                    {{ '🛡' if is_admin else '👤' }}
+
+                    <span>
+                        {{ user.username if user else 'Guest' }}
+                    </span>
+
+                    ▾
+
                 </button>
-            </div>
-        </div>
 
-        <div style="padding: 10px 24px;">
-            <div class="exit-wrap">
-                <div class="exit-header">
-                    <div>
-                        <h1 style="color:#0f172a; font-size: 22px;">Automated Exit Fare & Raspberry Pi Gate Control</h1>
-                        <p style="color:#64748b; font-size: 13.5px; margin-top: 4px;">Raspberry Pi computes parking duration ➔ Verifies payment ➔ Operates Exit Servo (GPIO 13)</p>
-                    </div>
-                    <span class="badge badge-primary" style="padding: 8px 14px; font-size: 13px;">Raspberry Pi Exit Gate Ready</span>
-                </div>
+                <div class="profile-dropdown"
+                     id="profileDropdown">
 
-                <div class="form-group" style="margin-bottom: 20px;">
-                    <label style="font-weight: 600; color:#334155;">Select Parked Vehicle at Exit Gate:</label>
-                    <select id="vehicleSelect" class="form-control" onchange="loadExitFare(this.value)">
-                        <option value="">-- Choose Parked Vehicle --</option>
-                        {% for b in active_bookings %}
-                            <option value="{{ b.booking_id }}">
-                                {{ b.vehicle_number }} (Slot {{ b.slot_number }}) - Checked-in: {{ b.entry_time }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
+                    <div class="profile-header">
 
-                <div class="card-grid">
-                    <!-- FARE CALCULATION -->
-                    <div class="fare-box">
-                        <h3 style="color:#0f172a; margin-bottom: 12px;"><i class="fa-solid fa-calculator" style="color:#2563eb;"></i> Duration & Fare Breakdown</h3>
-                        
-                        <div class="fare-row">
-                            <span>Vehicle Registration</span>
-                            <strong id="vehNo" style="color:#2563eb;">--</strong>
-                        </div>
-                        <div class="fare-row">
-                            <span>Occupied Slot</span>
-                            <strong id="slotNo">--</strong>
-                        </div>
-                        <div class="fare-row">
-                            <span>Arrival (Entry Time)</span>
-                            <span id="entryStamp" style="color:#64748b;">--</span>
-                        </div>
-                        <div class="fare-row">
-                            <span>Departure (Exit Time)</span>
-                            <span id="exitStamp" style="color:#64748b;">Now</span>
-                        </div>
-                        <div class="fare-row">
-                            <span>Total Elapsed Duration</span>
-                            <strong id="elapsedDuration">--</strong>
-                        </div>
-                        <div class="fare-row">
-                            <span>Total Computed Fare</span>
-                            <strong id="totalFare">--</strong>
-                        </div>
-                        <div class="fare-row" style="margin-top: 8px; padding-top: 12px; border-top: 2px solid #cbd5e1; font-size: 16px;">
-                            <strong>Balance Due at Exit</strong>
-                            <strong id="balanceDue" style="color:#ef4444; font-size: 20px;">₹0</strong>
-                        </div>
+                        <h3>
+                            {{ user.username if user else 'Guest' }}
+                        </h3>
 
-                        <button id="verifyBtn" class="btn btn-primary" style="width: 100%; margin-top: 20px; padding: 14px; font-size: 15px;" onclick="verifyPaymentAndOpenGate()" disabled>
-                            <i class="fa-solid fa-check-to-slot"></i> Verify Payment & Open Exit Gate (GPIO 13)
-                        </button>
-                    </div>
-
-                    <!-- RASPBERRY PI STATUS -->
-                    <div class="esp-status-card">
-                        <div id="gateIcon" class="gate-icon">
-                            <i class="fa-solid fa-road-barrier"></i>
-                        </div>
-                        <h3 id="gateStatusText" style="margin-bottom: 8px;">Exit Barrier: CLOSED (0°)</h3>
-                        <p style="font-size: 13px; opacity: 0.8; line-height: 1.6; margin-bottom: 18px;">
-                            Direct Hardware PWM on Raspberry Pi Pin 33 (GPIO 13).
+                        <p>
+                            {{ 'Administrator' if is_admin else 'User' }}
                         </p>
-                        
-                        <div style="background: rgba(255,255,255,0.08); border-radius: 10px; padding: 12px; font-size: 12px; text-align: left;">
-                            <div><i class="fa-brands fa-raspberry-pi" style="color:#ef4444;"></i> <strong>Controller:</strong> Raspberry Pi 3B / 4</div>
-                            <div><i class="fa-solid fa-bolt" style="color:#f59e0b;"></i> <strong>Actuator:</strong> SG90 Exit Servo (Pin 33 / GPIO 13)</div>
-                            <div><i class="fa-solid fa-circle" style="color:#22c55e; font-size: 9px;"></i> <strong>Status:</strong> Ready for Vehicle Clearance</div>
+
+                    </div>
+
+                    <hr>
+
+                    <a href="/settings">
+                        Profile Settings
+                    </a>
+
+                    <a href="/logout" style="color:#ef4444;">
+                        Logout
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="checkout-content">
+
+            {% if not user %}
+
+                <div class="checkout-panel">
+
+                    <h3>Login Required</h3>
+
+                    <p class="section-description">
+                        Please log in to access your parking checkout.
+                    </p>
+
+                    <a href="/login" class="primary-button">
+                        Go to Login
+                    </a>
+
+                </div>
+
+            {% elif is_admin %}
+
+                <div class="welcome-banner">
+
+                    <h2>Exit Management</h2>
+
+                    <p>
+                        Monitor booking activity and exit QR
+                        verification from the administration portal.
+                    </p>
+
+                </div>
+
+                <div class="checkout-panel">
+
+                    <h3>Administrator Information</h3>
+
+                    <p class="section-description">
+                        Parking fare settlement is performed by
+                        the booking owner. Administrators can
+                        monitor records and verify authorized passes.
+                    </p>
+
+                    <a href="/history" class="primary-button">
+                        View Booking Records
+                    </a>
+
+                    <a href="/scan" class="secondary-button">
+                        Open QR Verification
+                    </a>
+
+                    <a href="/dashboard" class="secondary-button">
+                        Return to Dashboard
+                    </a>
+
+                </div>
+
+            {% else %}
+
+                <!-- WELCOME -->
+
+                <div class="welcome-banner">
+
+                    <h2>Complete Your Parking Session</h2>
+
+                    <p>
+                        Review your parking fare, settle any remaining
+                        demo balance and download your EXIT QR pass.
+                    </p>
+
+                </div>
+
+                <!-- CHECKOUT PROGRESS -->
+
+                <div class="checkout-steps">
+
+                    <div class="checkout-step active" id="step1">
+                        <div class="step-number">1</div>
+                        Select Booking
+                    </div>
+
+                    <div class="checkout-step" id="step2">
+                        <div class="step-number">2</div>
+                        Confirm Slot Vacancy
+                    </div>
+
+                    <div class="checkout-step" id="step3">
+                        <div class="step-number">3</div>
+                        Settle Fare
+                    </div>
+
+                    <div class="checkout-step" id="step4">
+                        <div class="step-number">4</div>
+                        Download EXIT QR
+                    </div>
+
+                </div>
+
+                <!-- SELECT BOOKING -->
+
+                <div class="checkout-panel">
+
+                    <h3>Select Your Parking Booking</h3>
+
+                    <label for="vehicleSelect" class="form-label">
+                        Active parking session
+                    </label>
+
+                    <select id="vehicleSelect"
+                            class="vehicle-select">
+
+                        <option value="">
+                            Select your vehicle
+                        </option>
+
+                        {% for b in active_bookings|default([], true) %}
+
+                            {% if b.user_id is defined and b.user_id == user.id %}
+
+                                <option value="{{ b.booking_id }}">
+
+                                    {{ b.vehicle_number }}
+                                    — Slot {{ b.slot_number }}
+
+                                </option>
+
+                            {% endif %}
+
+                        {% endfor %}
+
+                    </select>
+
+                    <div id="emptyBookings"
+                         class="message-box message-info"
+                         hidden>
+
+                        No active parking sessions are available
+                        for your account.
+
+                        <a href="/slotbooking">
+                            Book a parking slot.
+                        </a>
+
+                    </div>
+
+                    <p class="section-description">
+                        Only bookings associated with your account
+                        are eligible for checkout.
+                    </p>
+
+                    <button type="button"
+                            class="secondary-button"
+                            id="refreshButton"
+                            disabled>
+
+                        Refresh Booking Status
+
+                    </button>
+
+                </div>
+
+                <div class="checkout-grid">
+
+                    <!-- FARE BREAKDOWN -->
+
+                    <div class="checkout-panel">
+
+                        <h3>Parking Fare Summary</h3>
+
+                        <div class="fare-row">
+                            <span>Vehicle Number</span>
+                            <strong id="vehNo">—</strong>
                         </div>
 
-                        <button class="btn btn-secondary" style="width:100%; margin-top: 16px; font-size: 12px;" onclick="simulateDirectExitTrigger()">
-                            <i class="fa-solid fa-play"></i> Test Exit Servo (GPIO 13) Now
+                        <div class="fare-row">
+                            <span>Parking Slot</span>
+                            <strong id="slotNo">—</strong>
+                        </div>
+
+                        <div class="fare-row">
+                            <span>Entry Time</span>
+                            <strong id="entryStamp">—</strong>
+                        </div>
+
+                        <div class="fare-row">
+                            <span>Fare Calculated Until</span>
+                            <strong id="exitStamp">—</strong>
+                        </div>
+
+                        <div class="fare-row">
+                            <span>Billable Duration</span>
+                            <strong id="elapsedDuration">—</strong>
+                        </div>
+
+                        <div class="fare-row">
+                            <span>Hourly Rate</span>
+                            <strong id="hourlyRate">—</strong>
+                        </div>
+
+                        <div class="fare-row">
+                            <span>Total Parking Fare</span>
+                            <strong id="totalFare">—</strong>
+                        </div>
+
+                        <div class="fare-row">
+                            <span>Previously Paid</span>
+                            <strong id="alreadyPaid">—</strong>
+                        </div>
+
+                        <div class="fare-row">
+                            <span>Slot Vacancy</span>
+                            <strong id="vacancyStatus">—</strong>
+                        </div>
+
+                        <div class="balance-box">
+
+                            <div class="balance-label">
+                                Remaining Balance
+                            </div>
+
+                            <div class="balance-value"
+                                 id="balanceDue">
+                                —
+                            </div>
+
+                        </div>
+
+                        <button type="button"
+                                id="verifyBtn"
+                                class="primary-button"
+                                disabled>
+
+                            Select a Booking
+
                         </button>
+
+                        <div id="checkoutMessage"
+                             class="message-box message-info"
+                             role="status"
+                             aria-live="polite">
+
+                            Select your booking to calculate
+                            the parking fare.
+
+                        </div>
+
+                        <p class="demo-notice">
+                            This is a demonstration payment system.
+                            No real bank or UPI transaction is performed.
+                        </p>
+
                     </div>
+
+                    <!-- EXIT PASS -->
+
+                    <div>
+
+                        <div class="pass-card">
+
+                            <div class="pass-icon">▣</div>
+
+                            <h3>EXIT QR Pass</h3>
+
+                            <p class="pass-description"
+                               id="passStatus">
+
+                                Your exit pass will become available
+                                after the booking is eligible for
+                                checkout and the fare is settled.
+
+                            </p>
+
+                            <div class="pass-information">
+
+                                <div>
+                                    <strong>Pass Type:</strong>
+                                    EXIT
+                                </div>
+
+                                <div>
+                                    <strong>Verification:</strong>
+                                    ParkSphere QR scanner
+                                </div>
+
+                                <div>
+                                    <strong>Camera:</strong>
+                                    Shared ENTRY and EXIT scanner
+                                </div>
+
+                                <div>
+                                    <strong>Test Authorization:</strong>
+                                    60 seconds after valid EXIT scan
+                                </div>
+
+                                <div>
+                                    <strong>Usage:</strong>
+                                    Single-use QR pass
+                                </div>
+
+                            </div>
+
+                            <a id="downloadExitQr"
+                               class="download-button"
+                               hidden>
+
+                                ↓ Download EXIT QR
+
+                            </a>
+
+                            <a href="/qr"
+                               class="secondary-button">
+
+                                View My QR Passes
+
+                            </a>
+
+                        </div>
+
+                        <div class="checkout-panel">
+
+                            <h3>Advance Booking Customers</h3>
+
+                            <p class="section-description">
+                                If you received an EXIT QR during
+                                prebooking, you can use your existing
+                                pass when your parking session becomes
+                                eligible for exit.
+                            </p>
+
+                            <p class="section-description">
+                                Additional charges, if applicable,
+                                must be settled before exit verification.
+                            </p>
+
+                        </div>
+
+                    </div>
+
                 </div>
+
+                <!-- INSTRUCTIONS -->
+
+                <div class="checkout-panel">
+
+                    <h3>How Checkout Works</h3>
+
+                    <ol class="instruction-list">
+
+                        <li>
+                            Select your active parking booking.
+                        </li>
+
+                        <li>
+                            Wait for the system to record
+                            that your parking slot has been vacated.
+                        </li>
+
+                        <li>
+                            Review the final fare and settle
+                            any outstanding demo balance.
+                        </li>
+
+                        <li>
+                            Download your EXIT QR pass or use
+                            your previously issued prepaid pass.
+                        </li>
+
+                        <li>
+                            Present the EXIT QR to the designated
+                            ParkSphere scanner for verification.
+                        </li>
+
+                    </ol>
+
+                    <div class="message-box message-info">
+
+                        QR verification and payment settlement
+                        are separate operations. Successful payment
+                        does not confirm that a physical barrier
+                        has opened.
+
+                    </div>
+
+                </div>
+
+                <div class="checkout-panel">
+
+                    <h3>Need Assistance?</h3>
+
+                    <p class="section-description">
+                        Ask the ParkSphere Assistant about your
+                        parking fare, payment status or EXIT QR pass.
+                    </p>
+
+                    <a href="/customer-care"
+                       class="primary-button">
+
+                        🤖 Open ParkSphere Assistant
+
+                    </a>
+
+                </div>
+
+            {% endif %}
+
+            <div class="footer">
+
+                © 2026 ParkSphere • Smart Parking & Urban Mobility
+                • Prototype
+
             </div>
+
         </div>
 
-        <div class="footer">
-            © 2026 Smart Parking Management System • Automated Hardware Barrier Control
-        </div>
     </div>
 
-    <script src="/static/js/script.js"></script>
     <script>
+
+        "use strict";
+
+        // ==========================================
+        // COMMON UTILITIES
+        // ==========================================
+
+        function setText(id, value) {
+
+            const element = document.getElementById(id);
+
+            if (element) {
+                element.textContent = value;
+            }
+        }
+
+        function formatMoney(value) {
+
+            if (value === null ||
+                value === undefined ||
+                value === "") {
+
+                return "—";
+            }
+
+            const amount = Number(value);
+
+            if (!Number.isFinite(amount) || amount < 0) {
+
+                return "—";
+            }
+
+            return amount.toLocaleString("en-IN", {
+
+                style: "currency",
+                currency: "INR",
+                minimumFractionDigits: 2
+
+            });
+        }
+
+        function updateClock() {
+
+            setText(
+                "currentTime",
+                new Date().toLocaleString("en-IN", {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hour12: true
+                })
+            );
+        }
+
+        // ==========================================
+        // CHECKOUT STATE
+        // ==========================================
+
+        const vehicleSelect =
+            document.getElementById("vehicleSelect");
+
+        const verifyButton =
+            document.getElementById("verifyBtn");
+
+        const refreshButton =
+            document.getElementById("refreshButton");
+
+        const downloadLink =
+            document.getElementById("downloadExitQr");
+
         let currentBookingId = null;
 
-        async function loadExitFare(bookingId) {
-            if (!bookingId) {
-                document.getElementById("verifyBtn").disabled = true;
+        let currentFare = null;
+
+        let requestVersion = 0;
+
+        let paymentRunning = false;
+
+        let fareLoading = false;
+
+        let passReady = false;
+
+        // ==========================================
+        // DISPLAY STATUS
+        // ==========================================
+
+        function showMessage(message, type = "info") {
+
+            const element =
+                document.getElementById("checkoutMessage");
+
+            if (!element) return;
+
+            const allowed = [
+                "info", "success", "warning", "error"
+            ];
+
+            const safeType =
+                allowed.includes(type) ? type : "info";
+
+            element.className =
+                "message-box message-" + safeType;
+
+            element.textContent = message;
+        }
+
+        function updateSteps(activeStep, completed = false) {
+
+            for (let i = 1; i <= 4; i++) {
+
+                const element =
+                    document.getElementById("step" + i);
+
+                if (!element) continue;
+
+                element.classList.remove(
+                    "active", "completed"
+                );
+
+                if (i < activeStep ||
+                    (completed && i === activeStep)) {
+
+                    element.classList.add("completed");
+
+                } else if (i === activeStep) {
+
+                    element.classList.add("active");
+
+                }
+            }
+        }
+
+        // ==========================================
+        // RESET CHECKOUT
+        // ==========================================
+
+        function resetCheckout() {
+
+            currentFare = null;
+
+            passReady = false;
+
+            [
+                "vehNo",
+                "slotNo",
+                "entryStamp",
+                "exitStamp",
+                "elapsedDuration",
+                "hourlyRate",
+                "totalFare",
+                "alreadyPaid",
+                "vacancyStatus",
+                "balanceDue"
+
+            ].forEach(id => setText(id, "—"));
+
+            verifyButton.disabled = true;
+
+            verifyButton.textContent = "Select a Booking";
+
+            downloadLink.hidden = true;
+
+            downloadLink.removeAttribute("href");
+
+            setText(
+                "passStatus",
+                "Your EXIT QR will become available after " +
+                "checkout eligibility and payment verification."
+            );
+
+            updateSteps(1);
+
+            showMessage(
+                "Select your booking to calculate the parking fare."
+            );
+        }
+
+        // ==========================================
+        // VALIDATE FARE RESPONSE
+        // ==========================================
+
+        function validFare(info) {
+
+            if (!info || typeof info !== "object") {
+
+                return false;
+            }
+
+            const fields = [
+                "total_fare",
+                "already_paid",
+                "balance_due",
+                "duration_hours",
+                "hourly_rate"
+            ];
+
+            return fields.every(key => {
+
+                const value = info[key];
+
+                return value !== null &&
+                    value !== undefined &&
+                    value !== "" &&
+                    Number.isFinite(Number(value)) &&
+                    Number(value) >= 0;
+
+            });
+        }
+
+        // ==========================================
+        // RENDER FARE INFORMATION
+        // ==========================================
+
+        function renderFare(info) {
+
+            currentFare = info;
+
+            setText("vehNo", info.vehicle_number || "—");
+
+            setText(
+                "slotNo",
+                info.slot_number
+                    ? "Slot " + info.slot_number
+                    : "—"
+            );
+
+            setText("entryStamp", info.entry_time || "—");
+
+            setText("exitStamp", info.exit_time || "—");
+
+            setText(
+                "elapsedDuration",
+                info.duration_hours + " hour(s)"
+            );
+
+            setText(
+                "hourlyRate",
+                formatMoney(info.hourly_rate) + " / hour"
+            );
+
+            setText(
+                "totalFare",
+                formatMoney(info.total_fare)
+            );
+
+            setText(
+                "alreadyPaid",
+                formatMoney(info.already_paid)
+            );
+
+            setText(
+                "balanceDue",
+                formatMoney(info.balance_due)
+            );
+
+            const vacated = info.vehicle_vacated === true;
+
+            const cleared = Number(info.balance_due) <= 0;
+
+            setText(
+                "vacancyStatus",
+                vacated
+                    ? "Vacancy recorded"
+                    : "Awaiting vacancy"
+            );
+
+            if (!vacated) {
+
+                passReady = false;
+
+                downloadLink.hidden = true;
+
+                downloadLink.removeAttribute("href");
+
+                verifyButton.disabled = true;
+
+                verifyButton.textContent =
+                    "Waiting for Slot Vacancy";
+
+                updateSteps(2);
+
+                showMessage(
+                    "Your parking slot has not yet been recorded " +
+                    "as vacated. Checkout will become available " +
+                    "when the backend confirms eligibility.",
+                    "warning"
+                );
+
                 return;
             }
-            currentBookingId = bookingId;
+
+            if (passReady && cleared) {
+
+                verifyButton.disabled = true;
+
+                verifyButton.textContent = "EXIT QR Available";
+
+                updateSteps(4, true);
+
+                return;
+            }
+
+            updateSteps(3);
+
+            verifyButton.disabled =
+                paymentRunning || fareLoading;
+
+            if (cleared) {
+
+                verifyButton.textContent =
+                    "Get EXIT QR Pass";
+
+                showMessage(
+                    "Your parking fare is fully settled. " +
+                    "Continue to retrieve your EXIT QR pass.",
+                    "success"
+                );
+
+            } else {
+
+                verifyButton.textContent =
+                    "Pay " +
+                    formatMoney(info.balance_due) +
+                    " (Demo)";
+
+                showMessage(
+                    "An outstanding parking balance remains. " +
+                    "Complete the demo payment to obtain your EXIT QR.",
+                    "info"
+                );
+            }
+        }
+
+        // ==========================================
+        // LOAD EXIT FARE
+        // ==========================================
+
+        async function loadExitFare(bookingId) {
+
+            if (!vehicleSelect || paymentRunning) return;
+
+            const version = ++requestVersion;
+
+            currentBookingId = bookingId || null;
+
+            if (!currentBookingId) {
+
+                fareLoading = false;
+
+                resetCheckout();
+
+                refreshButton.disabled = true;
+
+                return;
+            }
+
+            if (!/^\d+$/.test(String(currentBookingId))) {
+
+                resetCheckout();
+
+                showMessage("Invalid booking selection.", "error");
+
+                return;
+            }
+
+            fareLoading = true;
+
+            verifyButton.disabled = true;
+
+            refreshButton.disabled = true;
+
+            verifyButton.textContent = "Checking Fare...";
+
+            const controller = new AbortController();
+
+            const timeout = setTimeout(() => {
+                controller.abort();
+            }, 8000);
 
             try {
-                const res = await fetch(`/api/gate/calculate-exit/${bookingId}`);
-                const data = await res.json();
-                if (data.success) {
-                    const info = data.fare_info;
-                    document.getElementById("vehNo").innerText = info.vehicle_number;
-                    document.getElementById("slotNo").innerText = `Slot ${info.slot_number}`;
-                    document.getElementById("entryStamp").innerText = info.entry_time;
-                    document.getElementById("exitStamp").innerText = info.exit_time;
-                    document.getElementById("elapsedDuration").innerText = `${info.duration_hours} Hour(s)`;
-                    document.getElementById("totalFare").innerText = `₹${info.total_fare}`;
-                    document.getElementById("balanceDue").innerText = `₹${info.balance_due}`;
-                    document.getElementById("verifyBtn").disabled = false;
+
+                const response = await fetch(
+
+                    "/api/gate/calculate-exit/" +
+                    encodeURIComponent(currentBookingId),
+
+                    {
+                        method: "GET",
+                        credentials: "same-origin",
+                        cache: "no-store",
+                        signal: controller.signal
+                    }
+
+                );
+
+                if (version !== requestVersion) return;
+
+                if (response.status === 401) {
+
+                    throw new Error(
+                        "Your session has expired. Please log in again."
+                    );
                 }
-            } catch (e) {
-                alert("Failed to calculate exit fare.");
-            }
-        }
 
-        async function verifyPaymentAndOpenGate() {
-            if (!currentBookingId) return;
+                if (response.status === 403) {
 
-            const btn = document.getElementById("verifyBtn");
-            btn.disabled = true;
-            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Opening Exit Barrier (GPIO 13)...`;
-
-            try {
-                const res = await fetch("/api/gate/exit-pay-and-open", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ booking_id: currentBookingId, payment_method: "UPI" })
-                });
-                const data = await res.json();
-                if (data.success) {
-                    // Update visual gate
-                    const icon = document.getElementById("gateIcon");
-                    const statusText = document.getElementById("gateStatusText");
-                    icon.classList.add("open");
-                    statusText.innerText = "Exit Barrier: OPEN (90°)";
-                    statusText.style.color = "#22c55e";
-
-                    alert("✓ " + data.message);
-
-                    setTimeout(() => {
-                        icon.classList.remove("open");
-                        statusText.innerText = "Exit Barrier: CLOSED (0°)";
-                        statusText.style.color = "white";
-                        location.reload();
-                    }, 6000);
+                    throw new Error(
+                        "You do not have access to this booking."
+                    );
                 }
-            } catch (e) {
-                alert("Error opening exit gate.");
+
+                const data = await response.json();
+
+                if (version !== requestVersion) return;
+
+                if (!response.ok ||
+                    !data.success ||
+                    !validFare(data.fare_info)) {
+
+                    throw new Error(
+                        data.message ||
+                        data.error ||
+                        "Unable to calculate the parking fare."
+                    );
+                }
+
+                fareLoading = false;
+
+                renderFare(data.fare_info);
+
+            } catch (error) {
+
+                if (version !== requestVersion) return;
+
+                currentFare = null;
+
+                passReady = false;
+
+                downloadLink.hidden = true;
+
+                downloadLink.removeAttribute("href");
+
+                verifyButton.disabled = true;
+
+                verifyButton.textContent = "Fare Unavailable";
+
+                showMessage(
+                    error.name === "AbortError"
+                        ? "The server did not respond. Please refresh."
+                        : error.message ||
+                          "Unable to connect to ParkSphere.",
+                    "error"
+                );
+
+            } finally {
+
+                clearTimeout(timeout);
+
+                if (version === requestVersion) {
+
+                    fareLoading = false;
+
+                    refreshButton.disabled =
+                        !currentBookingId;
+                }
             }
         }
 
-        async function simulateDirectExitTrigger() {
+        // ==========================================
+        // VALIDATE QR DOWNLOAD URL
+        // ==========================================
+
+        function getSafeExitDownloadUrl(value, bookingId) {
+
+            if (typeof value !== "string") {
+
+                return null;
+            }
+
             try {
-                // Trigger ESP32 directly
-                const res = await fetch("/api/gate/exit-pay-and-open", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ booking_id: {{ active_bookings[0].booking_id if active_bookings else 1 }} })
-                });
-                const data = await res.json();
-                const icon = document.getElementById("gateIcon");
-                const statusText = document.getElementById("gateStatusText");
-                icon.classList.add("open");
-                statusText.innerText = "Exit Barrier: OPEN (90°)";
-                statusText.style.color = "#22c55e";
 
-                setTimeout(() => {
-                    icon.classList.remove("open");
-                    statusText.innerText = "Exit Barrier: CLOSED (0°)";
-                    statusText.style.color = "white";
-                }, 5000);
-            } catch (e) {
-                alert("Simulated exit command sent.");
+                const url = new URL(
+                    value,
+                    window.location.origin
+                );
+
+                const expectedPath =
+                    "/api/qr/download/" +
+                    encodeURIComponent(bookingId) +
+                    "/EXIT";
+
+                if (url.origin !== window.location.origin) {
+
+                    return null;
+                }
+
+                if (url.pathname.toLowerCase() !==
+                    expectedPath.toLowerCase()) {
+
+                    return null;
+                }
+
+                return url.pathname;
+
+            } catch (error) {
+
+                return null;
             }
         }
+
+        // ==========================================
+        // SETTLE DEMO PAYMENT AND RETRIEVE EXIT QR
+        // ==========================================
+
+        async function settleExitFare() {
+
+            if (paymentRunning ||
+                fareLoading ||
+                !currentBookingId ||
+                !currentFare ||
+                passReady) {
+
+                return;
+            }
+
+            if (currentFare.vehicle_vacated !== true) {
+
+                showMessage(
+                    "Checkout is not yet available.",
+                    "warning"
+                );
+
+                return;
+            }
+
+            const bookingId = currentBookingId;
+
+            const balance = Number(currentFare.balance_due);
+
+            if (balance > 0) {
+
+                const confirmed = window.confirm(
+
+                    "Confirm demo payment of " +
+                    formatMoney(balance) +
+                    "?\n\nNo real money will be transferred."
+
+                );
+
+                if (!confirmed) return;
+            }
+
+            paymentRunning = true;
+
+            vehicleSelect.disabled = true;
+
+            verifyButton.disabled = true;
+
+            refreshButton.disabled = true;
+
+            verifyButton.textContent = "Processing...";
+
+            const controller = new AbortController();
+
+            const timeout = setTimeout(() => {
+                controller.abort();
+            }, 15000);
+
+            try {
+
+                const response = await fetch(
+
+                    "/api/gate/exit-payment",
+
+                    {
+                        method: "POST",
+
+                        credentials: "same-origin",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify({
+                            booking_id: Number(bookingId),
+                            payment_method: "DEMO"
+                        }),
+
+                        signal: controller.signal
+                    }
+                );
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+
+                    throw new Error(
+                        data.message ||
+                        data.error ||
+                        "Checkout could not be completed."
+                    );
+                }
+
+                const qrUrl = getSafeExitDownloadUrl(
+                    data.exit_qr,
+                    bookingId
+                );
+
+                if (!qrUrl) {
+
+                    throw new Error(
+                        "The payment response was received, but " +
+                        "the EXIT QR link is unavailable. " +
+                        "Refresh your booking before retrying."
+                    );
+                }
+
+                if (validFare(data.fare_info)) {
+
+                    renderFare(data.fare_info);
+                }
+
+                passReady = true;
+
+                downloadLink.href = qrUrl;
+
+                downloadLink.hidden = false;
+
+                verifyButton.disabled = true;
+
+                verifyButton.textContent =
+                    "EXIT QR Available";
+
+                setText(
+                    "passStatus",
+                    "Your EXIT QR pass is available. " +
+                    "Download it and present it to the " +
+                    "designated ParkSphere scanner."
+                );
+
+                updateSteps(4, true);
+
+                showMessage(
+                    "Checkout payment processing is complete. " +
+                    "Your EXIT QR is ready for download. " +
+                    "Exit verification is still required.",
+                    "success"
+                );
+
+            } catch (error) {
+
+                currentFare = null;
+
+                passReady = false;
+
+                downloadLink.hidden = true;
+
+                downloadLink.removeAttribute("href");
+
+                verifyButton.disabled = true;
+
+                verifyButton.textContent =
+                    "Refresh Booking Status";
+
+                showMessage(
+                    error.name === "AbortError"
+                        ? "The request timed out. Refresh your " +
+                          "booking to confirm the payment status " +
+                          "before retrying."
+                        : error.message ||
+                          "Checkout processing failed.",
+                    "error"
+                );
+
+            } finally {
+
+                clearTimeout(timeout);
+
+                paymentRunning = false;
+
+                vehicleSelect.disabled = false;
+
+                refreshButton.disabled = false;
+            }
+        }
+
+        // ==========================================
+        // CHECKOUT EVENT LISTENERS
+        // ==========================================
+
+        if (vehicleSelect) {
+
+            vehicleSelect.addEventListener(
+                "change",
+                () => {
+
+                    resetCheckout();
+
+                    loadExitFare(vehicleSelect.value);
+
+                }
+            );
+
+            verifyButton.addEventListener(
+                "click",
+                settleExitFare
+            );
+
+            refreshButton.addEventListener(
+                "click",
+                () => {
+
+                    loadExitFare(vehicleSelect.value);
+
+                }
+            );
+
+            if (vehicleSelect.options.length <= 1) {
+
+                document.getElementById(
+                    "emptyBookings"
+                ).hidden = false;
+
+                vehicleSelect.disabled = true;
+            }
+
+            // Automatically refresh the selected booking.
+            // No automatic payment requests are performed.
+
+            setInterval(() => {
+
+                if (
+                    currentBookingId &&
+                    !paymentRunning &&
+                    !fareLoading &&
+                    !passReady &&
+                    currentFare &&
+                    !document.hidden
+                ) {
+
+                    loadExitFare(currentBookingId);
+
+                }
+
+            }, 3000);
+
+        }
+
+        // ==========================================
+        // PROFILE DROPDOWN
+        // ==========================================
+
+        const profileButton =
+            document.getElementById("profileButton");
+
+        const profileDropdown =
+            document.getElementById("profileDropdown");
+
+        profileDropdown.style.display = "none";
+
+        profileButton.addEventListener("click", () => {
+
+            const open =
+                profileDropdown.style.display === "block";
+
+            profileDropdown.style.display =
+                open ? "none" : "block";
+
+            profileButton.setAttribute(
+                "aria-expanded",
+                String(!open)
+            );
+
+        });
+
+        // ==========================================
+        // MOBILE NAVIGATION
+        // ==========================================
+
+        const sidebar =
+            document.getElementById("sidebar");
+
+        const menuButton =
+            document.getElementById("menuButton");
+
+        menuButton.addEventListener("click", () => {
+
+            const open =
+                sidebar.classList.toggle("mobile-open");
+
+            menuButton.setAttribute(
+                "aria-expanded",
+                String(open)
+            );
+
+        });
+
+        document.addEventListener("click", event => {
+
+            if (!event.target.closest(".profile-container")) {
+
+                profileDropdown.style.display = "none";
+
+                profileButton.setAttribute(
+                    "aria-expanded", "false"
+                );
+
+            }
+
+            if (!sidebar.contains(event.target) &&
+                !menuButton.contains(event.target)) {
+
+                sidebar.classList.remove("mobile-open");
+
+                menuButton.setAttribute(
+                    "aria-expanded", "false"
+                );
+
+            }
+
+        });
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+
+        updateClock();
+
+        setInterval(updateClock, 1000);
+
     </script>
+
 </body>
 </html>

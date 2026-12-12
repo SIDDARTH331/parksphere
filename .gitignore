@@ -1,0 +1,36 @@
+# Python virtual environment
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment variables
+.env
+
+# Database
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Logs
+*.log
+logs/
+
+# Generated QR codes
+static/qr_codes/
+private_qr/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+
+# Local test data and database backups
+test_data/
+backups/
+private_qr/

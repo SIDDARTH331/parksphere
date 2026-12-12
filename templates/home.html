@@ -1,207 +1,2390 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Parking Management System - Home</title>
-    <!-- Google Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <title>Home - ParkSphere</title>
+
     <link rel="stylesheet" href="/static/css/style.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+        }
+
+        .home-content {
+            max-width: 1500px;
+            margin: auto;
+            padding: 24px;
+        }
+
+        .welcome-banner {
+            background: linear-gradient(120deg, #14213d, #2454a4);
+            color: white;
+            padding: 32px;
+            border-radius: 18px;
+            margin-bottom: 24px;
+        }
+
+        .welcome-banner h1 {
+            margin: 12px 0;
+            font-size: 30px;
+        }
+
+        .welcome-banner p {
+            color: #dbeafe;
+            font-size: 14px;
+            line-height: 1.8;
+            max-width: 750px;
+        }
+
+        .welcome-tag {
+            display: inline-block;
+            background: rgba(255,255,255,0.15);
+            border-radius: 20px;
+            padding: 7px 13px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 22px;
+        }
+
+        .primary-button,
+        .secondary-button {
+            display: inline-block;
+            padding: 12px 18px;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+
+        .primary-button {
+            background: #2563eb;
+            color: white;
+        }
+
+        .primary-button:hover {
+            background: #1d4ed8;
+        }
+
+        .secondary-button {
+            background: white;
+            color: #334155;
+            border-color: #cbd5e1;
+        }
+
+        .secondary-button:hover {
+            background: #f1f5f9;
+        }
+
+        .hero-actions .primary-button {
+            background: white;
+            color: #1d4ed8;
+        }
+
+        .hero-actions .secondary-button {
+            background: transparent;
+            color: white;
+            border-color: #93c5fd;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 26px;
+        }
+
+        .home-stat {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+        }
+
+        .stat-icon {
+            display: grid;
+            place-items: center;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: #eff6ff;
+            font-size: 22px;
+            margin-bottom: 14px;
+        }
+
+        .stat-label {
+            color: #64748b;
+            font-size: 13px;
+            margin-bottom: 9px;
+        }
+
+        .stat-value {
+            font-size: 29px;
+            font-weight: 700;
+            color: #14213d;
+        }
+
+        .stat-description {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 9px;
+        }
+
+        .section-heading {
+            margin: 0 0 18px;
+        }
+
+        .section-heading h2 {
+            font-size: 21px;
+            color: #14213d;
+            margin: 0 0 8px;
+        }
+
+        .section-heading p {
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        .home-section {
+            margin-bottom: 28px;
+        }
+
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .service-card {
+            display: block;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 22px;
+            text-decoration: none;
+            color: #334155;
+            transition: 0.2s ease;
+        }
+
+        .service-card:hover {
+            transform: translateY(-3px);
+            border-color: #93c5fd;
+            box-shadow: 0 6px 18px rgba(37,99,235,0.08);
+        }
+
+        .service-icon {
+            display: grid;
+            place-items: center;
+            width: 48px;
+            height: 48px;
+            background: #eff6ff;
+            border-radius: 13px;
+            font-size: 24px;
+            margin-bottom: 16px;
+        }
+
+        .service-card h3 {
+            color: #14213d;
+            font-size: 16px;
+            margin: 0 0 10px;
+        }
+
+        .service-card p {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        .service-arrow {
+            display: block;
+            color: #2563eb;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 16px;
+        }
+
+        .process-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .process-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 20px;
+        }
+
+        .process-number {
+            display: grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            background: #2563eb;
+            color: white;
+            border-radius: 50%;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 15px;
+        }
+
+        .process-card h3 {
+            font-size: 14px;
+            color: #14213d;
+            margin: 0 0 8px;
+        }
+
+        .process-card p {
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        .partner-banner {
+            background: linear-gradient(120deg, #064e3b, #047857);
+            color: white;
+            padding: 28px;
+            border-radius: 18px;
+            margin-bottom: 20px;
+        }
+
+        .partner-banner h2 {
+            font-size: 24px;
+            margin: 12px 0;
+        }
+
+        .partner-banner p {
+            color: #d1fae5;
+            font-size: 14px;
+            line-height: 1.8;
+            max-width: 850px;
+        }
+
+        .partner-tag {
+            display: inline-block;
+            background: rgba(255,255,255,0.16);
+            color: white;
+            border-radius: 20px;
+            padding: 7px 13px;
+            font-size: 11px;
+        }
+
+        .partner-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 22px;
+        }
+
+        .partner-card {
+            background: white;
+            border: 1px solid #d1fae5;
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .partner-icon {
+            font-size: 30px;
+            margin-bottom: 14px;
+        }
+
+        .partner-card h3 {
+            color: #14213d;
+            font-size: 18px;
+            margin: 0 0 12px;
+        }
+
+        .partner-card p {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .partner-card ul {
+            padding-left: 18px;
+            color: #475569;
+            font-size: 13px;
+            line-height: 1.9;
+        }
+
+        .partner-card .primary-button {
+            background: #047857;
+            margin-top: 10px;
+        }
+
+        .partner-card .primary-button:hover {
+            background: #065f46;
+        }
+
+        .benefit-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 15px;
+            margin-bottom: 24px;
+        }
+
+        .benefit-card {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .benefit-card h3 {
+            color: #166534;
+            font-size: 15px;
+            margin: 0 0 10px;
+        }
+
+        .benefit-card p {
+            color: #475569;
+            font-size: 13px;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        .future-panel {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            padding: 24px;
+            margin-bottom: 26px;
+        }
+
+        .future-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        .future-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 13px;
+            padding: 20px;
+        }
+
+        .future-card h3 {
+            color: #14213d;
+            font-size: 15px;
+            margin: 10px 0;
+        }
+
+        .future-card p {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .future-status {
+            display: inline-block;
+            background: #f1f5f9;
+            color: #475569;
+            border-radius: 20px;
+            padding: 5px 10px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .assistant-panel {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 26px;
+        }
+
+        .assistant-header {
+            background: #14213d;
+            color: white;
+            padding: 20px;
+        }
+
+        .assistant-header h3 {
+            margin: 0 0 7px;
+            font-size: 17px;
+        }
+
+        .assistant-header p {
+            margin: 0;
+            color: #cbd5e1;
+            font-size: 12px;
+        }
+
+        .chat-feed {
+            min-height: 160px;
+            max-height: 320px;
+            overflow-y: auto;
+            background: #f8fafc;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .home-chat-bubble {
+            max-width: 90%;
+            padding: 12px 15px;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .home-chat-bubble.bot {
+            background: white;
+            border: 1px solid #e2e8f0;
+            color: #334155;
+            align-self: flex-start;
+        }
+
+        .home-chat-bubble.user {
+            background: #2563eb;
+            color: white;
+            align-self: flex-end;
+        }
+
+        .quick-questions {
+            display: flex;
+            gap: 9px;
+            flex-wrap: wrap;
+            padding: 15px 20px;
+        }
+
+        .question-chip {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            border-radius: 20px;
+            padding: 8px 13px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .question-chip:hover {
+            background: #dbeafe;
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 10px;
+            padding: 16px 20px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .chat-input-row input {
+            flex: 1;
+            min-width: 0;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            font-size: 13px;
+        }
+
+        .assistant-footer {
+            padding: 0 20px 18px;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .assistant-footer a {
+            color: #2563eb;
+            text-decoration: none;
+        }
+
+        .information-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+
+        .information-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 22px;
+        }
+
+        .information-card h3 {
+            color: #14213d;
+            font-size: 17px;
+            margin: 0 0 14px;
+        }
+
+        .information-card ul {
+            color: #475569;
+            padding-left: 18px;
+            font-size: 13px;
+            line-height: 1.9;
+        }
+
+        .information-card li {
+            margin-bottom: 8px;
+        }
+
+        .demo-notice {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            padding: 16px;
+            color: #1e40af;
+            font-size: 12px;
+            line-height: 1.8;
+            margin-bottom: 24px;
+        }
+
+        .nav-icon {
+            display: inline-block;
+            width: 24px;
+            text-align: center;
+            margin-right: 5px;
+        }
+
+        .mobile-menu-button {
+            display: none;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        @media (max-width: 1100px) {
+
+            .stats-grid,
+            .services-grid,
+            .process-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+
+            .mobile-menu-button {
+                display: inline-block;
+            }
+
+            .sidebar {
+                display: none !important;
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                width: 250px;
+                height: 100dvh;
+                z-index: 1000;
+                overflow-y: auto;
+            }
+
+            .sidebar.mobile-open {
+                display: block !important;
+            }
+
+            .main {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+
+            .topbar {
+                padding: 12px !important;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            .topbar h2 {
+                font-size: 17px;
+            }
+
+            .home-content {
+                padding: 12px;
+            }
+
+            .welcome-banner,
+            .partner-banner {
+                padding: 22px;
+            }
+
+            .welcome-banner h1 {
+                font-size: 24px;
+            }
+
+            .partner-banner h2 {
+                font-size: 21px;
+            }
+
+            .home-stat {
+                padding: 15px;
+            }
+
+            .stat-value {
+                font-size: 23px;
+            }
+
+            .partner-grid,
+            .benefit-grid,
+            .future-grid,
+            .information-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .service-card,
+            .process-card {
+                padding: 16px;
+            }
+
+            .future-panel {
+                padding: 16px;
+            }
+        }
+
+        @media (max-width: 380px) {
+
+            .services-grid,
+            .process-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chat-input-row {
+                flex-wrap: wrap;
+            }
+
+            .chat-input-row input {
+                width: 100%;
+                flex-basis: 100%;
+            }
+        }
+    </style>
 </head>
+
 <body>
 
-    <!-- SIDEBAR -->
-    <div class="sidebar">
+    {% set is_admin = user and (user.role|lower == 'admin') %}
+    {% set parking_stats = stats|default({}, true) %}
+    {% set personal = user_stats|default({}, true) %}
+
+    <!-- ==========================================
+         ROLE BASED SIDEBAR
+    =========================================== -->
+
+    <div class="sidebar" id="sidebar">
+
         <div class="logo">
-            <i class="fa-solid fa-square-parking"></i><br>
-            Smart Parking
+            🅿<br>
+            ParkSphere
         </div>
+
         <div class="menu">
-            <a href="/home" class="active"><i class="fa fa-house"></i> <span>Home</span></a>
-            <a href="/dashboard"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
-            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
-            <a href="/parking"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
-            <a href="/payment"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
-            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
-            <a href="/exit"><i class="fa fa-door-open"></i> <span>Exit Gate</span></a>
-            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
-            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
-            <a href="/customer-care"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
-            <a href="/settings"><i class="fa fa-gear"></i> <span>Settings</span></a>
-            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+
+            <a href="/home" class="active">
+                <span class="nav-icon">⌂</span>
+                <span>Home</span>
+            </a>
+
+            <a href="/dashboard">
+                <span class="nav-icon">▦</span>
+                <span>Dashboard</span>
+            </a>
+
+            {% if is_admin %}
+
+                <a href="/parking">
+                    <span class="nav-icon">🅿</span>
+                    <span>Parking Management</span>
+                </a>
+
+                <a href="/reports">
+                    <span class="nav-icon">📊</span>
+                    <span>Revenue & Reports</span>
+                </a>
+
+                <a href="/history">
+                    <span class="nav-icon">◷</span>
+                    <span>Booking Records</span>
+                </a>
+
+                <a href="/scan">
+                    <span class="nav-icon">▣</span>
+                    <span>QR Scanner</span>
+                </a>
+
+                <a href="/admin/requests">
+                    <span class="nav-icon">📋</span>
+                    <span>Site Approvals</span>
+                </a>
+
+            {% else %}
+
+                <a href="/find-parking">
+                    <span class="nav-icon">📍</span>
+                    <span>Find Parking</span>
+                </a>
+
+                <a href="/slotbooking">
+                    <span class="nav-icon">📅</span>
+                    <span>Book Parking</span>
+                </a>
+
+                <a href="/parking">
+                    <span class="nav-icon">🅿</span>
+                    <span>Available Slots</span>
+                </a>
+
+                <a href="/payment">
+                    <span class="nav-icon">₹</span>
+                    <span>My Payments</span>
+                </a>
+
+                <a href="/qr">
+                    <span class="nav-icon">▣</span>
+                    <span>My QR Passes</span>
+                </a>
+
+                <a href="/history">
+                    <span class="nav-icon">◷</span>
+                    <span>My Bookings</span>
+                </a>
+
+                <a href="/exit">
+                    <span class="nav-icon">↗</span>
+                    <span>Checkout</span>
+                </a>
+
+                <a href="/list-space">
+                    <span class="nav-icon">📍</span>
+                    <span>List Your Space</span>
+                </a>
+
+                <a href="/my-requests">
+                    <span class="nav-icon">📋</span>
+                    <span>My Site Requests</span>
+                </a>
+
+            {% endif %}
+
+            <a href="/customer-care">
+                <span class="nav-icon">🤖</span>
+                <span>ParkSphere Assistant</span>
+            </a>
+
+            <a href="/settings">
+                <span class="nav-icon">⚙</span>
+                <span>Settings</span>
+            </a>
+
+            <a href="/logout">
+                <span class="nav-icon">↪</span>
+                <span>Logout</span>
+            </a>
+
         </div>
+
     </div>
 
-    <!-- MAIN -->
+    <!-- ==========================================
+         MAIN CONTENT
+    =========================================== -->
+
     <div class="main">
+
         <div class="topbar">
+
+            <button type="button"
+                    class="mobile-menu-button"
+                    id="menuButton"
+                    aria-label="Toggle navigation"
+                    aria-expanded="false">
+
+                ☰
+
+            </button>
+
             <div class="topbar-left">
-                <h2>🏠 Home</h2>
-                <div class="topbar-time" id="currentTime">Loading...</div>
+
+                <h2>
+                    {{ 'Administration Portal' if is_admin else 'ParkSphere Home' }}
+                </h2>
+
+                <div class="topbar-time" id="currentTime">
+                    Loading...
+                </div>
+
             </div>
 
             <div class="profile-container">
-                <button class="profile-btn" onclick="toggleProfile()">
-                    <i class="fa-solid fa-user-shield"></i>
-                    <span>{{ user.username if user else 'Admin' }}</span>
-                    <i class="fa-solid fa-caret-down"></i>
+
+                <button type="button"
+                        class="profile-btn"
+                        id="profileButton"
+                        aria-expanded="false">
+
+                    {{ '🛡' if is_admin else '👤' }}
+
+                    <span>
+                        {{ user.username if user else 'Guest' }}
+                    </span>
+
+                    ▾
+
                 </button>
 
-                <div class="profile-dropdown" id="profileDropdown">
+                <div class="profile-dropdown"
+                     id="profileDropdown">
+
                     <div class="profile-header">
-                        <i class="fa-solid fa-circle-user"></i>
-                        <h3>{{ user.username if user else 'Administrator' }}</h3>
-                        <p>{{ user.role if user else 'Super Administrator' }}</p>
+
+                        <h3>
+                            {{ user.username if user else 'Guest' }}
+                        </h3>
+
+                        <p>
+                            {{ 'Administrator' if is_admin else 'User' }}
+                        </p>
+
                     </div>
+
+                    {% if user %}
+
+                        <hr>
+
+                        <p>
+                            <strong>Email:</strong>
+                            {{ user.email|default('Not provided', true) }}
+                        </p>
+
+                        <p>
+                            <strong>Phone:</strong>
+                            {{ user.phone|default('Not provided', true) }}
+                        </p>
+
+                        <p>
+                            <strong>Account ID:</strong>
+                            #PS-{{ user.id }}
+                        </p>
+
+                    {% endif %}
+
                     <hr>
-                    <p><strong>Email:</strong> <span>{{ user.email if user else 'admin@gmail.com' }}</span></p>
-                    <p><strong>Phone:</strong> <span>{{ user.phone if user else '+91 9876543210' }}</span></p>
-                    <p><strong>Parking ID:</strong> <span>#SPK-{{ user.id if user else '01' }}</span></p>
-                    <p><strong>Status:</strong> <span class="badge badge-success">Active</span></p>
-                    <hr>
-                    <a href="/settings"><i class="fa-solid fa-gear"></i> Profile Settings</a>
-                    <a href="/logout" style="color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+
+                    <a href="/settings">
+                        Profile Settings
+                    </a>
+
+                    <a href="/logout" style="color:#ef4444;">
+                        Logout
+                    </a>
+
                 </div>
+
             </div>
+
         </div>
 
-        <div class="hero">
-            <h1>Welcome back, {{ user.username if user else 'Administrator' }}!</h1>
-            <p>
-                Manage real-time parking spaces, QR pass verifications, UPI transactions, visual layout diagnostics, and 24×7 intelligent customer assistance directly from your unified hub.
-            </p>
-        </div>
+        <div class="home-content">
 
-        <!-- STATS -->
-        <div class="stats">
-            <div class="stat-card">
-                <i class="fa-solid fa-square-parking"></i>
-                <h4>Available Slots</h4>
-                <h2 class="counter">{{ stats.available_slots }}</h2>
-            </div>
-            <div class="stat-card">
-                <i class="fa-solid fa-car"></i>
-                <h4>Occupied Slots</h4>
-                <h2 class="counter">{{ stats.occupied_slots }}</h2>
-            </div>
-            <div class="stat-card">
-                <i class="fa-solid fa-indian-rupee-sign"></i>
-                <h4>Today's Revenue</h4>
-                <h2 class="counter">₹{{ stats.revenue_today | int }}</h2>
-            </div>
-            <div class="stat-card">
-                <i class="fa-solid fa-calendar-check"></i>
-                <h4>Today's Bookings</h4>
-                <h2 class="counter">{{ stats.bookings_today }}</h2>
-            </div>
-        </div>
+            {% if not user %}
 
-        <!-- QUICK SERVICES -->
-        <div class="services">
-            <a href="/dashboard" class="service">
-                <i class="fa-solid fa-chart-line"></i>
-                <h3>Dashboard</h3>
-                <p>View live parking statistics & floor layout.</p>
-            </a>
-            <a href="/slotbooking" class="service">
-                <i class="fa-solid fa-calendar-check"></i>
-                <h3>Book Slot</h3>
-                <p>Reserve parking slot with instant rate preview.</p>
-            </a>
-            <a href="/parking" class="service">
-                <i class="fa-solid fa-car"></i>
-                <h3>Parking Slots</h3>
-                <p>Explore slot statuses (A1–B10) live.</p>
-            </a>
-            <a href="/payment" class="service">
-                <i class="fa-solid fa-money-check-dollar"></i>
-                <h3>Payments</h3>
-                <p>Simulate UPI & check payment history.</p>
-            </a>
-            <a href="/qr" class="service">
-                <i class="fa-solid fa-qrcode"></i>
-                <h3>My QR Pass</h3>
-                <p>Generate & download entry QR passes.</p>
-            </a>
-            <a href="/history" class="service">
-                <i class="fa-solid fa-clock-rotate-left"></i>
-                <h3>History</h3>
-                <p>Track check-ins, check-outs & vehicle logs.</p>
-            </a>
-            <a href="/reports" class="service">
-                <i class="fa-solid fa-chart-column"></i>
-                <h3>Reports</h3>
-                <p>Occupancy analytics & revenue trends.</p>
-            </a>
-            <a href="/customer-care" class="service">
-                <i class="fa-solid fa-robot"></i>
-                <h3>AI Customer Care</h3>
-                <p>24×7 smart conversational parking support.</p>
-            </a>
-            <a href="/settings" class="service">
-                <i class="fa-solid fa-gear"></i>
-                <h3>Settings</h3>
-                <p>Modify charges, operating hours & profile.</p>
-            </a>
-            <a href="/logout" class="service">
-                <i class="fa-solid fa-right-from-bracket"></i>
-                <h3>Logout</h3>
-                <p>Sign out securely from system.</p>
-            </a>
-        </div>
+                <div class="welcome-banner">
 
-        <!-- AI CUSTOMER CARE WIDGET -->
-        <div class="section">
-            <h2><i class="fa-solid fa-robot" style="color:#2563eb;"></i> AI Customer Care Assistant</h2>
-            <p style="color:#64748b; margin-bottom: 16px;">
-                Have any parking inquiries? Ask below for instant answers regarding slots, rates, UPI refunds, or QR entry passes.
-            </p>
+                    <h1>Welcome to ParkSphere</h1>
 
-            <div class="chat-container">
-                <div class="chat-messages" id="chatMessages">
-                    <div class="chat-bubble bot">
-                        <strong>🤖 AI Assistant:</strong> Hello! Welcome to Smart Parking Support. How can I assist you with your parking today?
+                    <p>
+                        A smart parking and urban mobility platform.
+                        Please log in to access your account.
+                    </p>
+
+                    <div class="hero-actions">
+
+                        <a href="/login" class="primary-button">
+                            Login
+                        </a>
+
                     </div>
+
                 </div>
-                <div class="chat-input-row">
-                    <input type="text" id="chatMessageInput" placeholder="Ask e.g. 'What are the parking charges?' or 'Are slots available?'">
-                    <button type="button" onclick="sendChatMessage()"><i class="fa-solid fa-paper-plane"></i> Send</button>
+
+            {% else %}
+
+                <!-- ==========================================
+                     WELCOME BANNER
+                =========================================== -->
+
+                <div class="welcome-banner">
+
+                    <span class="welcome-tag">
+
+                        {{ 'ADMINISTRATION PORTAL' if is_admin else 'SMART PARKING & URBAN MOBILITY' }}
+
+                    </span>
+
+                    <h1>
+                        Welcome, {{ user.username }}!
+                    </h1>
+
+                    {% if is_admin %}
+
+                        <p>
+                            Manage parking operations, monitor
+                            platform revenue, review customer bookings,
+                            verify QR passes and approve new parking
+                            partnership applications from one place.
+                        </p>
+
+                        <div class="hero-actions">
+
+                            <a href="/dashboard"
+                               class="primary-button">
+
+                                Open Dashboard →
+
+                            </a>
+
+                            <a href="/admin/requests"
+                               class="secondary-button">
+
+                                Review Site Requests
+
+                            </a>
+
+                        </div>
+
+                    {% else %}
+
+                        <p>
+                            Find parking, reserve your space,
+                            manage your QR passes and complete
+                            your parking journey without unnecessary
+                            waiting. You can also propose your unused
+                            land for our future parking network.
+                        </p>
+
+                        <div class="hero-actions">
+
+                            <a href="/slotbooking"
+                               class="primary-button">
+
+                                Book Parking →
+
+                            </a>
+
+                            <a href="/find-parking"
+                               class="secondary-button">
+
+                                📍 Find Parking
+
+                            </a>
+
+                        </div>
+
+                    {% endif %}
+
                 </div>
+
+                <!-- ==========================================
+                     ROLE BASED STATISTICS
+                =========================================== -->
+
+                <div class="stats-grid">
+
+                    <div class="home-stat">
+
+                        <div class="stat-icon">🅿</div>
+
+                        <div class="stat-label">
+                            Available Slots
+                        </div>
+
+                        <div class="stat-value">
+
+                            {{ parking_stats.available_slots|default('—') }}
+
+                        </div>
+
+                        <div class="stat-description">
+                            Latest recorded availability
+                        </div>
+
+                    </div>
+
+                    {% if is_admin %}
+
+                        <div class="home-stat">
+
+                            <div class="stat-icon">🚗</div>
+
+                            <div class="stat-label">
+                                Occupied Slots
+                            </div>
+
+                            <div class="stat-value">
+
+                                {{ parking_stats.occupied_slots|default('—') }}
+
+                            </div>
+
+                            <div class="stat-description">
+                                Recorded parking occupancy
+                            </div>
+
+                        </div>
+
+                        <div class="home-stat">
+
+                            <div class="stat-icon">₹</div>
+
+                            <div class="stat-label">
+                                Today's Demo Revenue
+                            </div>
+
+                            <div class="stat-value">
+
+                                {% if parking_stats.revenue_today is defined
+                                      and parking_stats.revenue_today is not none %}
+
+                                    ₹{{ "%.2f"|format(parking_stats.revenue_today|float) }}
+
+                                {% else %}
+
+                                    —
+
+                                {% endif %}
+
+                            </div>
+
+                            <div class="stat-description">
+                                Recorded demo payment value
+                            </div>
+
+                        </div>
+
+                        <div class="home-stat">
+
+                            <div class="stat-icon">📋</div>
+
+                            <div class="stat-label">
+                                Today's Bookings
+                            </div>
+
+                            <div class="stat-value">
+
+                                {{ parking_stats.bookings_today|default('—') }}
+
+                            </div>
+
+                            <div class="stat-description">
+                                Platform-wide bookings
+                            </div>
+
+                        </div>
+
+                    {% else %}
+
+                        <div class="home-stat">
+
+                            <div class="stat-icon">📅</div>
+
+                            <div class="stat-label">
+                                My Active Bookings
+                            </div>
+
+                            <div class="stat-value">
+
+                                {{ personal.active_bookings|default('—') }}
+
+                            </div>
+
+                            <div class="stat-description">
+                                Your current reservations
+                            </div>
+
+                        </div>
+
+                        <div class="home-stat">
+
+                            <div class="stat-icon">₹</div>
+
+                            <div class="stat-label">
+                                My Total Demo Payments
+                            </div>
+
+                            <div class="stat-value">
+
+                                {% if personal.total_paid is defined
+                                      and personal.total_paid is not none %}
+
+                                    ₹{{ "%.2f"|format(personal.total_paid|float) }}
+
+                                {% else %}
+
+                                    —
+
+                                {% endif %}
+
+                            </div>
+
+                            <div class="stat-description">
+                                Your recorded demo payments
+                            </div>
+
+                        </div>
+
+                        <div class="home-stat">
+
+                            <div class="stat-icon">📋</div>
+
+                            <div class="stat-label">
+                                My Site Requests
+                            </div>
+
+                            <div class="stat-value">
+
+                                {{ personal.site_requests|default('—') }}
+
+                            </div>
+
+                            <div class="stat-description">
+                                Parking partnership applications
+                            </div>
+
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+                <!-- ==========================================
+                     QUICK SERVICES
+                =========================================== -->
+
+                <section class="home-section">
+
+                    <div class="section-heading">
+
+                        <h2>
+                            {{ 'Management Services' if is_admin else 'What Would You Like to Do?' }}
+                        </h2>
+
+                        <p>
+                            Access the services available
+                            for your account.
+                        </p>
+
+                    </div>
+
+                    <div class="services-grid">
+
+                        {% if is_admin %}
+
+                            {% set services = [
+                                ('/dashboard', '📊', 'Admin Dashboard',
+                                 'Monitor platform statistics and operational activity.'),
+
+                                ('/parking', '🅿', 'Parking Management',
+                                 'Review parking slots and recorded sensor status.'),
+
+                                ('/reports', '₹', 'Revenue & Reports',
+                                 'Review demo revenue, occupancy and booking analytics.'),
+
+                                ('/history', '📋', 'Booking Records',
+                                 'Review authorized platform booking and activity records.'),
+
+                                ('/scan', '▣', 'QR Verification',
+                                 'Verify authorized ENTRY and EXIT passes.'),
+
+                                ('/admin/requests', '📍', 'Site Approvals',
+                                 'Review proposed land and existing parking station applications.'),
+
+                                ('/customer-care', '🤖', 'Admin Assistant',
+                                 'Get assistance with platform operations.'),
+
+                                ('/settings', '⚙', 'System Settings',
+                                 'Manage authorized platform configuration.')
+                            ] %}
+
+                        {% else %}
+
+                            {% set services = [
+                                ('/find-parking', '📍', 'Find Parking',
+                                 'Explore approved parking locations and available facilities.'),
+
+                                ('/slotbooking', '📅', 'Book Parking',
+                                 'Reserve a parking slot now or plan an advance booking.'),
+
+                                ('/parking', '🅿', 'Available Slots',
+                                 'View the latest recorded parking availability.'),
+
+                                ('/payment', '₹', 'My Payments',
+                                 'Manage your personal demo payments and balances.'),
+
+                                ('/qr', '▣', 'My QR Passes',
+                                 'Download your personal ENTRY and EXIT QR passes.'),
+
+                                ('/exit', '↗', 'Vehicle Checkout',
+                                 'Review your fare and retrieve your eligible EXIT pass.'),
+
+                                ('/history', '◷', 'My Booking History',
+                                 'View your personal parking activity and reservations.'),
+
+                                ('/list-space', '🏞', 'List Your Space',
+                                 'Propose unused land or an existing parking station.'),
+
+                                ('/my-requests', '📋', 'My Site Requests',
+                                 'Track your submitted parking partnership applications.'),
+
+                                ('/customer-care', '🤖', 'Parking Assistant',
+                                 'Get help with bookings, QR passes and site applications.'),
+
+                                ('/dashboard', '▦', 'My Dashboard',
+                                 'View your personal parking information.'),
+
+                                ('/settings', '⚙', 'My Profile',
+                                 'Manage your personal account settings.')
+                            ] %}
+
+                        {% endif %}
+
+                        {% for href, icon, title, description in services %}
+
+                            <a href="{{ href }}"
+                               class="service-card">
+
+                                <div class="service-icon">
+                                    {{ icon }}
+                                </div>
+
+                                <h3>{{ title }}</h3>
+
+                                <p>{{ description }}</p>
+
+                                <span class="service-arrow">
+                                    Open →
+                                </span>
+
+                            </a>
+
+                        {% endfor %}
+
+                    </div>
+
+                </section>
+
+                <!-- ==========================================
+                     PARKING JOURNEY
+                =========================================== -->
+
+                {% if not is_admin %}
+
+                    <section class="home-section">
+
+                        <div class="section-heading">
+
+                            <h2>How ParkSphere Works</h2>
+
+                            <p>
+                                Complete your parking journey
+                                in four simple steps.
+                            </p>
+
+                        </div>
+
+                        <div class="process-grid">
+
+                            <div class="process-card">
+
+                                <div class="process-number">1</div>
+
+                                <h3>Find & Reserve</h3>
+
+                                <p>
+                                    Choose an available slot
+                                    and confirm your reservation.
+                                </p>
+
+                            </div>
+
+                            <div class="process-card">
+
+                                <div class="process-number">2</div>
+
+                                <h3>Pay & Download</h3>
+
+                                <p>
+                                    Complete the demo payment
+                                    and download your ENTRY QR.
+                                </p>
+
+                            </div>
+
+                            <div class="process-card">
+
+                                <div class="process-number">3</div>
+
+                                <h3>Verify & Park</h3>
+
+                                <p>
+                                    Present your ENTRY QR for
+                                    verification and use your
+                                    assigned parking slot.
+                                </p>
+
+                            </div>
+
+                            <div class="process-card">
+
+                                <div class="process-number">4</div>
+
+                                <h3>Checkout</h3>
+
+                                <p>
+                                    Vacate your slot, settle any
+                                    remaining fare and present
+                                    your eligible EXIT QR.
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                {% endif %}
+
+                <!-- ==========================================
+                     PARKING NETWORK EXPANSION
+                =========================================== -->
+
+                <section class="home-section"
+                         id="parkingNetwork">
+
+                    <div class="partner-banner">
+
+                        <span class="partner-tag">
+                            PARKSPHERE FUTURE EXPANSION
+                        </span>
+
+                        <h2>
+                            Turn Unused Space into Parking Opportunities
+                        </h2>
+
+                        <p>
+                            ParkSphere proposes a collaborative parking
+                            network connecting landowners, existing
+                            parking operators and vehicle owners.
+                            Unused land in high-traffic areas could
+                            become organized parking facilities,
+                            helping improve parking availability
+                            while creating income opportunities
+                            for property owners.
+                        </p>
+
+                        <div class="hero-actions">
+
+                            {% if is_admin %}
+
+                                <a href="/admin/requests"
+                                   class="primary-button">
+
+                                    Review Applications →
+
+                                </a>
+
+                            {% else %}
+
+                                <a href="/list-space"
+                                   class="primary-button">
+
+                                    List Your Space →
+
+                                </a>
+
+                                <a href="/my-requests"
+                                   class="secondary-button">
+
+                                    Track My Requests
+
+                                </a>
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                    <div class="partner-grid">
+
+                        <!-- EMPTY LAND OWNERS -->
+
+                        <div class="partner-card">
+
+                            <div class="partner-icon">🏞</div>
+
+                            <h3>Have an Empty Site?</h3>
+
+                            <p>
+                                If you own unused land in a busy
+                                commercial, residential or high-traffic
+                                area, you can submit its details
+                                for consideration as a future
+                                ParkSphere parking facility.
+                            </p>
+
+                            <ul>
+
+                                <li>
+                                    Proposed yearly lease agreement.
+                                </li>
+
+                                <li>
+                                    Potential recurring income
+                                    for property owners.
+                                </li>
+
+                                <li>
+                                    Location and GPS coordinates
+                                    submitted for review.
+                                </li>
+
+                                <li>
+                                    Site suitability and ownership
+                                    verification before approval.
+                                </li>
+
+                            </ul>
+
+                            {% if is_admin %}
+
+                                <a href="/admin/requests"
+                                   class="primary-button">
+
+                                    Review Land Applications
+
+                                </a>
+
+                            {% else %}
+
+                                <a href="/list-space?type=land"
+                                   class="primary-button">
+
+                                    Submit Land Details →
+
+                                </a>
+
+                            {% endif %}
+
+                        </div>
+
+                        <!-- EXISTING PARKING STATIONS -->
+
+                        <div class="partner-card">
+
+                            <div class="partner-icon">🅿</div>
+
+                            <h3>Already Operate a Parking Station?</h3>
+
+                            <p>
+                                Existing parking station owners
+                                can apply to join the ParkSphere
+                                network, helping customers discover
+                                their facilities through a unified
+                                parking platform.
+                            </p>
+
+                            <ul>
+
+                                <li>
+                                    Submit existing facility details.
+                                </li>
+
+                                <li>
+                                    Provide parking capacity
+                                    and operating information.
+                                </li>
+
+                                <li>
+                                    Share the facility address
+                                    and GPS coordinates.
+                                </li>
+
+                                <li>
+                                    Publish the location after
+                                    administrative approval.
+                                </li>
+
+                            </ul>
+
+                            {% if is_admin %}
+
+                                <a href="/admin/requests"
+                                   class="primary-button">
+
+                                    Review Station Applications
+
+                                </a>
+
+                            {% else %}
+
+                                <a href="/list-space?type=existing"
+                                   class="primary-button">
+
+                                    Register Parking Station →
+
+                                </a>
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                    <!-- PROPOSED BUSINESS MODEL -->
+
+                    <div class="section-heading">
+
+                        <h2>Benefits for Everyone</h2>
+
+                        <p>
+                            Proposed business model for a
+                            collaborative parking network.
+                        </p>
+
+                    </div>
+
+                    <div class="benefit-grid">
+
+                        <div class="benefit-card">
+
+                            <h3>🏠 Property Owners</h3>
+
+                            <p>
+                                Potential lease income from unused
+                                land through mutually agreed yearly
+                                arrangements.
+                            </p>
+
+                        </div>
+
+                        <div class="benefit-card">
+
+                            <h3>🅿 ParkSphere</h3>
+
+                            <p>
+                                Proposed platform fees for parking
+                                discovery, booking services and
+                                partnership management.
+                            </p>
+
+                        </div>
+
+                        <div class="benefit-card">
+
+                            <h3>🚗 Vehicle Owners</h3>
+
+                            <p>
+                                Easier discovery of approved
+                                parking locations, organized
+                                reservations and improved convenience.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="demo-notice">
+
+                        <strong>Partnership Notice:</strong>
+
+                        Submitting a site application does not
+                        create a lease agreement or guarantee
+                        income. Ownership verification, permissions,
+                        site inspection, commercial terms and
+                        administrative approval would be required
+                        before a partnership becomes operational.
+
+                    </div>
+
+                </section>
+
+                <!-- ==========================================
+                     FUTURE UPGRADATIONS
+                =========================================== -->
+
+                <section class="future-panel">
+
+                    <div class="section-heading">
+
+                        <h2>Future Upgrades & Expansion</h2>
+
+                        <p>
+                            Our proposed roadmap for sustainable
+                            parking and connected urban mobility.
+                        </p>
+
+                    </div>
+
+                    <div class="future-grid">
+
+                        <div class="future-card">
+
+                            <span class="future-status">
+                                Planned
+                            </span>
+
+                            <h3>🏞 Community Parking Network</h3>
+
+                            <p>
+                                Convert suitable unused land
+                                into organized parking facilities
+                                through verified yearly lease
+                                partnerships.
+                            </p>
+
+                        </div>
+
+                        <div class="future-card">
+
+                            <span class="future-status">
+                                Planned
+                            </span>
+
+                            <h3>📍 GPS Parking Discovery</h3>
+
+                            <p>
+                                Help vehicle owners discover
+                                approved parking stations using
+                                location-based search and
+                                registered facility coordinates.
+                            </p>
+
+                        </div>
+
+                        <div class="future-card">
+
+                            <span class="future-status">
+                                Proposed Partnership
+                            </span>
+
+                            <h3>🚲 Bike-Sharing Integration</h3>
+
+                            <p>
+                                Collaborate with bike-sharing
+                                companies so customers can park
+                                their cars and continue shorter
+                                journeys using shared bicycles.
+                            </p>
+
+                        </div>
+
+                        <div class="future-card">
+
+                            <span class="future-status">
+                                Planned
+                            </span>
+
+                            <h3>☀ Solar-Powered Parking</h3>
+
+                            <p>
+                                Explore solar energy for parking
+                                lighting, monitoring equipment
+                                and station electronics, supported
+                                by grid electricity when required.
+                            </p>
+
+                        </div>
+
+                        <div class="future-card">
+
+                            <span class="future-status">
+                                Planned
+                            </span>
+
+                            <h3>🏙 Existing Station Integration</h3>
+
+                            <p>
+                                Connect independent parking
+                                operators to a common platform
+                                for location discovery and
+                                reservation management.
+                            </p>
+
+                        </div>
+
+                        <div class="future-card">
+
+                            <span class="future-status">
+                                Planned
+                            </span>
+
+                            <h3>📊 Intelligent Parking Analytics</h3>
+
+                            <p>
+                                Explore demand forecasting,
+                                occupancy trends and data-driven
+                                parking management for future
+                                network expansion.
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+                <!-- ==========================================
+                     ROLE BASED ASSISTANT
+                =========================================== -->
+
+                <section class="assistant-panel">
+
+                    <div class="assistant-header">
+
+                        <h3>
+
+                            🤖
+                            {{ 'ParkSphere Admin Assistant' if is_admin else 'ParkSphere Parking Assistant' }}
+
+                        </h3>
+
+                        <p>
+                            Parking help and guided support
+                        </p>
+
+                    </div>
+
+                    <div class="chat-feed"
+                         id="chatMessages"
+                         role="log"
+                         aria-live="polite">
+
+                        <div class="home-chat-bubble bot">
+
+                            {% if is_admin %}
+
+                                Welcome to the ParkSphere administration
+                                assistant. I can explain management
+                                services, site approval procedures,
+                                reports and QR verification.
+
+                            {% else %}
+
+                                Welcome to ParkSphere! I can help you
+                                understand parking reservations,
+                                demo payments, QR passes, checkout
+                                and parking partnership applications.
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                    <div class="quick-questions">
+
+                        {% if is_admin %}
+
+                            <button type="button"
+                                    class="question-chip"
+                                    data-question="How can I view platform revenue?">
+
+                                Revenue Reports
+
+                            </button>
+
+                            <button type="button"
+                                    class="question-chip"
+                                    data-question="How do I approve site applications?">
+
+                                Site Approvals
+
+                            </button>
+
+                            <button type="button"
+                                    class="question-chip"
+                                    data-question="How does QR verification work?">
+
+                                QR Verification
+
+                            </button>
+
+                        {% else %}
+
+                            <button type="button"
+                                    class="question-chip"
+                                    data-question="How do I book parking?">
+
+                                Book Parking
+
+                            </button>
+
+                            <button type="button"
+                                    class="question-chip"
+                                    data-question="How do I download my QR pass?">
+
+                                QR Pass
+
+                            </button>
+
+                            <button type="button"
+                                    class="question-chip"
+                                    data-question="How do I list my empty land?">
+
+                                List My Land
+
+                            </button>
+
+                            <button type="button"
+                                    class="question-chip"
+                                    data-question="How do I complete checkout?">
+
+                                Checkout
+
+                            </button>
+
+                        {% endif %}
+
+                    </div>
+
+                    <form class="chat-input-row"
+                          id="chatForm">
+
+                        <input type="text"
+                               id="chatMessageInput"
+                               maxlength="500"
+                               aria-label="Ask ParkSphere Assistant"
+                               placeholder="Ask about parking or site partnerships..."
+                               autocomplete="off"
+                               required>
+
+                        <button type="submit"
+                                class="primary-button"
+                                id="sendButton">
+
+                            Send →
+
+                        </button>
+
+                    </form>
+
+                    <div class="assistant-footer">
+
+                        This Home assistant provides local,
+                        predefined guidance without accessing
+                        private account records.
+
+                        <a href="/customer-care">
+                            Open full assistant →
+                        </a>
+
+                    </div>
+
+                </section>
+
+                <!-- ==========================================
+                     INFORMATION AND TIPS
+                =========================================== -->
+
+                <div class="information-grid">
+
+                    <div class="information-card">
+
+                        <h3>📢 Important Information</h3>
+
+                        <ul>
+
+                            <li>
+                                ParkSphere currently operates
+                                as a project prototype.
+                            </li>
+
+                            <li>
+                                All payment transactions are
+                                demonstrations.
+                            </li>
+
+                            <li>
+                                ENTRY and EXIT QR passes
+                                are verified separately.
+                            </li>
+
+                            <li>
+                                Proposed parking locations
+                                require administrative approval.
+                            </li>
+
+                        </ul>
+
+                    </div>
+
+                    <div class="information-card">
+
+                        <h3>
+
+                            {{ '💡 Administration Tips' if is_admin else '💡 Parking Tips' }}
+
+                        </h3>
+
+                        {% if is_admin %}
+
+                            <ul>
+
+                                <li>
+                                    Review pending site applications.
+                                </li>
+
+                                <li>
+                                    Protect private administrator
+                                    credentials.
+                                </li>
+
+                                <li>
+                                    Review recorded parking
+                                    and payment activity.
+                                </li>
+
+                                <li>
+                                    Verify sensor status before
+                                    relying on occupancy information.
+                                </li>
+
+                            </ul>
+
+                        {% else %}
+
+                            <ul>
+
+                                <li>
+                                    Reserve your parking space
+                                    before arriving.
+                                </li>
+
+                                <li>
+                                    Keep your ENTRY QR ready
+                                    for verification.
+                                </li>
+
+                                <li>
+                                    Do not share your personal
+                                    QR passes publicly.
+                                </li>
+
+                                <li>
+                                    Review your fare before
+                                    completing checkout.
+                                </li>
+
+                            </ul>
+
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+                <div class="demo-notice">
+
+                    <strong>Prototype Information:</strong>
+
+                    Parking statistics reflect the latest
+                    information supplied by the backend.
+                    QR authorization does not independently
+                    confirm physical barrier movement.
+                    Future expansion features are proposals,
+                    not currently operating commercial services.
+
+                </div>
+
+            {% endif %}
+
+            <div class="footer">
+
+                © 2026 ParkSphere • Smart Parking & Urban Mobility
+
+                <br>
+
+                Developed using Flask, SQLite and JavaScript
+
             </div>
+
         </div>
 
-        <!-- ANNOUNCEMENTS & PARKING TIPS -->
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; padding: 0 24px 24px;">
-            <div class="panel" style="margin:0;">
-                <h3><i class="fa-solid fa-bullhorn" style="color:#2563eb;"></i> Announcements</h3>
-                <ul style="list-style: none; padding: 0; line-height: 2;">
-                    <li><i class="fa-solid fa-circle-check" style="color:#22c55e;"></i> Parking Area A undergoes scheduled sensor checks Sundays 7 AM - 9 AM.</li>
-                    <li><i class="fa-solid fa-qrcode" style="color:#2563eb;"></i> Keep your generated QR code ready at the entry gate scanner.</li>
-                    <li><i class="fa-solid fa-bolt" style="color:#f59e0b;"></i> EV charging slots (Section B) are now online with standard rates.</li>
-                    <li><i class="fa-solid fa-microchip" style="color:#6366f1;"></i> Automated ANPR camera simulation active on gate test.</li>
-                </ul>
-            </div>
-
-            <div class="panel" style="margin:0;">
-                <h3><i class="fa-solid fa-lightbulb" style="color:#f59e0b;"></i> Parking Tips</h3>
-                <ul style="list-style: none; padding: 0; line-height: 2;">
-                    <li>✔ <strong>Pre-Book:</strong> Reserve your slot ahead of peak hours (10 AM - 1 PM).</li>
-                    <li>✔ <strong>Grace Period:</strong> 15-minute complimentary window allowed before check-in.</li>
-                    <li>✔ <strong>Paperless Entry:</strong> Display QR code on your smartphone at the scanner.</li>
-                    <li>✔ <strong>Support:</strong> AI Customer Care is available 24×7 for any transaction queries.</li>
-                </ul>
-            </div>
-        </div>
-
-        <!-- FOOTER -->
-        <div class="footer">
-            © 2026 Smart Parking Management System • Developed with Flask • SQLite • JavaScript<br>
-            Hardware Ready for Raspberry Pi 3B / ESP32 • Camera & Servo Barrier Gate Integration
-        </div>
     </div>
 
-    <script src="/static/js/script.js"></script>
+    <script>
+
+        "use strict";
+
+        // ==========================================
+        // ACCOUNT ROLE
+        // ==========================================
+
+        const IS_ADMIN = {{ (true if is_admin else false)|tojson }};
+
+        // ==========================================
+        // COMMON UTILITIES
+        // ==========================================
+
+        function setText(id, value) {
+
+            const element = document.getElementById(id);
+
+            if (element) {
+                element.textContent = value;
+            }
+        }
+
+        function updateClock() {
+
+            setText(
+                "currentTime",
+                new Date().toLocaleString("en-IN", {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hour12: true
+                })
+            );
+        }
+
+        // ==========================================
+        // LOCAL PARKING ASSISTANT
+        // ==========================================
+
+        const chatForm =
+            document.getElementById("chatForm");
+
+        const chatInput =
+            document.getElementById("chatMessageInput");
+
+        const chatMessages =
+            document.getElementById("chatMessages");
+
+        function appendMessage(message, role) {
+
+            if (!chatMessages) return;
+
+            const bubble =
+                document.createElement("div");
+
+            bubble.className =
+                "home-chat-bubble " +
+                (role === "user" ? "user" : "bot");
+
+            bubble.textContent = message;
+
+            chatMessages.appendChild(bubble);
+
+            chatMessages.scrollTop =
+                chatMessages.scrollHeight;
+        }
+
+        // ==========================================
+        // ROLE BASED GUIDANCE
+        // ==========================================
+
+        function getAssistantReply(message) {
+
+            const text =
+                message.toLowerCase().trim();
+
+            if (/\b(hello|hi|hey)\b/.test(text)) {
+
+                return "Hello! How can I help you with ParkSphere today?";
+            }
+
+            if (/revenue|earning|profit|income/.test(text)) {
+
+                if (IS_ADMIN) {
+
+                    return "Open Revenue & Reports to review " +
+                        "recorded platform demo payments and " +
+                        "booking analytics. This assistant does " +
+                        "not retrieve financial records.";
+                }
+
+                if (/land|site|lease|property/.test(text)) {
+
+                    return "The proposed partnership model allows " +
+                        "eligible property owners to apply for " +
+                        "yearly lease arrangements. Income depends " +
+                        "on approved commercial agreements.";
+                }
+
+                return "Platform revenue is restricted to authorized " +
+                    "administrators. You can review your own " +
+                    "transactions under My Payments.";
+            }
+
+            if (/approve|approval|application|request/.test(text)) {
+
+                if (IS_ADMIN) {
+
+                    return "Open Site Approvals to review submitted " +
+                        "land and parking station details. Ownership, " +
+                        "permissions and suitability must be verified " +
+                        "before approval.";
+                }
+
+                return "Open My Site Requests to review your " +
+                    "submitted applications. Applications require " +
+                    "administrative review before publication.";
+            }
+
+            if (/land|lease|property|list.*space|empty.*site/.test(text)) {
+
+                return "Open List Your Space and choose the unused " +
+                    "land option. Provide the site address, GPS " +
+                    "coordinates and relevant property details. " +
+                    "Your application will require review before " +
+                    "any proposed yearly lease agreement.";
+            }
+
+            if (/existing.*station|register.*station|parking operator/.test(text)) {
+
+                return "Existing parking operators can apply through " +
+                    "List Your Space by selecting the existing " +
+                    "parking station option. Submit the facility " +
+                    "address, GPS coordinates and parking capacity.";
+            }
+
+            if (/checkout|exit|vacate/.test(text)) {
+
+                return "Open Checkout, select your active booking " +
+                    "and review the final fare. Once slot vacancy " +
+                    "and payment eligibility are confirmed, " +
+                    "retrieve your EXIT QR pass for verification.";
+            }
+
+            if (/qr|scanner|verification/.test(text)) {
+
+                if (IS_ADMIN) {
+
+                    return "The shared ParkSphere scanner distinguishes " +
+                        "ENTRY and EXIT QR passes. Each pass must " +
+                        "satisfy backend validation and booking " +
+                        "eligibility checks.";
+                }
+
+                return "Open My QR Passes to download your available " +
+                    "ENTRY and EXIT passes. Eligible prepaid advance " +
+                    "bookings can receive both passes after initial " +
+                    "payment. Exit eligibility is checked separately.";
+            }
+
+            if (/payment|upi|charge|rate|fare|price/.test(text)) {
+
+                return "Parking charges depend on the configured " +
+                    "hourly rate and booking duration. Review your " +
+                    "booking or checkout page for the calculated " +
+                    "amount. All current payments are demonstrations.";
+            }
+
+            if (/available|availability|nearby|location|find parking/.test(text)) {
+
+                return "Open Available Slots for the latest recorded " +
+                    "slot information. Find Parking is intended " +
+                    "for discovering approved parking locations.";
+            }
+
+            if (/book|reserve|reservation/.test(text)) {
+
+                return "Open Book Parking, choose an available " +
+                    "slot, enter your vehicle details and select " +
+                    "the required duration. Complete the demo " +
+                    "payment to retrieve your eligible QR passes.";
+            }
+
+            if (/history|records/.test(text)) {
+
+                return IS_ADMIN
+                    ? "Open Booking Records to review authorized platform activity."
+                    : "Open My Bookings to review your personal parking history.";
+            }
+
+            if (/solar|bike|future|upgrade/.test(text)) {
+
+                return "ParkSphere's proposed expansion includes " +
+                    "solar-powered parking stations, bike-sharing " +
+                    "partnerships, GPS parking discovery and a " +
+                    "community parking network.";
+            }
+
+            return "I can provide guidance about parking bookings, " +
+                "QR passes, checkout, demo payments and site " +
+                "partnership applications. For account-specific " +
+                "information, open the relevant account page.";
+        }
+
+        function sendChatMessage(message) {
+
+            if (!chatInput || !chatMessages) return;
+
+            const text =
+                String(message || chatInput.value)
+                    .trim()
+                    .slice(0, 500);
+
+            if (!text) return;
+
+            appendMessage(text, "user");
+
+            chatInput.value = "";
+
+            appendMessage(
+                getAssistantReply(text),
+                "bot"
+            );
+        }
+
+        if (chatForm) {
+
+            chatForm.addEventListener(
+                "submit",
+                event => {
+
+                    event.preventDefault();
+
+                    sendChatMessage(chatInput.value);
+
+                }
+            );
+
+            document.querySelectorAll(
+                ".question-chip"
+            ).forEach(button => {
+
+                button.addEventListener(
+                    "click",
+                    () => {
+
+                        sendChatMessage(
+                            button.dataset.question
+                        );
+
+                    }
+                );
+
+            });
+
+        }
+
+        // ==========================================
+        // PROFILE DROPDOWN
+        // ==========================================
+
+        const profileButton =
+            document.getElementById("profileButton");
+
+        const profileDropdown =
+            document.getElementById("profileDropdown");
+
+        profileDropdown.style.display = "none";
+
+        profileButton.addEventListener("click", () => {
+
+            const open =
+                profileDropdown.style.display === "block";
+
+            profileDropdown.style.display =
+                open ? "none" : "block";
+
+            profileButton.setAttribute(
+                "aria-expanded",
+                String(!open)
+            );
+
+        });
+
+        // ==========================================
+        // MOBILE NAVIGATION
+        // ==========================================
+
+        const sidebar =
+            document.getElementById("sidebar");
+
+        const menuButton =
+            document.getElementById("menuButton");
+
+        menuButton.addEventListener("click", () => {
+
+            const open =
+                sidebar.classList.toggle("mobile-open");
+
+            menuButton.setAttribute(
+                "aria-expanded",
+                String(open)
+            );
+
+        });
+
+        document.addEventListener("click", event => {
+
+            if (!event.target.closest(".profile-container")) {
+
+                profileDropdown.style.display = "none";
+
+                profileButton.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+
+            }
+
+            if (!sidebar.contains(event.target) &&
+                !menuButton.contains(event.target)) {
+
+                sidebar.classList.remove("mobile-open");
+
+                menuButton.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+
+            }
+
+        });
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+
+        updateClock();
+
+        setInterval(updateClock, 1000);
+
+    </script>
+
 </body>
 </html>

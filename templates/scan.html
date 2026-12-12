@@ -1,209 +1,1762 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>ESP32 Gate Scanner - Smart Parking</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <!-- Lightweight HTML5 QR Code Scanner Library -->
-    <script src="https://unpkg.com/html5-qrcode"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#14213d">
+
+    <title>QR Scanner - ParkSphere</title>
+
+    <link rel="stylesheet" href="/static/css/style.css">
+
     <style>
-        * { margin:0; padding:0; box-sizing:border-box; font-family: 'Poppins', sans-serif; }
+        * {
+            box-sizing: border-box;
+        }
+
         body {
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .scanner-content {
+            max-width: 1250px;
+            margin: auto;
+            padding: 24px;
+        }
+
+        .scanner-banner {
+            background: linear-gradient(120deg, #14213d, #2454a4);
+            color: white;
+            padding: 26px;
+            border-radius: 16px;
+            margin-bottom: 24px;
+        }
+
+        .scanner-banner h1 {
+            font-size: 26px;
+            margin: 0 0 12px;
+        }
+
+        .scanner-banner p {
+            color: #dbeafe;
+            font-size: 14px;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .status-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 20px;
+        }
+
+        .status-card p {
+            font-size: 12px;
+            color: #64748b;
+            margin-bottom: 12px;
+        }
+
+        .status-card h3 {
+            font-size: 19px;
+            color: #14213d;
+            overflow-wrap: anywhere;
+        }
+
+        .scanner-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+            gap: 22px;
+            margin-bottom: 24px;
+        }
+
+        .scanner-panel {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 22px;
+            min-width: 0;
+        }
+
+        .scanner-panel h2 {
+            color: #14213d;
+            font-size: 19px;
+            margin: 0 0 18px;
+        }
+
+        .scanner-screen {
             background: #0f172a;
-            color: #fff;
-            min-height: 100vh;
+            color: white;
+            border-radius: 14px;
+            padding: 25px;
+            min-height: 300px;
             display: flex;
             flex-direction: column;
+            justify-content: center;
             align-items: center;
-            padding: 16px;
-        }
-        .header {
             text-align: center;
-            margin-bottom: 16px;
-            width: 100%;
-            max-width: 480px;
         }
-        .header h1 {
-            font-size: 20px;
-            color: #38bdf8;
+
+        .scan-frame {
+            width: 160px;
+            height: 160px;
+            position: relative;
+            border: 2px dashed #64748b;
+            border-radius: 16px;
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
-        }
-        .header p {
-            font-size: 13px;
+            margin-bottom: 22px;
+            font-size: 65px;
             color: #94a3b8;
         }
-        .reader-card {
-            width: 100%;
-            max-width: 480px;
-            background: #1e293b;
-            border-radius: 18px;
-            padding: 16px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            border: 1px solid #334155;
-            text-align: center;
+
+        .scanner-screen h3 {
+            color: white;
+            font-size: 19px;
+            margin-bottom: 10px;
         }
-        #qr-reader {
-            width: 100%;
-            border-radius: 12px;
-            overflow: hidden;
-            border: 2px dashed #38bdf8;
-            background: #0f172a;
+
+        .scanner-screen p {
+            color: #94a3b8;
+            font-size: 13px;
+            line-height: 1.7;
         }
-        .status-box {
-            margin-top: 16px;
-            padding: 14px;
-            border-radius: 12px;
-            font-size: 14px;
-            font-weight: 600;
+
+        .connection-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
             background: #334155;
             color: #e2e8f0;
-            transition: 0.3s;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-top: 18px;
         }
-        .status-box.open {
-            background: #16a34a;
-            color: white;
-            animation: pulse 0.5s infinite alternate;
+
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            background: #94a3b8;
+            border-radius: 50%;
         }
-        .status-box.error {
-            background: #dc2626;
-            color: white;
+
+        .connection-status.online .status-dot {
+            background: #22c55e;
         }
-        @keyframes pulse {
-            from { transform: scale(1); }
-            to { transform: scale(1.02); }
+
+        .connection-status.offline .status-dot {
+            background: #ef4444;
         }
-        .info-card {
-            margin-top: 16px;
-            width: 100%;
-            max-width: 480px;
-            background: #1e293b;
+
+        .result-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 20px;
+        }
+
+        .result-box.success {
+            background: #f0fdf4;
+            border-color: #86efac;
+        }
+
+        .result-box.rejected {
+            background: #fef2f2;
+            border-color: #fca5a5;
+        }
+
+        .result-box h3 {
+            font-size: 18px;
+            color: #14213d;
+            margin: 0 0 10px;
+        }
+
+        .result-box p {
+            font-size: 13px;
+            line-height: 1.7;
+            color: #475569;
+            overflow-wrap: anywhere;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 13px 0;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+        }
+
+        .detail-row span {
+            color: #64748b;
+        }
+
+        .detail-row strong {
+            color: #14213d;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+        .pass-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .pass-card {
+            background: white;
+            border: 1px solid #e2e8f0;
             border-radius: 14px;
-            padding: 14px;
-            font-size: 12.5px;
-            color: #94a3b8;
-            line-height: 1.6;
-            border: 1px solid #334155;
+            overflow: hidden;
         }
-        .btn-test {
-            margin-top: 12px;
-            width: 100%;
-            padding: 12px;
+
+        .pass-heading {
+            padding: 18px;
+            color: white;
+        }
+
+        .entry-heading {
+            background: #166534;
+        }
+
+        .exit-heading {
+            background: #1d4ed8;
+        }
+
+        .pass-heading h3 {
+            margin: 0;
+            font-size: 19px;
+        }
+
+        .pass-body {
+            padding: 20px;
+        }
+
+        .pass-body p {
+            color: #475569;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+
+        .duration {
+            font-size: 28px;
+            font-weight: bold;
+            color: #14213d;
+            margin: 14px 0;
+        }
+
+        .pass-body ul {
+            padding-left: 20px;
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.9;
+        }
+
+        .notice {
+            padding: 16px;
+            background: #eff6ff;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.8;
+            margin-bottom: 22px;
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .toolbar span {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .scanner-button {
+            display: inline-block;
+            border: none;
+            padding: 11px 16px;
+            border-radius: 9px;
             background: #2563eb;
             color: white;
-            border: none;
-            border-radius: 10px;
-            font-size: 14px;
+            text-decoration: none;
+            font-size: 13px;
             font-weight: 600;
             cursor: pointer;
         }
-        .btn-test:active {
-            background: #1d4ed8;
+
+        .scanner-button.secondary {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .scanner-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        .scanner-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+            min-width: 650px;
+        }
+
+        .scanner-table th {
+            background: #f8fafc;
+            color: #475569;
+            text-align: left;
+            padding: 13px;
+        }
+
+        .scanner-table td {
+            padding: 14px 13px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #334155;
+        }
+
+        .verified {
+            color: #15803d !important;
+            font-weight: 600;
+        }
+
+        .rejected {
+            color: #b91c1c !important;
+            font-weight: 600;
+        }
+
+        .empty-state {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 45px 20px;
+            text-align: center;
+        }
+
+        .empty-state h2 {
+            color: #14213d;
+            margin: 15px 0;
+        }
+
+        .empty-state p {
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.8;
+            margin-bottom: 22px;
+        }
+
+        .nav-icon {
+            display: inline-block;
+            width: 24px;
+            text-align: center;
+            margin-right: 5px;
+        }
+
+        .mobile-menu-button {
+            display: none;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 1000px) {
+            .status-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .scanner-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .mobile-menu-button {
+                display: inline-block;
+            }
+
+            .sidebar {
+                display: none !important;
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                width: 250px;
+                height: 100dvh;
+                overflow-y: auto;
+                z-index: 1000;
+            }
+
+            .sidebar.mobile-open {
+                display: block !important;
+            }
+
+            .main {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+
+            .topbar {
+                padding: 12px !important;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            .topbar h2 {
+                font-size: 17px;
+            }
+
+            .scanner-content {
+                padding: 12px;
+            }
+
+            .scanner-banner {
+                padding: 20px;
+            }
+
+            .scanner-banner h1 {
+                font-size: 22px;
+            }
+
+            .pass-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .status-card {
+                padding: 15px;
+            }
+
+            .scanner-panel {
+                padding: 16px;
+            }
         }
     </style>
 </head>
+
 <body>
 
-    <div class="header">
-        <h1><i class="fa-solid fa-microchip"></i> ESP32 Gate Scanner</h1>
-        <p>Your Phone Camera as Entrance Barrier Scanner</p>
-    </div>
+    {% set is_admin = user and (user.role|lower == 'admin') %}
 
-    <div class="reader-card">
-        <div id="qr-reader"></div>
+    <!-- SIDEBAR -->
 
-        <div id="statusBox" class="status-box">
-            <i class="fa-solid fa-camera"></i> Point camera at any QR Code...
+    <div class="sidebar" id="sidebar">
+
+        <div class="logo">
+            🅿<br>
+            ParkSphere
         </div>
 
-        <button class="btn-test" onclick="simulateDummyScan()">
-            <i class="fa-solid fa-play"></i> Simulate Dummy Scan (Open Gate Now)
-        </button>
+        <div class="menu">
+
+            <a href="/home">
+                <span class="nav-icon">⌂</span> Home
+            </a>
+
+            <a href="/dashboard">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+
+            {% if is_admin %}
+
+                <a href="/parking">
+                    <span class="nav-icon">🅿</span>
+                    Parking Management
+                </a>
+
+                <a href="/reports">
+                    <span class="nav-icon">📊</span>
+                    Revenue & Reports
+                </a>
+
+                <a href="/history">
+                    <span class="nav-icon">◷</span>
+                    Booking Records
+                </a>
+
+                <a href="/scan" class="active">
+                    <span class="nav-icon">▣</span>
+                    QR Scanner
+                </a>
+
+                <a href="/admin/requests">
+                    <span class="nav-icon">📋</span>
+                    Site Approvals
+                </a>
+
+            {% elif user %}
+
+                <a href="/find-parking">Find Parking</a>
+                <a href="/slotbooking">Book Parking</a>
+                <a href="/parking">Available Slots</a>
+                <a href="/payment">My Payments</a>
+                <a href="/qr">My QR Passes</a>
+                <a href="/history">My Bookings</a>
+                <a href="/exit">Checkout</a>
+                <a href="/list-space">List Your Space</a>
+                <a href="/my-requests">My Site Requests</a>
+
+            {% endif %}
+
+            {% if user %}
+
+                <a href="/customer-care">
+                    <span class="nav-icon">🤖</span>
+                    ParkSphere Assistant
+                </a>
+
+                <a href="/settings">
+                    <span class="nav-icon">⚙</span> Settings
+                </a>
+
+                <a href="/logout">
+                    <span class="nav-icon">↪</span> Logout
+                </a>
+
+            {% else %}
+
+                <a href="/login">Login</a>
+
+            {% endif %}
+
+        </div>
+
     </div>
 
-    <div class="info-card">
-        <strong><i class="fa-solid fa-circle-info" style="color:#38bdf8;"></i> How This Prototype Works:</strong>
-        <ul style="margin-left: 18px; margin-top: 6px;">
-            <li>Hold your phone camera up to the QR pass on your laptop screen.</li>
-            <li>Scanning any QR pass (or dummy QR) signals the Flask server.</li>
-            <li>Flask triggers the <strong>ESP32</strong> over Wi-Fi, turning on the LED and opening the barrier servo for 5 seconds!</li>
-        </ul>
+    <!-- MAIN -->
+
+    <div class="main">
+
+        <div class="topbar">
+
+            <button type="button"
+                    class="mobile-menu-button"
+                    id="menuButton"
+                    aria-label="Toggle navigation"
+                    aria-expanded="false">
+                ☰
+            </button>
+
+            <div class="topbar-left">
+
+                <h2>QR Verification Monitor</h2>
+
+                <div class="topbar-time" id="currentTime">
+                    Loading...
+                </div>
+
+            </div>
+
+            <div class="profile-container">
+
+                <button type="button"
+                        class="profile-btn"
+                        id="profileButton"
+                        aria-expanded="false">
+
+                    {{ '🛡' if is_admin else '👤' }}
+
+                    {{ user.username if user else 'Guest' }}
+
+                    ▾
+
+                </button>
+
+                <div class="profile-dropdown"
+                     id="profileDropdown">
+
+                    <div class="profile-header">
+
+                        <h3>
+                            {{ user.username if user else 'Guest' }}
+                        </h3>
+
+                        <p>
+                            {{ 'Administrator' if is_admin else ('User' if user else 'Guest') }}
+                        </p>
+
+                    </div>
+
+                    <hr>
+
+                    {% if user %}
+
+                        <a href="/settings">Profile Settings</a>
+
+                        <a href="/logout" style="color:#ef4444;">
+                            Logout
+                        </a>
+
+                    {% else %}
+
+                        <a href="/login">Login</a>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="scanner-content">
+
+            {% if not user %}
+
+                <section class="empty-state">
+
+                    <div style="font-size:45px;">🔑</div>
+
+                    <h2>Login Required</h2>
+
+                    <p>
+                        Sign in with an authorized
+                        administrator account.
+                    </p>
+
+                    <a href="/login" class="scanner-button">
+                        Login
+                    </a>
+
+                </section>
+
+            {% elif not is_admin %}
+
+                <section class="empty-state">
+
+                    <div style="font-size:45px;">🔒</div>
+
+                    <h2>Administrator Access Required</h2>
+
+                    <p>
+                        Scanner monitoring is restricted to
+                        administrators. Your personal parking
+                        passes are available in My QR Passes.
+                    </p>
+
+                    <a href="/qr" class="scanner-button">
+                        My QR Passes
+                    </a>
+
+                </section>
+
+            {% else %}
+
+                <section class="scanner-banner">
+
+                    <h1>▣ ParkSphere Smart QR Scanner</h1>
+
+                    <p>
+                        Monitor entry and exit pass verification
+                        from the Raspberry Pi single-camera
+                        parking station.
+                    </p>
+
+                </section>
+
+                <div class="toolbar">
+
+                    <span id="refreshStatus" role="status">
+                        Connecting to monitoring service...
+                    </span>
+
+                    <div>
+
+                        <button type="button"
+                                id="refreshButton"
+                                class="scanner-button secondary">
+
+                            ↻ Refresh
+
+                        </button>
+
+                        <a href="/dashboard"
+                           class="scanner-button">
+
+                            Dashboard
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+                <!-- CONNECTION STATISTICS -->
+
+                <div class="status-grid">
+
+                    <article class="status-card">
+
+                        <p>Raspberry Pi Controller</p>
+
+                        <h3 id="controllerStatus">Unknown</h3>
+
+                    </article>
+
+                    <article class="status-card">
+
+                        <p>IP Webcam Status</p>
+
+                        <h3 id="cameraStatus">Unknown</h3>
+
+                    </article>
+
+                    <article class="status-card">
+
+                        <p>Verified Passes Today</p>
+
+                        <h3 id="verifiedCount">—</h3>
+
+                    </article>
+
+                    <article class="status-card">
+
+                        <p>Rejected Passes Today</p>
+
+                        <h3 id="rejectedCount">—</h3>
+
+                    </article>
+
+                </div>
+
+                <!-- SCANNER MONITOR -->
+
+                <div class="scanner-grid">
+
+                    <section class="scanner-panel">
+
+                        <h2>Single-Camera Scanner</h2>
+
+                        <div class="scanner-screen">
+
+                            <div class="scan-frame">▣</div>
+
+                            <h3 id="scannerHeading">
+                                Waiting for scanner status
+                            </h3>
+
+                            <p id="scannerMessage">
+
+                                QR recognition is handled by
+                                the Raspberry Pi controller
+                                using the phone's IP Webcam stream.
+
+                            </p>
+
+                            <div class="connection-status"
+                                 id="connectionStatus">
+
+                                <span class="status-dot"></span>
+
+                                <span id="connectionText">
+                                    Status unknown
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                        <p style="font-size:12px;color:#64748b;line-height:1.8;margin-top:15px;">
+
+                            This is a monitoring interface,
+                            not a live camera preview.
+                            No browser camera permission
+                            is required.
+
+                        </p>
+
+                    </section>
+
+                    <!-- LATEST VERIFICATION -->
+
+                    <section class="scanner-panel">
+
+                        <h2>Latest QR Verification</h2>
+
+                        <div class="result-box"
+                             id="resultBox"
+                             aria-live="polite">
+
+                            <h3 id="resultTitle">
+                                No verification loaded
+                            </h3>
+
+                            <p id="resultMessage">
+                                Waiting for scanner activity.
+                            </p>
+
+                        </div>
+
+                        <div class="detail-row">
+
+                            <span>Pass Type</span>
+
+                            <strong id="passType">—</strong>
+
+                        </div>
+
+                        <div class="detail-row">
+
+                            <span>Booking ID</span>
+
+                            <strong id="bookingId">—</strong>
+
+                        </div>
+
+                        <div class="detail-row">
+
+                            <span>Vehicle Number</span>
+
+                            <strong id="vehicleNumber">—</strong>
+
+                        </div>
+
+                        <div class="detail-row">
+
+                            <span>Parking Slot</span>
+
+                            <strong id="slotNumber">—</strong>
+
+                        </div>
+
+                        <div class="detail-row">
+
+                            <span>Verification Time</span>
+
+                            <strong id="scanTime">—</strong>
+
+                        </div>
+
+                        <div class="detail-row">
+
+                            <span>Authorization Duration</span>
+
+                            <strong id="authorizationDuration">
+                                —
+                            </strong>
+
+                        </div>
+
+                    </section>
+
+                </div>
+
+                <!-- ENTRY AND EXIT INFORMATION -->
+
+                <div class="pass-grid">
+
+                    <article class="pass-card">
+
+                        <div class="pass-heading entry-heading">
+
+                            <h3>↳ ENTRY Verification</h3>
+
+                        </div>
+
+                        <div class="pass-body">
+
+                            <p>Configured test authorization duration</p>
+
+                            <div class="duration">5 seconds</div>
+
+                            <ul>
+
+                                <li>Valid ENTRY pass required.</li>
+
+                                <li>Reservation payment must be recorded.</li>
+
+                                <li>Booking must be eligible for entry.</li>
+
+                                <li>Previously used passes are rejected.</li>
+
+                            </ul>
+
+                        </div>
+
+                    </article>
+
+                    <article class="pass-card">
+
+                        <div class="pass-heading exit-heading">
+
+                            <h3>↗ EXIT Verification</h3>
+
+                        </div>
+
+                        <div class="pass-body">
+
+                            <p>Configured test authorization duration</p>
+
+                            <div class="duration">60 seconds</div>
+
+                            <ul>
+
+                                <li>Valid EXIT pass required.</li>
+
+                                <li>Entry must already be recorded.</li>
+
+                                <li>Parking and vacancy must be recorded.</li>
+
+                                <li>Outstanding fare must be settled.</li>
+
+                                <li>Previously used passes are rejected.</li>
+
+                            </ul>
+
+                        </div>
+
+                    </article>
+
+                </div>
+
+                <div class="notice">
+
+                    <strong>Prototype verification mode</strong>
+
+                    <br>
+
+                    A successful QR verification indicates
+                    server authorization only. It does not
+                    confirm physical barrier movement or
+                    vehicle passage.
+
+                    Physical hardware testing must be
+                    supervised separately.
+
+                </div>
+
+                <!-- RECENT SCANNER ACTIVITY -->
+
+                <section class="scanner-panel">
+
+                    <h2>Recent Scanner Activity</h2>
+
+                    <p style="font-size:12px;color:#64748b;margin-bottom:18px;">
+
+                        Recent verification results.
+                        Private QR tokens are not displayed.
+
+                    </p>
+
+                    <div class="table-wrapper">
+
+                        <table class="scanner-table">
+
+                            <thead>
+
+                                <tr>
+
+                                    <th>Time</th>
+
+                                    <th>Pass Type</th>
+
+                                    <th>Booking</th>
+
+                                    <th>Vehicle</th>
+
+                                    <th>Slot</th>
+
+                                    <th>Result</th>
+
+                                </tr>
+
+                            </thead>
+
+                            <tbody id="scanHistory">
+
+                                <tr>
+
+                                    <td colspan="6">
+
+                                        Waiting for verification records...
+
+                                    </td>
+
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <div style="margin-top:20px;">
+
+                        <a href="/history"
+                           class="scanner-button secondary">
+
+                            View Booking Records
+
+                        </a>
+
+                    </div>
+
+                </section>
+
+            {% endif %}
+
+            <div class="footer">
+
+                © 2026 ParkSphere • QR Verification Monitor
+
+                <br>
+
+                Academic Project Prototype
+
+            </div>
+
+        </div>
+
     </div>
 
     <script>
-        let isProcessing = false;
 
-        // Audio Beep
-        function playBeep() {
-            try {
-                const ctx = new (window.AudioContext || window.webkitAudioContext)();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = "sine";
-                osc.frequency.value = 880;
-                gain.gain.value = 0.2;
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                setTimeout(() => osc.stop(), 200);
-            } catch(e) {}
-        }
+        "use strict";
 
-        async function onScanSuccess(decodedText, decodedResult) {
-            if (isProcessing) return;
-            isProcessing = true;
-            playBeep();
+        const element = id => document.getElementById(id);
 
-            const status = document.getElementById("statusBox");
-            status.className = "status-box open";
-            status.innerHTML = `<i class="fa-solid fa-door-open"></i> QR Detected! Opening ESP32 Gate...`;
+        function setText(id, value) {
 
-            try {
-                const res = await fetch("/api/gate/scan", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ qr_data: decodedText })
-                });
-                const data = await res.json();
-                status.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${data.message || 'Gate Opened! Barrier Arm UP'}`;
-            } catch (err) {
-                status.className = "status-box error";
-                status.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Error communicating with gate`;
+            const target = element(id);
+
+            if (target) {
+
+                target.textContent =
+                    value === null ||
+                    value === undefined ||
+                    value === ""
+                        ? "—"
+                        : String(value);
+
             }
 
-            setTimeout(() => {
-                status.className = "status-box";
-                status.innerHTML = `<i class="fa-solid fa-camera"></i> Ready for next vehicle scan...`;
-                isProcessing = false;
-            }, 6000);
         }
 
-        function simulateDummyScan() {
-            onScanSuccess("SMART-PARK:DUMMY-SCANNER-TEST", null);
+        // =====================================
+        // CLOCK
+        // =====================================
+
+        function updateClock() {
+
+            setText(
+
+                "currentTime",
+
+                new Date().toLocaleString("en-IN", {
+
+                    weekday: "short",
+
+                    day: "numeric",
+
+                    month: "short",
+
+                    year: "numeric",
+
+                    hour: "2-digit",
+
+                    minute: "2-digit",
+
+                    second: "2-digit",
+
+                    hour12: true
+
+                })
+
+            );
+
         }
 
-        // Initialize Camera Scanner
-        window.addEventListener("DOMContentLoaded", () => {
-            const html5QrCode = new Html5Qrcode("qr-reader");
-            const config = { fps: 10, qrbox: { width: 220, height: 220 } };
+        updateClock();
 
-            html5QrCode.start(
-                { facingMode: "environment" },
-                config,
-                onScanSuccess
-            ).catch(err => {
-                console.warn("Front camera fallback:", err);
-                html5QrCode.start({ facingMode: "user" }, config, onScanSuccess)
-                    .catch(e => {
-                        document.getElementById("statusBox").innerHTML =
-                            "Camera access restricted. Use the 'Simulate Dummy Scan' button below!";
-                    });
-            });
+        setInterval(updateClock, 1000);
+
+        // =====================================
+        // PROFILE MENU
+        // =====================================
+
+        const profileButton = element("profileButton");
+
+        const profileDropdown = element("profileDropdown");
+
+        profileDropdown.style.display = "none";
+
+        profileButton.addEventListener("click", () => {
+
+            const open =
+                profileDropdown.style.display === "block";
+
+            profileDropdown.style.display =
+                open ? "none" : "block";
+
+            profileButton.setAttribute(
+                "aria-expanded",
+                String(!open)
+            );
+
         });
+
+        // =====================================
+        // MOBILE NAVIGATION
+        // =====================================
+
+        const sidebar = element("sidebar");
+
+        const menuButton = element("menuButton");
+
+        menuButton.addEventListener("click", () => {
+
+            const open =
+                sidebar.classList.toggle("mobile-open");
+
+            menuButton.setAttribute(
+                "aria-expanded",
+                String(open)
+            );
+
+        });
+
+        document.addEventListener("click", event => {
+
+            if (!event.target.closest(".profile-container")) {
+
+                profileDropdown.style.display = "none";
+
+                profileButton.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+
+            }
+
+            if (
+                !sidebar.contains(event.target) &&
+                !menuButton.contains(event.target)
+            ) {
+
+                sidebar.classList.remove("mobile-open");
+
+                menuButton.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+
+            }
+
+        });
+
+        {% if is_admin %}
+
+        // =====================================
+        // MONITORING CONFIGURATION
+        // =====================================
+
+        const REFRESH_INTERVAL = 2000;
+
+        let requestInProgress = false;
+
+        let refreshTimer = null;
+
+        // =====================================
+        // CONNECTION STATUS
+        // =====================================
+
+        function statusLabel(value) {
+
+            if (value === true) return "Online";
+
+            if (value === false) return "Offline";
+
+            return "Unknown";
+
+        }
+
+        function updateConnection(data) {
+
+            const controllerOnline =
+                data.controller_online === true;
+
+            const cameraOnline =
+                data.camera_online === true;
+
+            setText(
+                "controllerStatus",
+                statusLabel(data.controller_online)
+            );
+
+            setText(
+                "cameraStatus",
+                statusLabel(data.camera_online)
+            );
+
+            const connection =
+                element("connectionStatus");
+
+            connection.className = "connection-status";
+
+            if (controllerOnline && cameraOnline) {
+
+                connection.classList.add("online");
+
+                setText(
+                    "connectionText",
+                    "Scanner online"
+                );
+
+                setText(
+                    "scannerHeading",
+                    "Scanner connected"
+                );
+
+                setText(
+                    "scannerMessage",
+                    "The controller reports an active camera connection."
+                );
+
+            } else if (
+                data.controller_online === false ||
+                data.camera_online === false
+            ) {
+
+                connection.classList.add("offline");
+
+                setText(
+                    "connectionText",
+                    "Scanner unavailable"
+                );
+
+                setText(
+                    "scannerHeading",
+                    "Scanner connection unavailable"
+                );
+
+                setText(
+                    "scannerMessage",
+                    "Check the Raspberry Pi controller and IP Webcam connection."
+                );
+
+            } else {
+
+                setText(
+                    "connectionText",
+                    "Status unknown"
+                );
+
+                setText(
+                    "scannerHeading",
+                    "Waiting for controller status"
+                );
+
+                setText(
+                    "scannerMessage",
+                    "Scanner connectivity has not been confirmed."
+                );
+
+            }
+
+        }
+
+        // =====================================
+        // LATEST VERIFICATION
+        // =====================================
+
+        function renderLatestScan(scan) {
+
+            const box = element("resultBox");
+
+            box.className = "result-box";
+
+            if (!scan || typeof scan !== "object") {
+
+                setText(
+                    "resultTitle",
+                    "No verification recorded"
+                );
+
+                setText(
+                    "resultMessage",
+                    "Waiting for a QR verification result."
+                );
+
+                [
+                    "passType",
+                    "bookingId",
+                    "vehicleNumber",
+                    "slotNumber",
+                    "scanTime",
+                    "authorizationDuration"
+
+                ].forEach(id => setText(id, "—"));
+
+                return;
+
+            }
+
+            if (scan.verified === true) {
+
+                box.classList.add("success");
+
+                setText(
+                    "resultTitle",
+                    "✓ QR Verification Successful"
+                );
+
+            } else if (scan.verified === false) {
+
+                box.classList.add("rejected");
+
+                setText(
+                    "resultTitle",
+                    "QR Verification Rejected"
+                );
+
+            } else {
+
+                setText(
+                    "resultTitle",
+                    "Verification status unknown"
+                );
+
+            }
+
+            setText(
+                "resultMessage",
+                scan.message || "No additional details."
+            );
+
+            setText(
+                "passType",
+                scan.pass_type
+            );
+
+            setText(
+                "bookingId",
+                scan.booking_id
+                    ? "#BK-" + scan.booking_id
+                    : "—"
+            );
+
+            setText(
+                "vehicleNumber",
+                scan.vehicle_number
+            );
+
+            setText(
+                "slotNumber",
+                scan.slot_number
+            );
+
+            setText(
+                "scanTime",
+                scan.scanned_at
+            );
+
+            const duration =
+                scan.authorization_duration;
+
+            setText(
+
+                "authorizationDuration",
+
+                scan.verified === true &&
+                Number.isFinite(duration) &&
+                duration > 0
+
+                    ? duration + " seconds"
+
+                    : "—"
+
+            );
+
+        }
+
+        // =====================================
+        // SCANNER HISTORY
+        // =====================================
+
+        function renderHistory(records) {
+
+            const table = element("scanHistory");
+
+            table.replaceChildren();
+
+            if (
+                !Array.isArray(records) ||
+                records.length === 0
+            ) {
+
+                const row = table.insertRow();
+
+                const cell = row.insertCell();
+
+                cell.colSpan = 6;
+
+                cell.textContent =
+                    "No scanner records available.";
+
+                return;
+
+            }
+
+            records.slice(0, 20).forEach(item => {
+
+                if (!item || typeof item !== "object") {
+
+                    return;
+
+                }
+
+                const row = table.insertRow();
+
+                const values = [
+
+                    item.scanned_at,
+
+                    item.pass_type,
+
+                    item.booking_id
+                        ? "#BK-" + item.booking_id
+                        : "—",
+
+                    item.vehicle_number,
+
+                    item.slot_number
+
+                ];
+
+                values.forEach(value => {
+
+                    row.insertCell().textContent =
+                        value === null ||
+                        value === undefined ||
+                        value === ""
+
+                            ? "—"
+
+                            : String(value);
+
+                });
+
+                const result = row.insertCell();
+
+                if (item.verified === true) {
+
+                    result.textContent = "Verified";
+
+                    result.className = "verified";
+
+                } else if (item.verified === false) {
+
+                    result.textContent = "Rejected";
+
+                    result.className = "rejected";
+
+                } else {
+
+                    result.textContent = "Unknown";
+
+                }
+
+            });
+
+        }
+
+        // =====================================
+        // UNAVAILABLE MONITORING STATE
+        // =====================================
+
+        function showUnavailable(message) {
+
+            updateConnection({});
+
+            setText("verifiedCount", "—");
+
+            setText("rejectedCount", "—");
+
+            renderLatestScan(null);
+
+            renderHistory([]);
+
+            setText("refreshStatus", message);
+
+            setText(
+                "scannerHeading",
+                "Monitoring unavailable"
+            );
+
+            setText(
+                "scannerMessage",
+                "Current scanner information could not be verified."
+            );
+
+        }
+
+        // =====================================
+        // FETCH SCANNER STATUS
+        // =====================================
+
+        async function refreshScanner() {
+
+            if (requestInProgress) return;
+
+            requestInProgress = true;
+
+            const button = element("refreshButton");
+
+            button.disabled = true;
+
+            const controller = new AbortController();
+
+            const timeout = setTimeout(
+
+                () => controller.abort(),
+
+                5000
+
+            );
+
+            try {
+
+                const response = await fetch(
+
+                    "/api/admin/scanner-status",
+
+                    {
+
+                        method: "GET",
+
+                        credentials: "same-origin",
+
+                        cache: "no-store",
+
+                        headers: {
+                            "Accept": "application/json"
+                        },
+
+                        signal: controller.signal
+
+                    }
+
+                );
+
+                if (response.status === 401) {
+
+                    stopAutoRefresh();
+
+                    window.location.replace("/login");
+
+                    return;
+
+                }
+
+                if (response.status === 403) {
+
+                    stopAutoRefresh();
+
+                    showUnavailable(
+                        "Administrator authorization required."
+                    );
+
+                    return;
+
+                }
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        "Monitoring service unavailable"
+                    );
+
+                }
+
+                const data = await response.json();
+
+                if (
+                    !data ||
+                    data.success !== true
+                ) {
+
+                    throw new Error(
+                        "Invalid monitoring response"
+                    );
+
+                }
+
+                updateConnection(data);
+
+                setText(
+
+                    "verifiedCount",
+
+                    Number.isInteger(data.verified_today) &&
+                    data.verified_today >= 0
+
+                        ? data.verified_today
+
+                        : "—"
+
+                );
+
+                setText(
+
+                    "rejectedCount",
+
+                    Number.isInteger(data.rejected_today) &&
+                    data.rejected_today >= 0
+
+                        ? data.rejected_today
+
+                        : "—"
+
+                );
+
+                renderLatestScan(data.latest_scan);
+
+                renderHistory(data.recent_scans);
+
+                setText(
+
+                    "refreshStatus",
+
+                    "Last checked: " +
+                    new Date().toLocaleTimeString("en-IN")
+
+                );
+
+            } catch (error) {
+
+                showUnavailable(
+                    "Monitoring service unavailable. Retrying..."
+                );
+
+            } finally {
+
+                clearTimeout(timeout);
+
+                requestInProgress = false;
+
+                button.disabled = false;
+
+            }
+
+        }
+
+        // =====================================
+        // AUTOMATIC REFRESH
+        // =====================================
+
+        function startAutoRefresh() {
+
+            if (refreshTimer !== null) return;
+
+            refreshScanner();
+
+            refreshTimer = setInterval(
+
+                refreshScanner,
+
+                REFRESH_INTERVAL
+
+            );
+
+        }
+
+        function stopAutoRefresh() {
+
+            if (refreshTimer !== null) {
+
+                clearInterval(refreshTimer);
+
+                refreshTimer = null;
+
+            }
+
+        }
+
+        element("refreshButton").addEventListener(
+
+            "click",
+
+            refreshScanner
+
+        );
+
+        document.addEventListener(
+
+            "visibilitychange",
+
+            () => {
+
+                if (document.hidden) {
+
+                    stopAutoRefresh();
+
+                } else {
+
+                    startAutoRefresh();
+
+                }
+
+            }
+
+        );
+
+        window.addEventListener(
+
+            "pagehide",
+
+            stopAutoRefresh
+
+        );
+
+        window.addEventListener(
+
+            "pageshow",
+
+            () => {
+
+                if (!document.hidden) {
+
+                    startAutoRefresh();
+
+                }
+
+            }
+
+        );
+
+        if (!document.hidden) {
+
+            startAutoRefresh();
+
+        }
+
+        {% endif %}
+
     </script>
+
 </body>
 </html>

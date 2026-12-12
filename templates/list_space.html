@@ -1,0 +1,1752 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>List Your Space - ParkSphere</title>
+
+    <link rel="stylesheet" href="/static/css/style.css">
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .content {
+            max-width: 1200px;
+            margin: auto;
+            padding: 24px;
+        }
+
+        .banner {
+            background: linear-gradient(120deg, #14213d, #2454a4);
+            color: white;
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 24px;
+        }
+
+        .banner h1 {
+            font-size: 28px;
+            margin: 0 0 12px;
+        }
+
+        .banner p {
+            color: #dbeafe;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .space-panel {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .space-panel h2 {
+            color: #14213d;
+            font-size: 20px;
+            margin: 0 0 14px;
+        }
+
+        .description {
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+
+        .type-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .type-card {
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 18px;
+            background: #f8fafc;
+            cursor: pointer;
+        }
+
+        .type-card.selected {
+            border-color: #2563eb;
+            background: #eff6ff;
+        }
+
+        .type-card input {
+            accent-color: #2563eb;
+        }
+
+        .type-card strong {
+            display: block;
+            color: #14213d;
+            font-size: 15px;
+            margin: 10px 0;
+        }
+
+        .type-card small {
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.7;
+        }
+
+        .field {
+            margin-bottom: 18px;
+        }
+
+        .field label {
+            display: block;
+            color: #334155;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .field input,
+        .field select,
+        .field textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            background: white;
+            color: #14213d;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .field input:focus,
+        .field select:focus,
+        .field textarea:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37,99,235,.12);
+        }
+
+        .field textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .field small {
+            display: block;
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 7px;
+            line-height: 1.7;
+        }
+
+        .field-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .section-heading {
+            font-size: 16px;
+            color: #14213d;
+            margin: 24px 0 18px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .space-btn {
+            display: inline-block;
+            padding: 12px 18px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .space-btn.secondary {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .space-btn:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 15px;
+        }
+
+        .notice {
+            background: #eff6ff;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 13px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+
+        .warning {
+            background: #fffbeb;
+            border-color: #fde68a;
+            color: #92400e;
+        }
+
+        .alert-box {
+            padding: 14px;
+            border-radius: 9px;
+            margin: 16px 0;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .alert-box.error {
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+
+        .alert-box.success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .consent {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            color: #475569;
+            font-size: 12px;
+            line-height: 1.8;
+            margin: 20px 0;
+        }
+
+        .consent input {
+            accent-color: #2563eb;
+            margin-top: 4px;
+        }
+
+        .process-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 15px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .process-step:last-child {
+            border-bottom: none;
+        }
+
+        .step-number {
+            display: grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: #dbeafe;
+            color: #1d4ed8;
+            font-weight: bold;
+        }
+
+        .process-step strong {
+            color: #14213d;
+            font-size: 14px;
+        }
+
+        .process-step p {
+            color: #64748b;
+            font-size: 12px;
+            line-height: 1.7;
+            margin: 6px 0;
+        }
+
+        .benefit {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+        }
+
+        .benefit h3 {
+            font-size: 15px;
+            color: #14213d;
+            margin: 8px 0;
+        }
+
+        .benefit p {
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.7;
+        }
+
+        .mobile-menu-button {
+            display: none;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+        }
+
+        @media (max-width: 1000px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+
+            .mobile-menu-button {
+                display: inline-block;
+            }
+
+            .sidebar {
+                display: none !important;
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                width: 250px;
+                height: 100dvh;
+                overflow-y: auto;
+                z-index: 1000;
+            }
+
+            .sidebar.mobile-open {
+                display: block !important;
+            }
+
+            .main {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+
+            .topbar {
+                padding: 12px !important;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            .topbar h2 {
+                font-size: 17px;
+            }
+
+            .content {
+                padding: 12px;
+            }
+
+            .space-panel {
+                padding: 16px;
+            }
+
+            .banner {
+                padding: 20px;
+            }
+
+            .banner h1 {
+                font-size: 23px;
+            }
+
+            .field-grid,
+            .type-grid {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+{% set is_admin = user and (user.role|lower == 'admin') %}
+
+<!-- SIDEBAR -->
+
+<div class="sidebar" id="sidebar">
+
+    <div class="logo">
+        🅿<br>
+        ParkSphere
+    </div>
+
+    <div class="menu">
+
+        <a href="/home">⌂ Home</a>
+        <a href="/dashboard">▦ Dashboard</a>
+
+        {% if is_admin %}
+
+            <a href="/parking">🅿 Parking Management</a>
+            <a href="/reports">📊 Revenue & Reports</a>
+            <a href="/history">◷ Booking Records</a>
+            <a href="/scan">▣ QR Scanner</a>
+            <a href="/admin/requests">📋 Site Approvals</a>
+
+        {% elif user %}
+
+            <a href="/find-parking">📍 Find Parking</a>
+            <a href="/slotbooking">📅 Book Parking</a>
+            <a href="/parking">🅿 Available Slots</a>
+            <a href="/payment">₹ My Payments</a>
+            <a href="/qr">▣ My QR Passes</a>
+            <a href="/history">◷ My Bookings</a>
+            <a href="/exit">↗ Checkout</a>
+            <a href="/list-space" class="active">🏞 List Your Space</a>
+            <a href="/my-requests">📋 My Site Requests</a>
+
+        {% endif %}
+
+        {% if user %}
+
+            <a href="/customer-care">🤖 ParkSphere Assistant</a>
+            <a href="/settings">⚙ Settings</a>
+            <a href="/logout">↪ Logout</a>
+
+        {% else %}
+
+            <a href="/login">Login</a>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+<!-- MAIN CONTENT -->
+
+<div class="main">
+
+    <div class="topbar">
+
+        <button type="button"
+                id="menuButton"
+                class="mobile-menu-button"
+                aria-label="Toggle navigation"
+                aria-expanded="false">
+            ☰
+        </button>
+
+        <div class="topbar-left">
+            <h2>🏞 List Your Parking Space</h2>
+            <div class="topbar-time" id="currentTime"></div>
+        </div>
+
+        <div class="profile-container">
+
+            <button type="button"
+                    class="profile-btn"
+                    id="profileButton"
+                    aria-expanded="false">
+
+                👤 {{ user.username if user else 'Guest' }} ▾
+
+            </button>
+
+            <div class="profile-dropdown"
+                 id="profileDropdown"
+                 style="display:none;">
+
+                <div class="profile-header">
+
+                    <h3>{{ user.username if user else 'Guest' }}</h3>
+
+                    <p>
+                        {{ 'Administrator' if is_admin else ('User' if user else 'Guest') }}
+                    </p>
+
+                </div>
+
+                <hr>
+
+                {% if user %}
+
+                    <a href="/settings">Profile Settings</a>
+                    <a href="/logout" style="color:#ef4444;">Logout</a>
+
+                {% else %}
+
+                    <a href="/login">Login</a>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="content">
+
+        {% if not user %}
+
+            <section class="space-panel">
+
+                <h2>Login Required</h2>
+
+                <p class="description">
+                    Sign in to submit a parking space application.
+                </p>
+
+                <a href="/login" class="space-btn">Login</a>
+
+            </section>
+
+        {% elif is_admin %}
+
+            <section class="space-panel">
+
+                <h2>Administrator Portal</h2>
+
+                <p class="description">
+                    Review submitted applications through
+                    the administrator approval center.
+                </p>
+
+                <a href="/admin/requests" class="space-btn">
+                    Review Applications
+                </a>
+
+            </section>
+
+        {% else %}
+
+            <section class="banner">
+
+                <h1>Turn Empty Spaces into Opportunities.</h1>
+
+                <p>
+                    Help reduce urban parking problems by
+                    proposing vacant land or registering
+                    your existing parking station with ParkSphere.
+                </p>
+
+                <a href="/my-requests"
+                   class="space-btn secondary">
+                    Track My Applications →
+                </a>
+
+            </section>
+
+            <div class="layout">
+
+                <!-- APPLICATION FORM -->
+
+                <section class="space-panel">
+
+                    <h2>Submit Your Property Details</h2>
+
+                    <p class="description">
+                        Choose an application type and provide
+                        the property information for review.
+                    </p>
+
+                    <form id="spaceForm">
+
+                        <div class="type-grid">
+
+                            <label class="type-card selected">
+
+                                <input type="radio"
+                                       name="requestType"
+                                       value="LAND_LEASE"
+                                       checked>
+
+                                <strong>🏞 Vacant Land Leasing</strong>
+
+                                <small>
+                                    Propose unused land for
+                                    parking development under
+                                    a yearly lease agreement.
+                                </small>
+
+                            </label>
+
+                            <label class="type-card">
+
+                                <input type="radio"
+                                       name="requestType"
+                                       value="EXISTING_STATION">
+
+                                <strong>🅿 Existing Parking Station</strong>
+
+                                <small>
+                                    Apply to make your existing
+                                    parking facility discoverable
+                                    through ParkSphere.
+                                </small>
+
+                            </label>
+
+                        </div>
+
+                        <div class="notice" id="typeNotice"></div>
+
+                        <h3 class="section-heading">
+                            Property Information
+                        </h3>
+
+                        <div class="field">
+
+                            <label for="propertyName">
+                                Property / Station Name
+                            </label>
+
+                            <input type="text"
+                                   id="propertyName"
+                                   maxlength="150"
+                                   placeholder="Enter property or station name"
+                                   required>
+
+                        </div>
+
+                        <div class="field">
+
+                            <label for="ownerName">
+                                Applicant Name
+                            </label>
+
+                            <input type="text"
+                                   id="ownerName"
+                                   maxlength="100"
+                                   value="{{ user.username }}"
+                                   required>
+
+                        </div>
+
+                        <div class="field">
+
+                            <label for="contactNumber">
+                                Contact Number (Optional)
+                            </label>
+
+                            <input type="tel"
+                                   id="contactNumber"
+                                   maxlength="15"
+                                   value="{{ user.phone or '' }}"
+                                   placeholder="Contact number">
+
+                            <small>
+                                Used for application review.
+                                Not intended for public display.
+                            </small>
+
+                        </div>
+
+                        <div class="field">
+
+                            <label for="ownership">
+                                Applicant Relationship
+                            </label>
+
+                            <select id="ownership" required>
+
+                                <option value="">
+                                    Select relationship
+                                </option>
+
+                                <option value="OWNER">
+                                    Property Owner
+                                </option>
+
+                                <option value="AUTHORIZED">
+                                    Authorized Representative
+                                </option>
+
+                                <option value="OPERATOR">
+                                    Parking Station Operator
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- LOCATION -->
+
+                        <h3 class="section-heading">
+                            📍 Property Location
+                        </h3>
+
+                        <div class="field">
+
+                            <label for="address">
+                                Complete Property Address
+                            </label>
+
+                            <textarea id="address"
+                                      maxlength="500"
+                                      placeholder="Street, area and nearby landmark"
+                                      required></textarea>
+
+                        </div>
+
+                        <div class="field-grid">
+
+                            <div class="field">
+
+                                <label for="city">City</label>
+
+                                <input type="text"
+                                       id="city"
+                                       maxlength="100"
+                                       placeholder="Enter city"
+                                       required>
+
+                            </div>
+
+                            <div class="field">
+
+                                <label for="state">State</label>
+
+                                <input type="text"
+                                       id="state"
+                                       maxlength="100"
+                                       value="Karnataka"
+                                       required>
+
+                            </div>
+
+                        </div>
+
+                        <div class="field">
+
+                            <label for="pincode">PIN Code</label>
+
+                            <input type="text"
+                                   id="pincode"
+                                   inputmode="numeric"
+                                   pattern="[0-9]{6}"
+                                   maxlength="6"
+                                   placeholder="6-digit PIN code"
+                                   required>
+
+                        </div>
+
+                        <div class="notice">
+
+                            Enter the coordinates of the proposed
+                            parking property, not your personal
+                            location unless you are at the property.
+
+                            You may enter coordinates manually
+                            or use the GPS option below.
+
+                        </div>
+
+                        <div class="field-grid">
+
+                            <div class="field">
+
+                                <label for="latitude">
+                                    Latitude
+                                </label>
+
+                                <input type="number"
+                                       id="latitude"
+                                       min="-90"
+                                       max="90"
+                                       step="any"
+                                       placeholder="Latitude"
+                                       required>
+
+                            </div>
+
+                            <div class="field">
+
+                                <label for="longitude">
+                                    Longitude
+                                </label>
+
+                                <input type="number"
+                                       id="longitude"
+                                       min="-180"
+                                       max="180"
+                                       step="any"
+                                       placeholder="Longitude"
+                                       required>
+
+                            </div>
+
+                        </div>
+
+                        <button type="button"
+                                class="space-btn secondary"
+                                id="gpsButton">
+
+                            📍 Use Current GPS Location
+
+                        </button>
+
+                        <p id="gpsStatus"
+                           class="description"
+                           role="status">
+
+                            Manual coordinates are supported
+                            when browser GPS is unavailable.
+
+                        </p>
+
+                        <!-- LAND LEASE FIELDS -->
+
+                        <div id="landFields">
+
+                            <h3 class="section-heading">
+                                Land & Lease Proposal
+                            </h3>
+
+                            <div class="field">
+
+                                <label for="landArea">
+                                    Available Land Area (sq. ft.)
+                                </label>
+
+                                <input type="number"
+                                       id="landArea"
+                                       min="1"
+                                       max="100000000"
+                                       step="any"
+                                       placeholder="Enter land area"
+                                       required>
+
+                            </div>
+
+                            <div class="field">
+
+                                <label for="annualRent">
+                                    Proposed Annual Rent (₹)
+                                </label>
+
+                                <input type="number"
+                                       id="annualRent"
+                                       min="0"
+                                       max="100000000"
+                                       step="0.01"
+                                       placeholder="Expected yearly rent"
+                                       required>
+
+                            </div>
+
+                            <div class="field">
+
+                                <label for="leaseYears">
+                                    Proposed Lease Duration
+                                </label>
+
+                                <select id="leaseYears">
+
+                                    <option value="1">1 Year</option>
+                                    <option value="2">2 Years</option>
+                                    <option value="3">3 Years</option>
+                                    <option value="5">5 Years</option>
+
+                                </select>
+
+                                <small>
+                                    This is a proposal only.
+                                    No binding agreement is
+                                    created by submission.
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                        <!-- EXISTING STATION FIELDS -->
+
+                        <div id="stationFields" hidden>
+
+                            <h3 class="section-heading">
+                                Existing Station Details
+                            </h3>
+
+                            <div class="field">
+
+                                <label for="capacity">
+                                    Total Parking Capacity
+                                </label>
+
+                                <input type="number"
+                                       id="capacity"
+                                       min="1"
+                                       max="100000"
+                                       step="1"
+                                       placeholder="Number of parking spaces"
+                                       disabled>
+
+                            </div>
+
+                            <div class="field">
+
+                                <label for="stationRate">
+                                    Current Hourly Charge (₹)
+                                </label>
+
+                                <input type="number"
+                                       id="stationRate"
+                                       min="0"
+                                       max="10000"
+                                       step="0.01"
+                                       placeholder="Hourly parking charge"
+                                       disabled>
+
+                            </div>
+
+                            <div class="field">
+
+                                <label for="operatingHours">
+                                    Operating Hours
+                                </label>
+
+                                <input type="text"
+                                       id="operatingHours"
+                                       maxlength="100"
+                                       placeholder="e.g. 8 AM - 10 PM"
+                                       disabled>
+
+                            </div>
+
+                        </div>
+
+                        <!-- COMMON DETAILS -->
+
+                        <h3 class="section-heading">
+                            Additional Information
+                        </h3>
+
+                        <div class="field">
+
+                            <label for="roadAccess">
+                                Road Accessibility
+                            </label>
+
+                            <select id="roadAccess" required>
+
+                                <option value="">
+                                    Select road accessibility
+                                </option>
+
+                                <option value="MAIN_ROAD">
+                                    Main Road
+                                </option>
+
+                                <option value="COMMERCIAL_AREA">
+                                    Commercial / Busy Area
+                                </option>
+
+                                <option value="RESIDENTIAL">
+                                    Residential Area
+                                </option>
+
+                                <option value="OTHER">
+                                    Other
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="field">
+
+                            <label for="notes">
+                                Additional Notes (Optional)
+                            </label>
+
+                            <textarea id="notes"
+                                      maxlength="1000"
+                                      placeholder="Describe the property, accessibility or nearby facilities"></textarea>
+
+                        </div>
+
+                        <div class="notice warning">
+
+                            ParkSphere is currently an academic
+                            prototype. Submitting this application
+                            does not create a legal lease, guarantee
+                            earnings or authorize financial transactions.
+
+                        </div>
+
+                        <label class="consent">
+
+                            <input type="checkbox"
+                                   id="consent"
+                                   required>
+
+                            <span>
+                                I confirm that I am authorized
+                                to submit this property information
+                                and understand that it will be
+                                reviewed by the administrator.
+                                Approved property details and
+                                coordinates may appear in the
+                                parking directory.
+                            </span>
+
+                        </label>
+
+                        <div id="formAlert"
+                             class="alert-box"
+                             role="status"
+                             hidden></div>
+
+                        <button type="submit"
+                                id="submitButton"
+                                class="space-btn submit-btn">
+
+                            Submit Application for Approval
+
+                        </button>
+
+                    </form>
+
+                </section>
+
+                <!-- INFORMATION SECTION -->
+
+                <div>
+
+                    <section class="space-panel">
+
+                        <h2>How It Works</h2>
+
+                        <div class="process-step">
+
+                            <div class="step-number">1</div>
+
+                            <div>
+                                <strong>Submit Your Property</strong>
+                                <p>
+                                    Provide property details,
+                                    address and GPS coordinates.
+                                </p>
+                            </div>
+
+                        </div>
+
+                        <div class="process-step">
+
+                            <div class="step-number">2</div>
+
+                            <div>
+                                <strong>Administrator Review</strong>
+                                <p>
+                                    ParkSphere reviews the
+                                    submitted application.
+                                </p>
+                            </div>
+
+                        </div>
+
+                        <div class="process-step">
+
+                            <div class="step-number">3</div>
+
+                            <div>
+                                <strong>Approval Decision</strong>
+                                <p>
+                                    Track your pending, approved
+                                    or rejected application.
+                                </p>
+                            </div>
+
+                        </div>
+
+                        <div class="process-step">
+
+                            <div class="step-number">4</div>
+
+                            <div>
+                                <strong>Parking Network Expansion</strong>
+                                <p>
+                                    Approved existing stations
+                                    can appear in the parking
+                                    directory. Vacant land requires
+                                    further development.
+                                </p>
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                    <section class="space-panel">
+
+                        <h2>Proposed Business Model</h2>
+
+                        <div class="benefit">
+
+                            <div style="font-size:26px;">🏞</div>
+
+                            <h3>Property Owners</h3>
+
+                            <p>
+                                Potential yearly rental income
+                                from unused land, subject to
+                                future agreements.
+                            </p>
+
+                        </div>
+
+                        <div class="benefit">
+
+                            <div style="font-size:26px;">🚗</div>
+
+                            <h3>Vehicle Users</h3>
+
+                            <p>
+                                Discover more parking locations
+                                and reduce time spent searching
+                                for parking spaces.
+                            </p>
+
+                        </div>
+
+                        <div class="benefit">
+
+                            <div style="font-size:26px;">₹</div>
+
+                            <h3>ParkSphere Platform</h3>
+
+                            <p>
+                                Proposed platform service fees
+                                from participating parking
+                                facilities in a future commercial
+                                implementation.
+                            </p>
+
+                        </div>
+
+                        <div class="benefit">
+
+                            <div style="font-size:26px;">🌱</div>
+
+                            <h3>Smarter Cities</h3>
+
+                            <p>
+                                Better land utilization and
+                                potentially less traffic caused
+                                by vehicles searching for parking.
+                            </p>
+
+                        </div>
+
+                        <div class="notice">
+                            Revenue sharing and lease execution
+                            are future upgrades, not active
+                            financial services.
+                        </div>
+
+                    </section>
+
+                    <section class="space-panel">
+
+                        <h2>Already Applied?</h2>
+
+                        <p class="description">
+                            View your submitted applications
+                            and administrator decisions.
+                        </p>
+
+                        <a href="/my-requests" class="space-btn">
+                            Track My Applications
+                        </a>
+
+                    </section>
+
+                </div>
+
+            </div>
+
+        {% endif %}
+
+        <div class="footer">
+            © 2026 ParkSphere • Parking Network Expansion
+            <br>
+            Academic Project Prototype
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+"use strict";
+
+const element = id => document.getElementById(id);
+
+// CLOCK
+
+function updateClock() {
+
+    element("currentTime").textContent =
+        new Date().toLocaleString("en-IN", {
+            timeZone: "Asia/Kolkata"
+        });
+
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+
+// NAVIGATION
+
+const sidebar = element("sidebar");
+const menuButton = element("menuButton");
+const profileButton = element("profileButton");
+const profileDropdown = element("profileDropdown");
+
+menuButton.addEventListener("click", () => {
+
+    const open = sidebar.classList.toggle("mobile-open");
+
+    menuButton.setAttribute(
+        "aria-expanded",
+        String(open)
+    );
+
+});
+
+profileButton.addEventListener("click", () => {
+
+    const open =
+        profileDropdown.style.display === "block";
+
+    profileDropdown.style.display =
+        open ? "none" : "block";
+
+    profileButton.setAttribute(
+        "aria-expanded",
+        String(!open)
+    );
+
+});
+
+document.addEventListener("click", event => {
+
+    if (!event.target.closest(".profile-container")) {
+
+        profileDropdown.style.display = "none";
+
+        profileButton.setAttribute(
+            "aria-expanded",
+            "false"
+        );
+
+    }
+
+    if (
+        !sidebar.contains(event.target) &&
+        !menuButton.contains(event.target)
+    ) {
+
+        sidebar.classList.remove("mobile-open");
+
+        menuButton.setAttribute(
+            "aria-expanded",
+            "false"
+        );
+
+    }
+
+});
+
+{% if user and not is_admin %}
+
+const csrfToken =
+    {{ csrf_token_value|default('', true)|tojson }};
+
+let submitting = false;
+let submitted = false;
+let uncertainSubmission = false;
+
+// APPLICATION TYPE
+
+function getRequestType() {
+
+    return document.querySelector(
+        'input[name="requestType"]:checked'
+    ).value;
+
+}
+
+function updateRequestType() {
+
+    const land = getRequestType() === "LAND_LEASE";
+
+    element("landFields").hidden = !land;
+    element("stationFields").hidden = land;
+
+    ["landArea", "annualRent", "leaseYears"]
+        .forEach(id => {
+
+            element(id).disabled = !land;
+            element(id).required = land;
+
+        });
+
+    ["capacity", "stationRate", "operatingHours"]
+        .forEach(id => {
+
+            element(id).disabled = land;
+            element(id).required = !land;
+
+        });
+
+    document.querySelectorAll(".type-card")
+        .forEach(card => {
+
+            card.classList.toggle(
+                "selected",
+                card.querySelector("input").checked
+            );
+
+        });
+
+    element("typeNotice").textContent = land
+
+        ? "Propose your vacant land for a future yearly parking lease."
+
+        : "Register your existing parking station for administrator review.";
+
+}
+
+// GPS LOCATION
+
+element("gpsButton").addEventListener("click", () => {
+
+    const status = element("gpsStatus");
+
+    if (!window.isSecureContext || !navigator.geolocation) {
+
+        status.textContent =
+            "GPS is unavailable on this connection. " +
+            "Please enter the property coordinates manually.";
+
+        return;
+
+    }
+
+    const confirmed = window.confirm(
+        "Are you currently at the proposed parking property? " +
+        "Your current coordinates will be entered into this application."
+    );
+
+    if (!confirmed) return;
+
+    element("gpsButton").disabled = true;
+
+    status.textContent =
+        "Waiting for location permission...";
+
+    navigator.geolocation.getCurrentPosition(
+
+        position => {
+
+            element("latitude").value =
+                position.coords.latitude.toFixed(6);
+
+            element("longitude").value =
+                position.coords.longitude.toFixed(6);
+
+            status.textContent =
+                "Location received. Please verify that it " +
+                "matches the proposed property. Approximate " +
+                "accuracy: " +
+                Math.round(position.coords.accuracy) +
+                " metres.";
+
+            element("gpsButton").disabled = false;
+
+        },
+
+        error => {
+
+            status.textContent =
+                "Unable to obtain GPS location. " +
+                "Enter the coordinates manually.";
+
+            element("gpsButton").disabled = false;
+
+        },
+
+        {
+            enableHighAccuracy: true,
+            timeout: 12000,
+            maximumAge: 0
+        }
+
+    );
+
+});
+
+// ALERTS
+
+function showAlert(message, success = false) {
+
+    const box = element("formAlert");
+
+    box.textContent = message;
+
+    box.className =
+        "alert-box " + (success ? "success" : "error");
+
+    box.hidden = false;
+
+}
+
+// SUBMIT APPLICATION
+
+element("spaceForm").addEventListener(
+    "submit",
+    async event => {
+
+        event.preventDefault();
+
+        if (
+            submitting ||
+            submitted ||
+            uncertainSubmission
+        ) return;
+
+        element("formAlert").hidden = true;
+
+        const requestType = getRequestType();
+
+        const latitude = Number(element("latitude").value);
+        const longitude = Number(element("longitude").value);
+
+        const contactNumber =
+            element("contactNumber").value.trim();
+
+        if (
+            !element("latitude").value ||
+            !element("longitude").value ||
+            !Number.isFinite(latitude) ||
+            !Number.isFinite(longitude) ||
+            latitude < -90 ||
+            latitude > 90 ||
+            longitude < -180 ||
+            longitude > 180
+        ) {
+
+            showAlert("Please enter valid property coordinates.");
+
+            return;
+
+        }
+
+        if (
+            contactNumber &&
+            !/^\+?[0-9]{10,14}$/.test(contactNumber)
+        ) {
+
+            showAlert("Please enter a valid contact number.");
+
+            return;
+
+        }
+
+        if (!/^[0-9]{6}$/.test(element("pincode").value)) {
+
+            showAlert("Please enter a valid six-digit PIN code.");
+
+            return;
+
+        }
+
+        if (!element("consent").checked) {
+
+            showAlert("Please confirm your authorization.");
+
+            return;
+
+        }
+
+        const payload = {
+
+            request_type: requestType,
+
+            property_name:
+                element("propertyName").value.trim(),
+
+            owner_name:
+                element("ownerName").value.trim(),
+
+            contact_number: contactNumber,
+
+            ownership:
+                element("ownership").value,
+
+            address:
+                element("address").value.trim(),
+
+            city:
+                element("city").value.trim(),
+
+            state:
+                element("state").value.trim(),
+
+            pincode:
+                element("pincode").value.trim(),
+
+            latitude: latitude,
+
+            longitude: longitude,
+
+            road_access:
+                element("roadAccess").value,
+
+            notes:
+                element("notes").value.trim(),
+
+            consent: true
+
+        };
+
+        if (
+            !payload.property_name ||
+            !payload.owner_name ||
+            !payload.address ||
+            !payload.city ||
+            !payload.state
+        ) {
+
+            showAlert("Please complete all required fields.");
+
+            return;
+
+        }
+
+        if (requestType === "LAND_LEASE") {
+
+            payload.land_area_sqft =
+                Number(element("landArea").value);
+
+            payload.proposed_annual_rent =
+                Number(element("annualRent").value);
+
+            payload.lease_years =
+                Number(element("leaseYears").value);
+
+            if (
+                !Number.isFinite(payload.land_area_sqft) ||
+                payload.land_area_sqft <= 0 ||
+                !Number.isFinite(payload.proposed_annual_rent) ||
+                payload.proposed_annual_rent < 0 ||
+                ![1, 2, 3, 5].includes(payload.lease_years)
+            ) {
+
+                showAlert("Please enter valid lease details.");
+
+                return;
+
+            }
+
+        } else {
+
+            payload.parking_capacity =
+                Number(element("capacity").value);
+
+            payload.hourly_rate =
+                Number(element("stationRate").value);
+
+            payload.operating_hours =
+                element("operatingHours").value.trim();
+
+            if (
+                !Number.isSafeInteger(payload.parking_capacity) ||
+                payload.parking_capacity <= 0 ||
+                !Number.isFinite(payload.hourly_rate) ||
+                payload.hourly_rate < 0 ||
+                !payload.operating_hours
+            ) {
+
+                showAlert("Please enter valid parking station details.");
+
+                return;
+
+            }
+
+        }
+
+        submitting = true;
+
+        const button = element("submitButton");
+
+        button.disabled = true;
+        button.textContent = "Submitting Application...";
+
+        const controller = new AbortController();
+
+        const timeout = setTimeout(
+            () => controller.abort(),
+            15000
+        );
+
+        try {
+
+            const headers = {
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            };
+
+            if (csrfToken) {
+
+                headers["X-CSRF-Token"] = csrfToken;
+
+            }
+
+            const response = await fetch("/api/site-requests", {
+
+                method: "POST",
+
+                credentials: "same-origin",
+
+                headers: headers,
+
+                body: JSON.stringify(payload),
+
+                signal: controller.signal
+
+            });
+
+            if (response.status === 401) {
+
+                window.location.replace("/login");
+
+                return;
+
+            }
+
+            if (response.status === 403) {
+
+                showAlert(
+                    "You are not authorized to submit this application."
+                );
+
+                return;
+
+            }
+
+            const data = await response.json();
+
+            if (response.status >= 500) {
+
+                throw new Error("Submission result uncertain.");
+
+            }
+
+            if (!response.ok || data.success !== true) {
+
+                showAlert(
+                    data.error ||
+                    "Unable to submit application."
+                );
+
+                return;
+
+            }
+
+            submitted = true;
+
+            showAlert(
+                "Application submitted successfully. " +
+                "It is awaiting administrator review.",
+                true
+            );
+
+            button.textContent = "Application Submitted";
+
+            setTimeout(() => {
+
+                window.location.assign("/my-requests");
+
+            }, 1500);
+
+        } catch (error) {
+
+            uncertainSubmission = true;
+
+            showAlert(
+                "Submission could not be confirmed. " +
+                "Check My Site Requests before trying again."
+            );
+
+        } finally {
+
+            clearTimeout(timeout);
+
+            submitting = false;
+
+            button.disabled =
+                submitted || uncertainSubmission;
+
+            if (!submitted) {
+
+                button.textContent =
+                    "Submit Application for Approval";
+
+            }
+
+        }
+
+    }
+);
+
+// INITIALIZATION
+
+document.querySelectorAll('input[name="requestType"]')
+    .forEach(input => {
+
+        input.addEventListener(
+            "change",
+            updateRequestType
+        );
+
+    });
+
+const params =
+    new URLSearchParams(window.location.search);
+
+if (params.get("type") === "EXISTING_STATION") {
+
+    document.querySelector(
+        'input[name="requestType"][value="EXISTING_STATION"]'
+    ).checked = true;
+
+}
+
+updateRequestType();
+
+{% endif %}
+
+</script>
+
+</body>
+</html>

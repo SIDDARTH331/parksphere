@@ -1,126 +1,2165 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Parking Slots - Smart Parking</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <meta name="theme-color" content="#14213d">
+
+    <title>Parking Slots - ParkSphere</title>
+
     <link rel="stylesheet" href="/static/css/style.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .parking-content {
+            max-width: 1500px;
+            margin: auto;
+            padding: 24px;
+        }
+
+        /* PAGE HEADER */
+
+        .parking-banner {
+            background: linear-gradient(120deg, #14213d, #2454a4);
+            color: white;
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 22px;
+        }
+
+        .parking-banner h1 {
+            font-size: 26px;
+            margin: 0 0 12px;
+        }
+
+        .parking-banner p {
+            color: #dbeafe;
+            font-size: 13px;
+            line-height: 1.8;
+            margin: 0;
+        }
+
+        .banner-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .connection-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.12);
+            padding: 9px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .connection-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: #fbbf24;
+        }
+
+        .connection-dot.connected {
+            background: #4ade80;
+        }
+
+        .connection-dot.disconnected {
+            background: #f87171;
+        }
+
+        .last-refresh {
+            font-size: 12px;
+            color: #dbeafe;
+        }
+
+        /* STATISTICS */
+
+        .parking-stats {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .parking-stat {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 18px;
+        }
+
+        .stat-label {
+            color: #64748b;
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+
+        .stat-number {
+            font-size: 29px;
+            font-weight: 700;
+            color: #14213d;
+        }
+
+        .available-text {
+            color: #15803d;
+        }
+
+        .occupied-text {
+            color: #dc2626;
+        }
+
+        .reserved-text {
+            color: #b45309;
+        }
+
+        .unknown-text {
+            color: #64748b;
+        }
+
+        /* FILTER TOOLBAR */
+
+        .parking-toolbar {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 22px;
+        }
+
+        .toolbar-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .toolbar-top h2 {
+            font-size: 17px;
+            color: #14213d;
+            margin: 0;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .parking-button {
+            display: inline-block;
+            padding: 10px 16px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+        }
+
+        .primary-button {
+            background: #2563eb;
+            color: white;
+        }
+
+        .primary-button:hover {
+            background: #1d4ed8;
+        }
+
+        .secondary-button {
+            background: white;
+            color: #475569;
+            border-color: #cbd5e1;
+        }
+
+        .secondary-button:hover {
+            background: #f1f5f9;
+        }
+
+        .filter-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .filter-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .filter-button {
+            background: white;
+            border: 1px solid #cbd5e1;
+            color: #475569;
+            padding: 9px 13px;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .filter-button.active {
+            background: #eff6ff;
+            border-color: #2563eb;
+            color: #1d4ed8;
+            font-weight: 600;
+        }
+
+        .slot-search {
+            width: 240px;
+            max-width: 100%;
+            padding: 11px 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            outline: none;
+            font-size: 13px;
+        }
+
+        .slot-search:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
+        }
+
+        /* PARKING ZONES */
+
+        .parking-zone {
+            margin-bottom: 28px;
+        }
+
+        .zone-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .zone-heading h2 {
+            color: #14213d;
+            font-size: 18px;
+            margin: 0;
+        }
+
+        .zone-count {
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        .slot-grid {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fill, minmax(190px, 1fr));
+            gap: 15px;
+        }
+
+        /* SLOT CARDS */
+
+        .parking-slot-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-top: 4px solid #94a3b8;
+            border-radius: 14px;
+            padding: 17px;
+            min-width: 0;
+        }
+
+        .parking-slot-card.available {
+            border-top-color: #22c55e;
+        }
+
+        .parking-slot-card.occupied {
+            border-top-color: #ef4444;
+        }
+
+        .parking-slot-card.reserved {
+            border-top-color: #f59e0b;
+        }
+
+        .parking-slot-card.unknown {
+            border-top-color: #94a3b8;
+        }
+
+        .slot-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .slot-number {
+            font-size: 19px;
+            font-weight: 700;
+            color: #14213d;
+        }
+
+        .slot-status {
+            font-size: 10px;
+            font-weight: 600;
+            padding: 6px 9px;
+            border-radius: 20px;
+        }
+
+        .status-available {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-occupied {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status-reserved {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-unknown {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .slot-visual {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 90px;
+            border: 2px dashed #cbd5e1;
+            border-radius: 10px;
+            margin-bottom: 14px;
+            font-size: 40px;
+        }
+
+        .available .slot-visual {
+            background: #f0fdf4;
+            border-color: #86efac;
+        }
+
+        .occupied .slot-visual {
+            background: #fef2f2;
+            border-color: #fca5a5;
+        }
+
+        .reserved .slot-visual {
+            background: #fffbeb;
+            border-color: #fcd34d;
+        }
+
+        .unknown .slot-visual {
+            background: #f8fafc;
+        }
+
+        .slot-type {
+            color: #64748b;
+            font-size: 12px;
+            margin-bottom: 14px;
+            text-align: center;
+        }
+
+        .slot-action {
+            width: 100%;
+        }
+
+        .disabled-button {
+            background: #f1f5f9;
+            color: #64748b;
+            border-color: #e2e8f0;
+            cursor: not-allowed;
+        }
+
+        /* ADMIN SENSOR INFORMATION */
+
+        .sensor-details {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 9px;
+            padding: 11px;
+            margin-bottom: 12px;
+        }
+
+        .sensor-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 11px;
+            color: #64748b;
+        }
+
+        .sensor-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .sensor-row strong {
+            color: #334155;
+        }
+
+        .sensor-time {
+            font-size: 10px;
+            color: #64748b;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+
+        .sensor-fresh {
+            color: #15803d !important;
+        }
+
+        .sensor-stale {
+            color: #b45309 !important;
+        }
+
+        /* NOTICES */
+
+        .parking-notice {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 11px;
+            padding: 15px;
+            color: #1e40af;
+            font-size: 12px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+
+        .connection-warning {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-radius: 11px;
+            padding: 15px;
+            color: #92400e;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 20px;
+        }
+
+        .empty-state {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 35px 20px;
+            text-align: center;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .empty-icon {
+            font-size: 35px;
+            margin-bottom: 12px;
+        }
+
+        /* LEGEND */
+
+        .parking-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 18px;
+            padding: 16px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            margin-bottom: 22px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12px;
+            color: #475569;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        /* NAVIGATION */
+
+        .nav-icon {
+            display: inline-block;
+            width: 24px;
+            text-align: center;
+            margin-right: 5px;
+        }
+
+        .mobile-menu-button {
+            display: none;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.65;
+        }
+
+        button:focus-visible,
+        a:focus-visible {
+            outline: 3px solid #60a5fa;
+            outline-offset: 3px;
+        }
+
+        /* RESPONSIVE DESIGN */
+
+        @media (max-width: 1100px) {
+
+            .parking-stats {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+
+            .mobile-menu-button {
+                display: inline-block;
+            }
+
+            .sidebar {
+                display: none !important;
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                width: 250px;
+                height: 100dvh;
+                overflow-y: auto;
+                z-index: 1000;
+            }
+
+            .sidebar.mobile-open {
+                display: block !important;
+            }
+
+            .main {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+
+            .topbar {
+                padding: 12px !important;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            .topbar h2 {
+                font-size: 17px;
+            }
+
+            .parking-content {
+                padding: 12px;
+            }
+
+            .parking-banner {
+                padding: 20px;
+            }
+
+            .parking-banner h1 {
+                font-size: 22px;
+            }
+
+            .parking-stats {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+
+            .parking-stat {
+                padding: 15px;
+            }
+
+            .stat-number {
+                font-size: 25px;
+            }
+
+            .slot-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+
+            .parking-slot-card {
+                padding: 12px;
+            }
+
+            .slot-search {
+                width: 100%;
+            }
+
+            .slot-number {
+                font-size: 16px;
+            }
+
+            .slot-status {
+                font-size: 9px;
+                padding: 5px 7px;
+            }
+        }
+
+        @media (max-width: 350px) {
+
+            .slot-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+    </style>
 </head>
+
 <body>
 
-    <!-- SIDEBAR -->
-    <div class="sidebar">
+    {% set is_admin = user and (user.role|lower == 'admin') %}
+
+    <!-- ROLE BASED SIDEBAR -->
+
+    <div class="sidebar" id="sidebar">
+
         <div class="logo">
-            <i class="fa-solid fa-square-parking"></i><br>
-            Smart Parking
+            🅿<br>
+            ParkSphere
         </div>
+
         <div class="menu">
-            <a href="/home"><i class="fa fa-house"></i> <span>Home</span></a>
-            <a href="/dashboard"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
-            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
-            <a href="/parking" class="active"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
-            <a href="/payment"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
-            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
-            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
-            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
-            <a href="/customer-care"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
-            <a href="/settings"><i class="fa fa-gear"></i> <span>Settings</span></a>
-            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+
+            <a href="/home">
+                <span class="nav-icon">⌂</span>
+                <span>Home</span>
+            </a>
+
+            <a href="/dashboard">
+                <span class="nav-icon">▦</span>
+                <span>Dashboard</span>
+            </a>
+
+            {% if is_admin %}
+
+                <a href="/parking" class="active">
+                    <span class="nav-icon">🅿</span>
+                    <span>Parking Management</span>
+                </a>
+
+                <a href="/reports">
+                    <span class="nav-icon">📊</span>
+                    <span>Revenue & Reports</span>
+                </a>
+
+                <a href="/history">
+                    <span class="nav-icon">◷</span>
+                    <span>Booking Records</span>
+                </a>
+
+                <a href="/scan">
+                    <span class="nav-icon">▣</span>
+                    <span>QR Scanner</span>
+                </a>
+
+                <a href="/admin/requests">
+                    <span class="nav-icon">📋</span>
+                    <span>Site Approvals</span>
+                </a>
+
+            {% else %}
+
+                <a href="/find-parking">
+                    <span class="nav-icon">📍</span>
+                    <span>Find Parking</span>
+                </a>
+
+                <a href="/slotbooking">
+                    <span class="nav-icon">📅</span>
+                    <span>Book Parking</span>
+                </a>
+
+                <a href="/parking" class="active">
+                    <span class="nav-icon">🅿</span>
+                    <span>Available Slots</span>
+                </a>
+
+                <a href="/payment">
+                    <span class="nav-icon">₹</span>
+                    <span>My Payments</span>
+                </a>
+
+                <a href="/qr">
+                    <span class="nav-icon">▣</span>
+                    <span>My QR Passes</span>
+                </a>
+
+                <a href="/history">
+                    <span class="nav-icon">◷</span>
+                    <span>My Bookings</span>
+                </a>
+
+                <a href="/exit">
+                    <span class="nav-icon">↗</span>
+                    <span>Checkout</span>
+                </a>
+
+                <a href="/list-space">
+                    <span class="nav-icon">🏞</span>
+                    <span>List Your Space</span>
+                </a>
+
+                <a href="/my-requests">
+                    <span class="nav-icon">📋</span>
+                    <span>My Site Requests</span>
+                </a>
+
+            {% endif %}
+
+            <a href="/customer-care">
+                <span class="nav-icon">🤖</span>
+                <span>ParkSphere Assistant</span>
+            </a>
+
+            <a href="/settings">
+                <span class="nav-icon">⚙</span>
+                <span>Settings</span>
+            </a>
+
+            <a href="/logout">
+                <span class="nav-icon">↪</span>
+                <span>Logout</span>
+            </a>
+
         </div>
     </div>
 
-    <!-- MAIN -->
+    <!-- MAIN CONTENT -->
+
     <div class="main">
+
         <div class="topbar">
+
+            <button type="button"
+                    class="mobile-menu-button"
+                    id="menuButton"
+                    aria-label="Toggle navigation"
+                    aria-expanded="false">
+                ☰
+            </button>
+
             <div class="topbar-left">
-                <h2>🚗 Parking Slots Live Status</h2>
-                <div class="topbar-time" id="currentTime">Loading...</div>
+
+                <h2>
+                    {{ 'Parking Management' if is_admin else 'Parking Availability' }}
+                </h2>
+
+                <div class="topbar-time" id="currentTime">
+                    Loading...
+                </div>
+
             </div>
 
             <div class="profile-container">
-                <button class="profile-btn" onclick="toggleProfile()">
-                    <i class="fa-solid fa-user-shield"></i>
-                    <span>{{ user.username if user else 'Admin' }}</span>
-                    <i class="fa-solid fa-caret-down"></i>
+
+                <button type="button"
+                        class="profile-btn"
+                        id="profileButton"
+                        aria-expanded="false">
+
+                    {{ '🛡' if is_admin else '👤' }}
+
+                    <span>
+                        {{ user.username if user else 'Guest' }}
+                    </span>
+
+                    ▾
+
                 </button>
-                <div class="profile-dropdown" id="profileDropdown">
+
+                <div class="profile-dropdown"
+                     id="profileDropdown">
+
                     <div class="profile-header">
-                        <i class="fa-solid fa-circle-user"></i>
-                        <h3>{{ user.username if user else 'Admin' }}</h3>
-                        <p>{{ user.role if user else 'Super Administrator' }}</p>
+
+                        <h3>
+                            {{ user.username if user else 'Guest' }}
+                        </h3>
+
+                        <p>
+                            {{ 'Administrator' if is_admin else 'User' }}
+                        </p>
+
                     </div>
+
                     <hr>
-                    <a href="/settings"><i class="fa-solid fa-gear"></i> Profile Settings</a>
-                    <a href="/logout" style="color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+
+                    <a href="/settings">
+                        Profile Settings
+                    </a>
+
+                    <a href="/logout" style="color:#ef4444;">
+                        Logout
+                    </a>
+
                 </div>
+
             </div>
+
         </div>
 
-        <div style="padding: 24px;">
+        <div class="parking-content">
+
+            <!-- PARKING HEADER -->
+
+            <section class="parking-banner">
+
+                <h1>
+                    🅿 {{ 'Parking Station Monitoring' if is_admin else 'Find Your Parking Slot' }}
+                </h1>
+
+                {% if is_admin %}
+
+                    <p>
+                        Monitor recorded parking occupancy,
+                        reservation status and sensor telemetry
+                        from the ParkSphere parking station.
+                    </p>
+
+                {% else %}
+
+                    <p>
+                        Check parking availability and choose
+                        an eligible slot for your reservation.
+                        Parking information refreshes automatically.
+                    </p>
+
+                {% endif %}
+
+                <div class="banner-bottom">
+
+                    <div class="connection-status"
+                         role="status">
+
+                        <span class="connection-dot"
+                              id="connectionDot">
+                        </span>
+
+                        <span id="connectionText">
+                            Connecting to server...
+                        </span>
+
+                    </div>
+
+                    <div class="last-refresh"
+                         id="lastRefresh">
+
+                        Waiting for first update
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- CONNECTION WARNING -->
+
+            <div class="connection-warning"
+                 id="connectionWarning"
+                 role="alert"
+                 hidden>
+
+                Unable to retrieve current parking information.
+                Booking links are temporarily disabled.
+                The application will retry automatically.
+
+            </div>
+
+            <!-- PARKING STATISTICS -->
+
+            <div class="parking-stats">
+
+                <div class="parking-stat">
+                    <div class="stat-label">Total Slots</div>
+                    <div class="stat-number" id="totalCount">—</div>
+                </div>
+
+                <div class="parking-stat">
+                    <div class="stat-label">Available</div>
+                    <div class="stat-number available-text"
+                         id="availableCount">—</div>
+                </div>
+
+                <div class="parking-stat">
+                    <div class="stat-label">Occupied</div>
+                    <div class="stat-number occupied-text"
+                         id="occupiedCount">—</div>
+                </div>
+
+                <div class="parking-stat">
+                    <div class="stat-label">Reserved</div>
+                    <div class="stat-number reserved-text"
+                         id="reservedCount">—</div>
+                </div>
+
+                <div class="parking-stat">
+                    <div class="stat-label">Unknown</div>
+                    <div class="stat-number unknown-text"
+                         id="unknownCount">—</div>
+                </div>
+
+            </div>
+
             <!-- FILTER TOOLBAR -->
-            <div class="panel" style="margin: 0 0 24px 0; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-                <div style="display:flex; gap:10px; align-items:center;">
-                    <span style="font-weight:600; font-size:14px; color:#475569;">Filter By Status:</span>
-                    <button class="btn btn-secondary" style="padding: 6px 14px; font-size: 13px;" onclick="filterSlots('all')">All ({{ slots|length }})</button>
-                    <button class="btn" style="background:#22c55e; color:white; padding: 6px 14px; font-size: 13px;" onclick="filterSlots('Available')">Available</button>
-                    <button class="btn" style="background:#ef4444; color:white; padding: 6px 14px; font-size: 13px;" onclick="filterSlots('Occupied')">Occupied</button>
-                    <button class="btn" style="background:#f59e0b; color:white; padding: 6px 14px; font-size: 13px;" onclick="filterSlots('Reserved')">Reserved</button>
-                </div>
-                <a href="/slotbooking" class="btn btn-primary" style="padding: 8px 18px; font-size: 13.5px;">
-                    <i class="fa-solid fa-calendar-plus"></i> Reserve a Slot
-                </a>
-            </div>
 
-            <!-- SLOTS CARDS -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px;">
-                {% for slot in slots %}
-                <div class="slot-box" data-status="{{ slot.status }}" style="background: white; border-radius: 14px; padding: 20px; border: 1px solid #e2e8f0; box-shadow: 0 4px 12px rgba(0,0,0,0.04); text-align: center;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                        <span style="font-size: 18px; font-weight: 700; color: #0f172a;">{{ slot.slot_number }}</span>
-                        {% if slot.status == 'Available' %}
-                            <span class="badge badge-success">Available</span>
-                        {% elif slot.status == 'Occupied' %}
-                            <span class="badge badge-danger">Occupied</span>
-                        {% else %}
-                            <span class="badge badge-warning">Reserved</span>
-                        {% endif %}
-                    </div>
-                    <div style="font-size: 13px; color: #64748b; margin-bottom: 16px;">
-                        <i class="fa-solid fa-tag"></i> {{ slot.slot_type }}
-                    </div>
-                    {% if slot.status == 'Available' %}
-                        <a href="/slotbooking?slot={{ slot.slot_number }}" class="btn btn-primary" style="width: 100%; padding: 8px; font-size: 13px;">
-                            Book Now
-                        </a>
-                    {% else %}
-                        <button class="btn btn-secondary" style="width: 100%; padding: 8px; font-size: 13px;" disabled>
-                            In Use
+            <section class="parking-toolbar">
+
+                <div class="toolbar-top">
+
+                    <h2>Parking Slot Directory</h2>
+
+                    <div class="toolbar-actions">
+
+                        <button type="button"
+                                class="parking-button secondary-button"
+                                id="refreshButton">
+
+                            ↻ Refresh
+
                         </button>
-                    {% endif %}
+
+                        {% if not is_admin %}
+
+                            <a href="/slotbooking"
+                               class="parking-button primary-button"
+                               id="reserveButton"
+                               hidden>
+
+                                + Reserve a Slot
+
+                            </a>
+
+                        {% endif %}
+
+                    </div>
+
                 </div>
-                {% endfor %}
+
+                <div class="filter-row">
+
+                    <div class="filter-buttons"
+                         role="group"
+                         aria-label="Filter parking status">
+
+                        <button type="button"
+                                class="filter-button active"
+                                data-filter="all"
+                                aria-pressed="true">
+
+                            All Slots
+
+                        </button>
+
+                        <button type="button"
+                                class="filter-button"
+                                data-filter="Available"
+                                aria-pressed="false">
+
+                            Available
+
+                        </button>
+
+                        <button type="button"
+                                class="filter-button"
+                                data-filter="Occupied"
+                                aria-pressed="false">
+
+                            Occupied
+
+                        </button>
+
+                        <button type="button"
+                                class="filter-button"
+                                data-filter="Reserved"
+                                aria-pressed="false">
+
+                            Reserved
+
+                        </button>
+
+                        <button type="button"
+                                class="filter-button"
+                                data-filter="Unknown"
+                                aria-pressed="false">
+
+                            Unknown
+
+                        </button>
+
+                    </div>
+
+                    <input type="search"
+                           class="slot-search"
+                           id="slotSearch"
+                           aria-label="Search parking slots"
+                           placeholder="Search slot, e.g. A1">
+
+                </div>
+
+            </section>
+
+            <!-- STATUS LEGEND -->
+
+            <div class="parking-legend">
+
+                <div class="legend-item">
+
+                    <span class="legend-dot"
+                          style="background:#22c55e;"></span>
+
+                    Available
+
+                </div>
+
+                <div class="legend-item">
+
+                    <span class="legend-dot"
+                          style="background:#ef4444;"></span>
+
+                    Occupied
+
+                </div>
+
+                <div class="legend-item">
+
+                    <span class="legend-dot"
+                          style="background:#f59e0b;"></span>
+
+                    Reserved
+
+                </div>
+
+                <div class="legend-item">
+
+                    <span class="legend-dot"
+                          style="background:#94a3b8;"></span>
+
+                    Unknown / Unverified
+
+                </div>
+
             </div>
+
+            <!-- PARKING ZONES -->
+
+            <div id="parkingZones"></div>
+
+            <!-- EMPTY STATE -->
+
+            <div class="empty-state"
+                 id="emptyState">
+
+                <div class="empty-icon">🅿</div>
+
+                <p id="emptyMessage">
+                    Loading parking information...
+                </p>
+
+            </div>
+
+            <!-- INFORMATION -->
+
+            <div class="parking-notice">
+
+                {% if is_admin %}
+
+                    <strong>Monitoring Information:</strong>
+
+                    A1, A2, A3 and A4 are the designated
+                    sensor-monitored prototype slots.
+
+                    Sensor readings older than 10 seconds
+                    are marked as stale.
+
+                    Other slots are database-managed and do
+                    not have verified physical sensor coverage.
+
+                    A Reserved slot may remain unavailable
+                    even after a vehicle vacates it, until
+                    its checkout process is completed.
+
+                    Current readings may originate from
+                    the simulation controller.
+
+                {% else %}
+
+                    <strong>Booking Information:</strong>
+
+                    Available slots are subject to final
+                    verification when your reservation
+                    is submitted.
+
+                    Reserved slots cannot be booked by
+                    another user.
+
+                    Unknown slots are temporarily unavailable
+                    for booking through this page.
+
+                {% endif %}
+
+            </div>
+
+            <div class="footer">
+
+                © 2026 ParkSphere • Smart Parking Monitoring
+
+                <br>
+
+                Academic Project Prototype
+
+            </div>
+
         </div>
 
-        <div class="footer">
-            © 2026 Smart Parking Management System • Live Slot Monitoring
-        </div>
     </div>
 
-    <script src="/static/js/script.js"></script>
     <script>
-        function filterSlots(status) {
-            const boxes = document.querySelectorAll(".slot-box");
-            boxes.forEach(box => {
-                if (status === 'all' || box.getAttribute("data-status") === status) {
-                    box.style.display = "block";
+
+        "use strict";
+
+        // =====================================
+        // CONFIGURATION
+        // =====================================
+
+        const IS_ADMIN =
+            {{ (true if is_admin else false)|tojson }};
+
+        const REFRESH_INTERVAL = 2000;
+
+        const SENSOR_OFFLINE_TIMEOUT = 10000;
+
+        const MONITORED_SLOTS = new Set([
+            "A1", "A2", "A3", "A4"
+        ]);
+
+        const VALID_STATUSES = new Set([
+            "Available",
+            "Occupied",
+            "Reserved"
+        ]);
+
+        let allSlots = [];
+
+        let activeFilter = "all";
+
+        let serverConnected = false;
+
+        let refreshInProgress = false;
+
+        let refreshTimer = null;
+
+        // =====================================
+        // ELEMENT REFERENCES
+        // =====================================
+
+        const parkingZones =
+            document.getElementById("parkingZones");
+
+        const emptyState =
+            document.getElementById("emptyState");
+
+        const emptyMessage =
+            document.getElementById("emptyMessage");
+
+        const slotSearch =
+            document.getElementById("slotSearch");
+
+        const refreshButton =
+            document.getElementById("refreshButton");
+
+        const connectionWarning =
+            document.getElementById("connectionWarning");
+
+        const connectionDot =
+            document.getElementById("connectionDot");
+
+        const connectionText =
+            document.getElementById("connectionText");
+
+        const reserveButton =
+            document.getElementById("reserveButton");
+
+        // =====================================
+        // COMMON UTILITIES
+        // =====================================
+
+        function setText(id, value) {
+
+            const element =
+                document.getElementById(id);
+
+            if (element) {
+
+                element.textContent = value;
+
+            }
+        }
+
+        function createElement(tag, className, text) {
+
+            const element =
+                document.createElement(tag);
+
+            if (className) {
+
+                element.className = className;
+
+            }
+
+            if (text !== undefined) {
+
+                element.textContent = String(text);
+
+            }
+
+            return element;
+        }
+
+        function updateClock() {
+
+            setText(
+                "currentTime",
+                new Date().toLocaleString("en-IN", {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hour12: true
+                })
+            );
+        }
+
+        // =====================================
+        // SENSOR TIMESTAMP HANDLING
+        // =====================================
+
+        function parseSensorTimestamp(value) {
+
+            if (!value || typeof value !== "string") {
+
+                return null;
+
+            }
+
+            let normalized = value.trim();
+
+            // SQLite CURRENT_TIMESTAMP uses UTC.
+
+            if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?$/.test(normalized)) {
+
+                normalized =
+                    normalized.replace(" ", "T") + "Z";
+
+            }
+
+            // Require an explicit timezone for ISO timestamps.
+
+            if (!/(Z|[+-]\d{2}:\d{2})$/i.test(normalized)) {
+
+                return null;
+
+            }
+
+            const timestamp =
+                Date.parse(normalized);
+
+            return Number.isFinite(timestamp)
+                ? timestamp
+                : null;
+        }
+
+        function isSensorFresh(slot) {
+
+            if (!serverConnected) return false;
+
+            const timestamp =
+                parseSensorTimestamp(
+                    slot.last_sensor_update
+                );
+
+            if (timestamp === null) return false;
+
+            const age =
+                Date.now() - timestamp;
+
+            return age >= -2000 &&
+                   age <= SENSOR_OFFLINE_TIMEOUT;
+        }
+
+        function formatSensorTime(value) {
+
+            const timestamp =
+                parseSensorTimestamp(value);
+
+            if (timestamp === null) {
+
+                return "No valid reading";
+
+            }
+
+            return new Date(timestamp)
+                .toLocaleString("en-IN");
+        }
+
+        // =====================================
+        // SLOT STATUS VALIDATION
+        // =====================================
+
+        function getSlotStatus(slot) {
+
+            if (!serverConnected) {
+
+                return "Unknown";
+
+            }
+
+            const status =
+                String(slot.status || "");
+
+            if (!VALID_STATUSES.has(status)) {
+
+                return "Unknown";
+
+            }
+
+            const monitored =
+                MONITORED_SLOTS.has(
+                    String(slot.slot_number).toUpperCase()
+                );
+
+            // A stale sensor must not make a slot bookable.
+            // Existing reservations remain reserved.
+
+            if (monitored && !isSensorFresh(slot)) {
+
+                return status === "Reserved"
+                    ? "Reserved"
+                    : "Unknown";
+
+            }
+
+            return status;
+        }
+
+        // =====================================
+        // STATISTICS
+        // =====================================
+
+        function updateStatistics() {
+
+            const counts = {
+                Available: 0,
+                Occupied: 0,
+                Reserved: 0,
+                Unknown: 0
+            };
+
+            allSlots.forEach(slot => {
+
+                counts[getSlotStatus(slot)]++;
+
+            });
+
+            setText("totalCount", allSlots.length);
+
+            setText("availableCount", counts.Available);
+
+            setText("occupiedCount", counts.Occupied);
+
+            setText("reservedCount", counts.Reserved);
+
+            setText("unknownCount", counts.Unknown);
+
+            if (reserveButton) {
+
+                reserveButton.hidden =
+                    !serverConnected ||
+                    counts.Available === 0;
+
+            }
+        }
+
+        // =====================================
+        // ADMIN SENSOR DETAILS
+        // =====================================
+
+        function createSensorDetails(slot) {
+
+            const details =
+                createElement("div", "sensor-details");
+
+            const monitored =
+                MONITORED_SLOTS.has(
+                    String(slot.slot_number).toUpperCase()
+                );
+
+            const fresh =
+                monitored && isSensorFresh(slot);
+
+            const distanceRow =
+                createElement("div", "sensor-row");
+
+            distanceRow.appendChild(
+                createElement("span", "", "Distance")
+            );
+
+            const distance =
+                Number(slot.distance_cm);
+
+            const validDistance =
+                slot.distance_cm !== null &&
+                slot.distance_cm !== undefined &&
+                slot.distance_cm !== "" &&
+                Number.isFinite(distance) &&
+                distance >= 2 &&
+                distance <= 400;
+
+            distanceRow.appendChild(
+                createElement(
+                    "strong",
+                    "",
+                    monitored && validDistance
+                        ? distance.toFixed(1) + " cm"
+                        : "—"
+                )
+            );
+
+            details.appendChild(distanceRow);
+
+            const sensorRow =
+                createElement("div", "sensor-row");
+
+            sensorRow.appendChild(
+                createElement("span", "", "Sensor data")
+            );
+
+            let sensorStatus;
+
+            if (!monitored) {
+
+                sensorStatus = "Not monitored";
+
+            } else if (fresh) {
+
+                sensorStatus = "Recent reading";
+
+            } else {
+
+                sensorStatus = "Stale / No data";
+
+            }
+
+            sensorRow.appendChild(
+                createElement(
+                    "strong",
+                    fresh ? "sensor-fresh" : "sensor-stale",
+                    sensorStatus
+                )
+            );
+
+            details.appendChild(sensorRow);
+
+            if (monitored) {
+
+                details.appendChild(
+                    createElement(
+                        "div",
+                        "sensor-time",
+                        "Last reading: " +
+                        formatSensorTime(
+                            slot.last_sensor_update
+                        )
+                    )
+                );
+
+            }
+
+            return details;
+        }
+
+        // =====================================
+        // CREATE PARKING SLOT CARD
+        // =====================================
+
+        function createSlotCard(slot) {
+
+            const status =
+                getSlotStatus(slot);
+
+            const statusClass =
+                status.toLowerCase();
+
+            const slotNumber =
+                String(slot.slot_number || "Unknown");
+
+            const card =
+                createElement(
+                    "article",
+                    "parking-slot-card " + statusClass
+                );
+
+            card.dataset.status = status;
+
+            const header =
+                createElement("div", "slot-header");
+
+            header.appendChild(
+                createElement(
+                    "span",
+                    "slot-number",
+                    slotNumber
+                )
+            );
+
+            header.appendChild(
+                createElement(
+                    "span",
+                    "slot-status status-" + statusClass,
+                    status
+                )
+            );
+
+            card.appendChild(header);
+
+            const icons = {
+                Available: "🅿",
+                Occupied: "🚗",
+                Reserved: "◷",
+                Unknown: "?"
+            };
+
+            const visual =
+                createElement(
+                    "div",
+                    "slot-visual",
+                    icons[status]
+                );
+
+            visual.setAttribute(
+                "aria-hidden",
+                "true"
+            );
+
+            card.appendChild(visual);
+
+            card.appendChild(
+                createElement(
+                    "div",
+                    "slot-type",
+                    slot.slot_type || "Standard Parking"
+                )
+            );
+
+            // ADMIN VIEW
+
+            if (IS_ADMIN) {
+
+                card.appendChild(
+                    createSensorDetails(slot)
+                );
+
+                const recordedStatus =
+                    String(slot.status || "Unknown");
+
+                card.appendChild(
+                    createElement(
+                        "div",
+                        "sensor-time",
+                        "Recorded status: " + recordedStatus
+                    )
+                );
+
+            }
+
+            // USER VIEW
+
+            else {
+
+                if (status === "Available" &&
+                    serverConnected) {
+
+                    const link =
+                        createElement(
+                            "a",
+                            "parking-button primary-button slot-action",
+                            "Book Now"
+                        );
+
+                    link.href =
+                        "/slotbooking?slot=" +
+                        encodeURIComponent(slotNumber);
+
+                    card.appendChild(link);
+
                 } else {
-                    box.style.display = "none";
+
+                    const labels = {
+                        Occupied: "Currently Occupied",
+                        Reserved: "Already Reserved",
+                        Unknown: "Unavailable"
+                    };
+
+                    const button =
+                        createElement(
+                            "button",
+                            "parking-button disabled-button slot-action",
+                            labels[status] || "Unavailable"
+                        );
+
+                    button.type = "button";
+
+                    button.disabled = true;
+
+                    card.appendChild(button);
+
                 }
+
+            }
+
+            return card;
+        }
+
+        // =====================================
+        // PARKING ZONE GROUPING
+        // =====================================
+
+        function getZoneName(slotNumber) {
+
+            const match =
+                String(slotNumber)
+                    .toUpperCase()
+                    .match(/^[A-Z]+/);
+
+            return match
+                ? "Zone " + match[0]
+                : "Other Slots";
+        }
+
+        function renderParkingSlots() {
+
+            const query =
+                slotSearch.value
+                    .trim()
+                    .toLowerCase();
+
+            const filteredSlots =
+                allSlots.filter(slot => {
+
+                    const status =
+                        getSlotStatus(slot);
+
+                    const matchesFilter =
+                        activeFilter === "all" ||
+                        status === activeFilter;
+
+                    const searchableText =
+                        (
+                            String(slot.slot_number || "") +
+                            " " +
+                            String(slot.slot_type || "")
+                        ).toLowerCase();
+
+                    return matchesFilter &&
+                        searchableText.includes(query);
+
+                });
+
+            parkingZones.replaceChildren();
+
+            if (filteredSlots.length === 0) {
+
+                emptyState.hidden = false;
+
+                emptyMessage.textContent =
+                    allSlots.length === 0
+                        ? "No parking information is available."
+                        : "No parking slots match your search or filter.";
+
+                return;
+            }
+
+            emptyState.hidden = true;
+
+            const zones = new Map();
+
+            filteredSlots.forEach(slot => {
+
+                const zone =
+                    getZoneName(slot.slot_number);
+
+                if (!zones.has(zone)) {
+
+                    zones.set(zone, []);
+
+                }
+
+                zones.get(zone).push(slot);
+
+            });
+
+            const sortedZones =
+                Array.from(zones.entries())
+                    .sort((a, b) =>
+                        a[0].localeCompare(b[0])
+                    );
+
+            sortedZones.forEach(([zoneName, slots]) => {
+
+                const section =
+                    createElement(
+                        "section",
+                        "parking-zone"
+                    );
+
+                const heading =
+                    createElement(
+                        "div",
+                        "zone-heading"
+                    );
+
+                heading.appendChild(
+                    createElement(
+                        "h2",
+                        "",
+                        zoneName
+                    )
+                );
+
+                heading.appendChild(
+                    createElement(
+                        "span",
+                        "zone-count",
+                        slots.length + " slots"
+                    )
+                );
+
+                section.appendChild(heading);
+
+                const grid =
+                    createElement(
+                        "div",
+                        "slot-grid"
+                    );
+
+                slots.sort((a, b) =>
+
+                    String(a.slot_number)
+                        .localeCompare(
+                            String(b.slot_number),
+                            undefined,
+                            { numeric: true }
+                        )
+
+                );
+
+                slots.forEach(slot => {
+
+                    grid.appendChild(
+                        createSlotCard(slot)
+                    );
+
+                });
+
+                section.appendChild(grid);
+
+                parkingZones.appendChild(section);
+
             });
         }
+
+        // =====================================
+        // CONNECTION STATUS
+        // =====================================
+
+        function setConnectionStatus(connected) {
+
+            serverConnected = connected;
+
+            connectionDot.classList.toggle(
+                "connected",
+                connected
+            );
+
+            connectionDot.classList.toggle(
+                "disconnected",
+                !connected
+            );
+
+            connectionText.textContent =
+                connected
+                    ? "Server Connected"
+                    : "Connection Unavailable";
+
+            connectionWarning.hidden =
+                connected;
+
+        }
+
+        // =====================================
+        // AUTOMATIC SLOT REFRESH
+        // =====================================
+
+        async function refreshParking() {
+
+            if (refreshInProgress) return;
+
+            refreshInProgress = true;
+
+            refreshButton.disabled = true;
+
+            refreshButton.textContent =
+                "Refreshing...";
+
+            const controller =
+                new AbortController();
+
+            const timeout = setTimeout(
+                () => controller.abort(),
+                5000
+            );
+
+            try {
+
+                const response = await fetch(
+                    "/api/sensors/live",
+                    {
+                        method: "GET",
+
+                        credentials: "same-origin",
+
+                        cache: "no-store",
+
+                        headers: {
+                            "Accept": "application/json"
+                        },
+
+                        signal: controller.signal
+                    }
+                );
+
+                if (response.status === 401) {
+
+                    window.location.replace("/login");
+
+                    return;
+                }
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        "Parking API unavailable"
+                    );
+
+                }
+
+                const data =
+                    await response.json();
+
+                if (!Array.isArray(data.slots)) {
+
+                    throw new Error(
+                        "Invalid parking data"
+                    );
+
+                }
+
+                allSlots =
+                    data.slots.filter(slot =>
+
+                        slot &&
+                        typeof slot === "object" &&
+                        slot.slot_number
+
+                    );
+
+                setConnectionStatus(true);
+
+                setText(
+                    "lastRefresh",
+                    "Last server refresh: " +
+                    new Date().toLocaleTimeString("en-IN")
+                );
+
+            } catch (error) {
+
+                setConnectionStatus(false);
+
+                setText(
+                    "lastRefresh",
+                    "Current information unavailable"
+                );
+
+            } finally {
+
+                clearTimeout(timeout);
+
+                updateStatistics();
+
+                renderParkingSlots();
+
+                refreshInProgress = false;
+
+                refreshButton.disabled = false;
+
+                refreshButton.textContent =
+                    "↻ Refresh";
+
+            }
+
+        }
+
+        // =====================================
+        // FILTER AND SEARCH
+        // =====================================
+
+        document.querySelectorAll(
+            ".filter-button"
+        ).forEach(button => {
+
+            button.addEventListener("click", () => {
+
+                activeFilter =
+                    button.dataset.filter;
+
+                document.querySelectorAll(
+                    ".filter-button"
+                ).forEach(item => {
+
+                    const selected =
+                        item === button;
+
+                    item.classList.toggle(
+                        "active",
+                        selected
+                    );
+
+                    item.setAttribute(
+                        "aria-pressed",
+                        String(selected)
+                    );
+
+                });
+
+                renderParkingSlots();
+
+            });
+
+        });
+
+        slotSearch.addEventListener(
+            "input",
+            renderParkingSlots
+        );
+
+        refreshButton.addEventListener(
+            "click",
+            refreshParking
+        );
+
+        // =====================================
+        // PROFILE DROPDOWN
+        // =====================================
+
+        const profileButton =
+            document.getElementById("profileButton");
+
+        const profileDropdown =
+            document.getElementById("profileDropdown");
+
+        profileDropdown.style.display = "none";
+
+        profileButton.addEventListener("click", () => {
+
+            const open =
+                profileDropdown.style.display === "block";
+
+            profileDropdown.style.display =
+                open ? "none" : "block";
+
+            profileButton.setAttribute(
+                "aria-expanded",
+                String(!open)
+            );
+
+        });
+
+        // =====================================
+        // MOBILE NAVIGATION
+        // =====================================
+
+        const sidebar =
+            document.getElementById("sidebar");
+
+        const menuButton =
+            document.getElementById("menuButton");
+
+        menuButton.addEventListener("click", () => {
+
+            const open =
+                sidebar.classList.toggle("mobile-open");
+
+            menuButton.setAttribute(
+                "aria-expanded",
+                String(open)
+            );
+
+        });
+
+        document.addEventListener("click", event => {
+
+            if (!event.target.closest(".profile-container")) {
+
+                profileDropdown.style.display = "none";
+
+                profileButton.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+
+            }
+
+            if (!sidebar.contains(event.target) &&
+                !menuButton.contains(event.target)) {
+
+                sidebar.classList.remove("mobile-open");
+
+                menuButton.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+
+            }
+
+        });
+
+        // =====================================
+        // REFRESH MANAGEMENT
+        // =====================================
+
+        function startAutoRefresh() {
+
+            if (refreshTimer !== null) return;
+
+            refreshParking();
+
+            refreshTimer = setInterval(
+                refreshParking,
+                REFRESH_INTERVAL
+            );
+
+        }
+
+        function stopAutoRefresh() {
+
+            if (refreshTimer !== null) {
+
+                clearInterval(refreshTimer);
+
+                refreshTimer = null;
+
+            }
+
+        }
+
+        // Avoid unnecessary requests in hidden tabs.
+
+        document.addEventListener(
+            "visibilitychange",
+            () => {
+
+                if (document.hidden) {
+
+                    stopAutoRefresh();
+
+                } else {
+
+                    startAutoRefresh();
+
+                }
+
+            }
+        );
+
+        window.addEventListener(
+            "offline",
+            () => {
+
+                setConnectionStatus(false);
+
+                updateStatistics();
+
+                renderParkingSlots();
+
+            }
+        );
+
+        window.addEventListener(
+            "online",
+            refreshParking
+        );
+
+        window.addEventListener(
+            "pagehide",
+            stopAutoRefresh
+        );
+
+        window.addEventListener(
+            "pageshow",
+            () => {
+
+                if (!document.hidden) {
+
+                    startAutoRefresh();
+
+                }
+
+            }
+        );
+
+        // =====================================
+        // INITIALIZATION
+        // =====================================
+
+        updateClock();
+
+        setInterval(updateClock, 1000);
+
+        if (!document.hidden) {
+
+            startAutoRefresh();
+
+        }
+
     </script>
+
 </body>
 </html>

@@ -1,289 +1,2234 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Settings - Smart Parking System</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <meta name="theme-color" content="#14213d">
+
+    <title>Settings - ParkSphere</title>
+
     <link rel="stylesheet" href="/static/css/style.css">
+
     <style>
-        .settings-wrap {
-            max-width: 1100px;
-            margin: 24px auto;
-            background: #fff;
-            border-radius: 18px;
-            padding: 35px;
-            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.06);
+        * {
+            box-sizing: border-box;
         }
-        .set-section {
-            margin-bottom: 30px;
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .settings-content {
+            max-width: 1250px;
+            margin: auto;
             padding: 24px;
+        }
+
+        .settings-banner {
+            background: linear-gradient(120deg, #14213d, #2454a4);
+            color: white;
+            padding: 26px;
+            border-radius: 16px;
+            margin-bottom: 24px;
+        }
+
+        .settings-banner h1 {
+            font-size: 26px;
+            margin: 0 0 12px;
+        }
+
+        .settings-banner p {
+            color: #dbeafe;
+            font-size: 14px;
+            line-height: 1.8;
+            margin: 0;
+        }
+
+        .settings-section {
+            background: white;
             border: 1px solid #e2e8f0;
-            border-radius: 14px;
-            background: #f8fafc;
+            border-radius: 15px;
+            padding: 24px;
+            margin-bottom: 22px;
         }
-        .set-section h2 {
+
+        .settings-section h2 {
+            color: #14213d;
+            font-size: 19px;
+            margin: 0 0 10px;
+        }
+
+        .section-description {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 22px;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .field {
             margin-bottom: 18px;
-            color: #1e3a8a;
-            font-size: 17px;
-            font-weight: 600;
         }
-        .switch-row {
+
+        .field label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 8px;
+        }
+
+        .field input,
+        .field select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            font-size: 14px;
+            background: white;
+            color: #14213d;
+            outline: none;
+        }
+
+        .field input:focus,
+        .field select:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .field input[readonly] {
+            background: #f1f5f9;
+            color: #64748b;
+            cursor: default;
+        }
+
+        .field small {
+            display: block;
+            font-size: 11px;
+            color: #64748b;
+            line-height: 1.7;
+            margin-top: 7px;
+        }
+
+        .settings-button {
+            display: inline-block;
+            padding: 12px 18px;
+            border: none;
+            border-radius: 9px;
+            background: #2563eb;
+            color: white;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .settings-button.secondary {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .settings-button:hover {
+            filter: brightness(0.95);
+        }
+
+        .settings-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .alert-box {
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.7;
+            margin: 15px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .alert-box.success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+
+        .alert-box.error {
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+        }
+
+        .notice {
+            background: #eff6ff;
+            color: #1e40af;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            padding: 15px;
+            font-size: 13px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+
+        .future-notice {
+            background: #fffbeb;
+            color: #92400e;
+            border-color: #fde68a;
+        }
+
+        .info-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 12px 0;
+            gap: 15px;
+            padding: 14px 0;
             border-bottom: 1px solid #e2e8f0;
-            font-size: 14px;
+            font-size: 13px;
         }
-        .switch-row:last-child {
+
+        .info-row:last-child {
             border-bottom: none;
         }
-        .switch-row input[type="checkbox"] {
-            width: 20px;
-            height: 20px;
-            cursor: pointer;
-            accent-color: #2563eb;
+
+        .info-row span {
+            color: #64748b;
         }
-        .sys-info {
-            background: #ffffff;
-            padding: 16px;
-            border-radius: 10px;
-            line-height: 1.9;
-            font-size: 13.5px;
-            color: #334155;
+
+        .info-row strong {
+            color: #14213d;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+        .security-label {
+            background: #dcfce7;
+            color: #166534 !important;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .profile-summary {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            margin-bottom: 24px;
+            padding: 18px;
+            background: #f8fafc;
             border: 1px solid #e2e8f0;
+            border-radius: 12px;
+        }
+
+        .avatar {
+            width: 65px;
+            height: 65px;
+            flex-shrink: 0;
+            border-radius: 50%;
+            background: #dbeafe;
+            color: #1d4ed8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .profile-summary h3 {
+            color: #14213d;
+            font-size: 19px;
+            margin: 0 0 8px;
+            overflow-wrap: anywhere;
+        }
+
+        .profile-summary p {
+            font-size: 13px;
+            color: #64748b;
+            margin: 0;
+        }
+
+        .password-field {
+            position: relative;
+        }
+
+        .password-field input {
+            padding-right: 65px;
+        }
+
+        .show-password {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #2563eb;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .feature-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            background: #f8fafc;
+        }
+
+        .feature-card h3 {
+            color: #14213d;
+            font-size: 16px;
+            margin: 12px 0;
+        }
+
+        .feature-card p {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.8;
+            margin-bottom: 18px;
+        }
+
+        .nav-icon {
+            display: inline-block;
+            width: 24px;
+            text-align: center;
+            margin-right: 5px;
+        }
+
+        .mobile-menu-button {
+            display: none;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+
+            .mobile-menu-button {
+                display: inline-block;
+            }
+
+            .sidebar {
+                display: none !important;
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                width: 250px;
+                height: 100dvh;
+                overflow-y: auto;
+                z-index: 1000;
+            }
+
+            .sidebar.mobile-open {
+                display: block !important;
+            }
+
+            .main {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+
+            .topbar {
+                padding: 12px !important;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+
+            .topbar h2 {
+                font-size: 17px;
+            }
+
+            .settings-content {
+                padding: 12px;
+            }
+
+            .settings-section {
+                padding: 16px;
+            }
+
+            .settings-banner {
+                padding: 20px;
+            }
+
+            .settings-banner h1 {
+                font-size: 22px;
+            }
+
+            .settings-grid,
+            .feature-grid {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            .actions .settings-button {
+                flex: 1;
+            }
         }
     </style>
 </head>
+
 <body>
 
+    {% set is_admin = user and (user.role|lower == 'admin') %}
+
+    {% set config_data = settings|default({}, true) %}
+
     <!-- SIDEBAR -->
-    <div class="sidebar">
+
+    <div class="sidebar" id="sidebar">
+
         <div class="logo">
-            <i class="fa-solid fa-square-parking"></i><br>
-            Smart Parking
+            🅿<br>
+            ParkSphere
         </div>
+
         <div class="menu">
-            <a href="/home"><i class="fa fa-house"></i> <span>Home</span></a>
-            <a href="/dashboard"><i class="fa fa-chart-line"></i> <span>Dashboard</span></a>
-            <a href="/slotbooking"><i class="fa fa-calendar-check"></i> <span>Book Slot</span></a>
-            <a href="/parking"><i class="fa fa-car"></i> <span>Parking Slots</span></a>
-            <a href="/payment"><i class="fa fa-money-check-dollar"></i> <span>Payments</span></a>
-            <a href="/qr"><i class="fa fa-qrcode"></i> <span>QR Code</span></a>
-            <a href="/history"><i class="fa fa-clock-rotate-left"></i> <span>History</span></a>
-            <a href="/reports"><i class="fa fa-chart-column"></i> <span>Reports</span></a>
-            <a href="/customer-care"><i class="fa fa-robot"></i> <span>AI Customer Care</span></a>
-            <a href="/settings" class="active"><i class="fa fa-gear"></i> <span>Settings</span></a>
-            <a href="/logout"><i class="fa fa-right-from-bracket"></i> <span>Logout</span></a>
+
+            <a href="/home">
+                <span class="nav-icon">⌂</span> Home
+            </a>
+
+            <a href="/dashboard">
+                <span class="nav-icon">▦</span> Dashboard
+            </a>
+
+            {% if is_admin %}
+
+                <a href="/parking">
+                    <span class="nav-icon">🅿</span>
+                    Parking Management
+                </a>
+
+                <a href="/reports">
+                    <span class="nav-icon">📊</span>
+                    Revenue & Reports
+                </a>
+
+                <a href="/history">
+                    <span class="nav-icon">◷</span>
+                    Booking Records
+                </a>
+
+                <a href="/scan">
+                    <span class="nav-icon">▣</span>
+                    QR Scanner
+                </a>
+
+                <a href="/admin/requests">
+                    <span class="nav-icon">📋</span>
+                    Site Approvals
+                </a>
+
+            {% elif user %}
+
+                <a href="/find-parking">
+                    <span class="nav-icon">📍</span>
+                    Find Parking
+                </a>
+
+                <a href="/slotbooking">
+                    <span class="nav-icon">📅</span>
+                    Book Parking
+                </a>
+
+                <a href="/parking">
+                    <span class="nav-icon">🅿</span>
+                    Available Slots
+                </a>
+
+                <a href="/payment">
+                    <span class="nav-icon">₹</span>
+                    My Payments
+                </a>
+
+                <a href="/qr">
+                    <span class="nav-icon">▣</span>
+                    My QR Passes
+                </a>
+
+                <a href="/history">
+                    <span class="nav-icon">◷</span>
+                    My Bookings
+                </a>
+
+                <a href="/exit">
+                    <span class="nav-icon">↗</span>
+                    Checkout
+                </a>
+
+                <a href="/list-space">
+                    <span class="nav-icon">🏞</span>
+                    List Your Space
+                </a>
+
+                <a href="/my-requests">
+                    <span class="nav-icon">📋</span>
+                    My Site Requests
+                </a>
+
+            {% endif %}
+
+            {% if user %}
+
+                <a href="/customer-care">
+                    <span class="nav-icon">🤖</span>
+                    ParkSphere Assistant
+                </a>
+
+                <a href="/settings" class="active">
+                    <span class="nav-icon">⚙</span>
+                    Settings
+                </a>
+
+                <a href="/logout">
+                    <span class="nav-icon">↪</span>
+                    Logout
+                </a>
+
+            {% else %}
+
+                <a href="/login">Login</a>
+
+            {% endif %}
+
         </div>
+
     </div>
 
-    <!-- MAIN -->
+    <!-- MAIN CONTENT -->
+
     <div class="main">
+
         <div class="topbar">
+
+            <button type="button"
+                    class="mobile-menu-button"
+                    id="menuButton"
+                    aria-label="Toggle navigation"
+                    aria-expanded="false">
+                ☰
+            </button>
+
             <div class="topbar-left">
-                <h2>⚙ System Preferences & Settings</h2>
-                <div class="topbar-time" id="currentTime">Loading...</div>
+
+                <h2>
+                    {{ 'System Settings' if is_admin else 'Account Settings' }}
+                </h2>
+
+                <div class="topbar-time" id="currentTime">
+                    Loading...
+                </div>
+
             </div>
 
             <div class="profile-container">
-                <button class="profile-btn" onclick="toggleProfile()">
-                    <i class="fa-solid fa-user-shield"></i>
-                    <span>{{ user.username if user else 'Admin' }}</span>
-                    <i class="fa-solid fa-caret-down"></i>
+
+                <button type="button"
+                        class="profile-btn"
+                        id="profileButton"
+                        aria-expanded="false">
+
+                    {{ '🛡' if is_admin else '👤' }}
+
+                    <span id="topbarUsername">
+                        {{ user.username if user else 'Guest' }}
+                    </span>
+
+                    ▾
+
                 </button>
-                <div class="profile-dropdown" id="profileDropdown">
+
+                <div class="profile-dropdown"
+                     id="profileDropdown">
+
                     <div class="profile-header">
-                        <i class="fa-solid fa-circle-user"></i>
-                        <h3>{{ user.username if user else 'Admin' }}</h3>
-                        <p>{{ user.role if user else 'Super Administrator' }}</p>
+
+                        <h3 id="dropdownUsername">
+                            {{ user.username if user else 'Guest' }}
+                        </h3>
+
+                        <p>
+                            {{ 'Administrator' if is_admin else ('User' if user else 'Guest') }}
+                        </p>
+
                     </div>
+
                     <hr>
-                    <a href="/settings"><i class="fa-solid fa-gear"></i> Profile Settings</a>
-                    <a href="/logout" style="color:#ef4444;"><i class="fa-solid fa-right-from-bracket"></i> Logout</a>
+
+                    {% if user %}
+
+                        <a href="/settings">Profile Settings</a>
+
+                        <a href="/logout" style="color:#ef4444;">
+                            Logout
+                        </a>
+
+                    {% else %}
+
+                        <a href="/login">Login</a>
+
+                    {% endif %}
+
                 </div>
+
             </div>
+
         </div>
 
-        <div style="padding: 10px 24px;">
-            <div class="settings-wrap">
-                <h1 style="color: #2563eb; font-size: 24px; margin-bottom: 4px;"><i class="fa-solid fa-sliders"></i> Configuration Center</h1>
-                <p style="color: #64748b; font-size: 14px; margin-bottom: 25px;">Fine-tune administrative access, parking tariffs, alerts, and system telemetry.</p>
+        <div class="settings-content">
 
-                <div id="saveAlert" style="display:none; padding: 14px; background:#dcfce7; color:#15803d; border-radius:10px; margin-bottom: 20px; font-weight: 500;">
-                    <i class="fa-solid fa-circle-check"></i> System settings updated successfully!
-                </div>
+            {% if not user %}
 
-                <form id="settingsForm" onsubmit="saveSettings(event)">
-                    <!-- ADMIN PROFILE -->
-                    <div class="set-section">
-                        <h2><i class="fa-solid fa-user-shield"></i> Administrator Profile</h2>
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
-                            <div class="form-group">
-                                <label>Administrator Name</label>
-                                <input type="text" id="adminName" class="form-control" value="{{ user.username if user else 'Admin' }}">
-                            </div>
-                            <div class="form-group">
-                                <label>Email Address</label>
-                                <input type="email" id="adminEmail" class="form-control" value="{{ user.email if user else 'admin@gmail.com' }}">
-                            </div>
-                            <div class="form-group">
-                                <label>Mobile Number</label>
-                                <input type="text" id="adminPhone" class="form-control" value="{{ user.phone if user else '+91 9876543210' }}">
-                            </div>
-                            <div class="form-group">
-                                <label>Role</label>
-                                <input type="text" class="form-control" value="{{ user.role if user else 'Super Administrator' }}" readonly style="background:#e2e8f0;">
-                            </div>
+                <section class="settings-section">
+
+                    <h2>Login Required</h2>
+
+                    <p class="section-description">
+                        Please sign in to manage your account settings.
+                    </p>
+
+                    <a href="/login" class="settings-button">
+                        Login
+                    </a>
+
+                </section>
+
+            {% else %}
+
+                <section class="settings-banner">
+
+                    <h1>
+
+                        {% if is_admin %}
+                            ⚙ Administrator Configuration Center
+                        {% else %}
+                            ⚙ My Account Settings
+                        {% endif %}
+
+                    </h1>
+
+                    <p>
+
+                        {% if is_admin %}
+
+                            Manage your administrator account,
+                            parking tariffs, facility information
+                            and system configuration.
+
+                        {% else %}
+
+                            Manage your personal information,
+                            account password and parking services.
+
+                        {% endif %}
+
+                    </p>
+
+                </section>
+
+                <!-- PERSONAL PROFILE -->
+
+                <section class="settings-section">
+
+                    <h2>Personal Profile</h2>
+
+                    <p class="section-description">
+                        Update your own account information.
+                    </p>
+
+                    <div class="profile-summary">
+
+                        <div class="avatar" id="profileAvatar">
+                            {{ user.username[:1]|upper }}
                         </div>
+
+                        <div>
+
+                            <h3 id="profileName">
+                                {{ user.username }}
+                            </h3>
+
+                            <p>
+                                {{ 'Administrator Account' if is_admin else 'ParkSphere User Account' }}
+                            </p>
+
+                        </div>
+
                     </div>
 
-                    <!-- PARKING CONFIGURATION -->
-                    <div class="set-section">
-                        <h2><i class="fa-solid fa-square-parking"></i> Parking Facility & Tariff Rules</h2>
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
-                            <div class="form-group">
-                                <label>Total Parking Slots</label>
-                                <input type="number" id="totalSlots" class="form-control" value="{{ settings.get('total_slots', '100') }}">
+                    <form id="profileForm">
+
+                        <div class="settings-grid">
+
+                            <div class="field">
+
+                                <label for="username">
+                                    Full Name
+                                </label>
+
+                                <input type="text"
+                                       id="username"
+                                       value="{{ user.username }}"
+                                       maxlength="100"
+                                       autocomplete="name"
+                                       required>
+
                             </div>
-                            <div class="form-group">
-                                <label>Parking Charge (₹ Per Hour)</label>
-                                <input type="number" id="hourlyRate" class="form-control" value="{{ settings.get('hourly_rate', '30') }}">
+
+                            <div class="field">
+
+                                <label for="email">
+                                    Email Address
+                                </label>
+
+                                <input type="email"
+                                       id="email"
+                                       value="{{ user.email or '' }}"
+                                       maxlength="100"
+                                       autocomplete="email"
+                                       required>
+
                             </div>
-                            <div class="form-group">
-                                <label>Facility Opening Time</label>
-                                <input type="time" id="openingTime" class="form-control" value="{{ settings.get('opening_time', '08:00') }}">
+
+                            <div class="field">
+
+                                <label for="phone">
+                                    Mobile Number
+                                </label>
+
+                                <input type="tel"
+                                       id="phone"
+                                       value="{{ user.phone or '' }}"
+                                       maxlength="20"
+                                       autocomplete="tel"
+                                       placeholder="Enter mobile number">
+
                             </div>
-                            <div class="form-group">
-                                <label>Facility Closing Time</label>
-                                <input type="time" id="closingTime" class="form-control" value="{{ settings.get('closing_time', '22:00') }}">
+
+                            <div class="field">
+
+                                <label for="accountRole">
+                                    Account Type
+                                </label>
+
+                                <input type="text"
+                                       id="accountRole"
+                                       value="{{ 'Administrator' if is_admin else 'User' }}"
+                                       readonly>
+
+                                <small>
+                                    Account permissions cannot be
+                                    changed from this page.
+                                </small>
+
                             </div>
+
                         </div>
+
+                        <div class="field">
+
+                            <label for="profilePassword">
+                                Confirm Current Password
+                            </label>
+
+                            <input type="password"
+                                   id="profilePassword"
+                                   autocomplete="current-password"
+                                   required>
+
+                            <small>
+                                Required to authorize profile changes.
+                            </small>
+
+                        </div>
+
+                        <div id="profileAlert"
+                             class="alert-box"
+                             role="status"
+                             hidden>
+                        </div>
+
+                        <div class="actions">
+
+                            <button type="submit"
+                                    id="profileSaveButton"
+                                    class="settings-button">
+                                Save Profile
+                            </button>
+
+                            <button type="reset"
+                                    class="settings-button secondary">
+                                Reset Fields
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </section>
+
+                <!-- CHANGE PASSWORD -->
+
+                <section class="settings-section">
+
+                    <h2>Account Security</h2>
+
+                    <p class="section-description">
+                        Change your account password.
+                        Your existing password is never displayed.
+                    </p>
+
+                    <form id="passwordForm">
+
+                        <div class="field">
+
+                            <label for="currentPassword">
+                                Current Password
+                            </label>
+
+                            <div class="password-field">
+
+                                <input type="password"
+                                       id="currentPassword"
+                                       autocomplete="current-password"
+                                       required>
+
+                                <button type="button"
+                                        class="show-password"
+                                        data-target="currentPassword">
+                                    Show
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                        <div class="settings-grid">
+
+                            <div class="field">
+
+                                <label for="newPassword">
+                                    New Password
+                                </label>
+
+                                <div class="password-field">
+
+                                    <input type="password"
+                                           id="newPassword"
+                                           autocomplete="new-password"
+                                           minlength="12"
+                                           maxlength="128"
+                                           required>
+
+                                    <button type="button"
+                                            class="show-password"
+                                            data-target="newPassword">
+                                        Show
+                                    </button>
+
+                                </div>
+
+                                <small>
+                                    Use at least 12 characters
+                                    and a unique password.
+                                </small>
+
+                            </div>
+
+                            <div class="field">
+
+                                <label for="confirmPassword">
+                                    Confirm New Password
+                                </label>
+
+                                <div class="password-field">
+
+                                    <input type="password"
+                                           id="confirmPassword"
+                                           autocomplete="new-password"
+                                           minlength="12"
+                                           maxlength="128"
+                                           required>
+
+                                    <button type="button"
+                                            class="show-password"
+                                            data-target="confirmPassword">
+                                        Show
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div id="passwordAlert"
+                             class="alert-box"
+                             role="status"
+                             hidden>
+                        </div>
+
+                        <div class="actions">
+
+                            <button type="submit"
+                                    id="passwordSaveButton"
+                                    class="settings-button">
+                                Change Password
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </section>
+
+                {% if is_admin %}
+
+                    <!-- ADMIN PARKING CONFIGURATION -->
+
+                    <section class="settings-section">
+
+                        <h2>Parking Facility & Tariff Rules</h2>
+
+                        <p class="section-description">
+                            Manage the parking rate and facility
+                            operating hours.
+                        </p>
+
+                        <div class="notice">
+
+                            Payments in this academic prototype
+                            are simulated. No actual financial
+                            transactions are processed.
+
+                        </div>
+
+                        <form id="facilityForm">
+
+                            <div class="settings-grid">
+
+                                <div class="field">
+
+                                    <label for="totalSlots">
+                                        Configured Parking Slots
+                                    </label>
+
+                                    <input type="text"
+                                           id="totalSlots"
+                                           value="{{ total_slots|default('Unavailable') }}"
+                                           readonly>
+
+                                    <small>
+                                        Derived from parking slot
+                                        database records.
+                                    </small>
+
+                                </div>
+
+                                <div class="field">
+
+                                    <label for="hourlyRate">
+                                        Parking Charge (₹ / Hour)
+                                    </label>
+
+                                    <input type="number"
+                                           id="hourlyRate"
+                                           min="0"
+                                           max="10000"
+                                           step="0.01"
+                                           value="{{ config_data.get('hourly_rate', '') }}"
+                                           required>
+
+                                </div>
+
+                                <div class="field">
+
+                                    <label for="openingTime">
+                                        Facility Opening Time
+                                    </label>
+
+                                    <input type="time"
+                                           id="openingTime"
+                                           value="{{ config_data.get('opening_time', '') }}"
+                                           required>
+
+                                </div>
+
+                                <div class="field">
+
+                                    <label for="closingTime">
+                                        Facility Closing Time
+                                    </label>
+
+                                    <input type="time"
+                                           id="closingTime"
+                                           value="{{ config_data.get('closing_time', '') }}"
+                                           required>
+
+                                </div>
+
+                            </div>
+
+                            <div class="notice">
+
+                                Updated tariffs should apply to new
+                                bookings only. Existing booking
+                                prices must remain protected.
+
+                            </div>
+
+                            <div id="facilityAlert"
+                                 class="alert-box"
+                                 role="status"
+                                 hidden>
+                            </div>
+
+                            <div class="actions">
+
+                                <button type="submit"
+                                        id="facilitySaveButton"
+                                        class="settings-button">
+                                    Save Facility Settings
+                                </button>
+
+                                <button type="reset"
+                                        class="settings-button secondary">
+                                    Reset Fields
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </section>
+
+                    <!-- HARDWARE CONFIGURATION -->
+
+                    <section class="settings-section">
+
+                        <h2>Raspberry Pi System Configuration</h2>
+
+                        <p class="section-description">
+
+                            Planned hardware configuration
+                            for the ParkSphere prototype.
+
+                            These values are read-only and do not
+                            represent live hardware diagnostics.
+
+                        </p>
+
+                        <div class="info-row">
+                            <span>Central Controller</span>
+                            <strong>Raspberry Pi 3B</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span>Operating System</span>
+                            <strong>Raspberry Pi OS</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span>Web Application</span>
+                            <strong>Python Flask + Waitress</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span>Database</span>
+                            <strong>SQLite</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span>Parking Sensors</span>
+                            <strong>4 × HC-SR04</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span>Monitored Slots</span>
+                            <strong>A1, A2, A3, A4</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span>Occupancy Threshold</span>
+                            <strong>5 cm</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span>Camera Source</span>
+                            <strong>Phone — IP Webcam</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span>QR Recognition</span>
+                            <strong>OpenCV + Pyzbar</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span>Barrier Hardware</span>
+                            <strong>2 Servo Motors (planned)</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span>Entry Test Authorization</span>
+                            <strong>5 seconds</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span>Exit Test Authorization</span>
+                            <strong>60 seconds</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span>Server Port</span>
+                            <strong>5001</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span>Network</span>
+                            <strong>Local Mobile Hotspot</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span>Sensor Update Interval</span>
+                            <strong>2 seconds</strong>
+                        </div>
+
+                        <div class="info-row">
+                            <span>Current Integration Stage</span>
+                            <strong>Software Testing</strong>
+                        </div>
+
+                        <div class="actions">
+
+                            <a href="/scan"
+                               class="settings-button">
+                                QR Scanner Monitor
+                            </a>
+
+                            <a href="/parking"
+                               class="settings-button secondary">
+                                Parking Monitoring
+                            </a>
+
+                        </div>
+
+                    </section>
+
+                    <!-- SECURITY REQUIREMENTS -->
+
+                    <section class="settings-section">
+
+                        <h2>System Security Requirements</h2>
+
+                        <p class="section-description">
+
+                            Required security policies for
+                            the administrator and user portals.
+
+                            These policies cannot be disabled
+                            from this interface.
+
+                        </p>
+
+                        <div class="info-row">
+
+                            <span>Administrator Authorization</span>
+
+                            <strong class="security-label">
+                                Required
+                            </strong>
+
+                        </div>
+
+                        <div class="info-row">
+
+                            <span>User Data Isolation</span>
+
+                            <strong class="security-label">
+                                Required
+                            </strong>
+
+                        </div>
+
+                        <div class="info-row">
+
+                            <span>ENTRY QR Validation</span>
+
+                            <strong class="security-label">
+                                Required
+                            </strong>
+
+                        </div>
+
+                        <div class="info-row">
+
+                            <span>EXIT QR Validation</span>
+
+                            <strong class="security-label">
+                                Required
+                            </strong>
+
+                        </div>
+
+                        <div class="info-row">
+
+                            <span>Payment Eligibility Verification</span>
+
+                            <strong class="security-label">
+                                Required
+                            </strong>
+
+                        </div>
+
+                        <div class="info-row">
+
+                            <span>Hardware API Authentication</span>
+
+                            <strong class="security-label">
+                                Required
+                            </strong>
+
+                        </div>
+
+                        <div class="info-row">
+
+                            <span>Single-Use QR Passes</span>
+
+                            <strong class="security-label">
+                                Required
+                            </strong>
+
+                        </div>
+
+                        <div class="info-row">
+
+                            <span>Direct Gate Bypass</span>
+
+                            <strong>Not permitted</strong>
+
+                        </div>
+
+                        <div class="notice" style="margin-top:20px;">
+
+                            Actual security enforcement is
+                            performed by the backend.
+
+                            This page does not independently
+                            verify that every policy is active.
+
+                        </div>
+
+                    </section>
+
+                    <!-- SITE EXPANSION -->
+
+                    <section class="settings-section">
+
+                        <h2>Parking Network Management</h2>
+
+                        <p class="section-description">
+
+                            Review requests submitted by
+                            property owners and existing
+                            parking station operators.
+
+                        </p>
+
+                        <div class="feature-grid">
+
+                            <article class="feature-card">
+
+                                <div style="font-size:30px;">
+                                    🏞
+                                </div>
+
+                                <h3>Vacant Land Applications</h3>
+
+                                <p>
+
+                                    Review proposed yearly
+                                    parking lease applications
+                                    submitted by property owners.
+
+                                </p>
+
+                                <a href="/admin/requests?type=LAND_LEASE"
+                                   class="settings-button">
+                                    Review Applications
+                                </a>
+
+                            </article>
+
+                            <article class="feature-card">
+
+                                <div style="font-size:30px;">
+                                    🅿
+                                </div>
+
+                                <h3>Existing Parking Stations</h3>
+
+                                <p>
+
+                                    Review station registration
+                                    requests and location details.
+
+                                </p>
+
+                                <a href="/admin/requests?type=EXISTING_STATION"
+                                   class="settings-button">
+                                    Review Stations
+                                </a>
+
+                            </article>
+
+                        </div>
+
+                    </section>
+
+                {% else %}
+
+                    <!-- USER PARKING SERVICES -->
+
+                    <section class="settings-section">
+
+                        <h2>My Parking Services</h2>
+
+                        <p class="section-description">
+
+                            Quickly access your personal
+                            parking information.
+
+                        </p>
+
+                        <div class="feature-grid">
+
+                            <article class="feature-card">
+
+                                <div style="font-size:28px;">📅</div>
+
+                                <h3>My Bookings</h3>
+
+                                <p>
+
+                                    View your parking reservations
+                                    and booking history.
+
+                                </p>
+
+                                <a href="/history"
+                                   class="settings-button">
+                                    View Bookings
+                                </a>
+
+                            </article>
+
+                            <article class="feature-card">
+
+                                <div style="font-size:28px;">₹</div>
+
+                                <h3>My Payments</h3>
+
+                                <p>
+
+                                    View your personal parking
+                                    payment information.
+
+                                </p>
+
+                                <a href="/payment"
+                                   class="settings-button">
+                                    View Payments
+                                </a>
+
+                            </article>
+
+                            <article class="feature-card">
+
+                                <div style="font-size:28px;">▣</div>
+
+                                <h3>My QR Passes</h3>
+
+                                <p>
+
+                                    Access eligible ENTRY and
+                                    EXIT parking passes.
+
+                                </p>
+
+                                <a href="/qr"
+                                   class="settings-button">
+                                    View QR Passes
+                                </a>
+
+                            </article>
+
+                            <article class="feature-card">
+
+                                <div style="font-size:28px;">🏞</div>
+
+                                <h3>My Site Applications</h3>
+
+                                <p>
+
+                                    Track submitted parking
+                                    property and station requests.
+
+                                </p>
+
+                                <a href="/my-requests"
+                                   class="settings-button">
+                                    View Applications
+                                </a>
+
+                            </article>
+
+                        </div>
+
+                    </section>
+
+                {% endif %}
+
+                <!-- PERSONAL PREFERENCES -->
+
+                <section class="settings-section">
+
+                    <h2>Personal Preferences</h2>
+
+                    <p class="section-description">
+
+                        Current interface and planned
+                        accessibility features.
+
+                    </p>
+
+                    <div class="info-row">
+                        <span>Interface Theme</span>
+                        <strong>Light Professional</strong>
                     </div>
 
-                    <!-- NOTIFICATIONS -->
-                    <div class="set-section">
-                        <h2><i class="fa-solid fa-bell"></i> Notification Settings</h2>
-                        <div class="switch-row">
-                            <span>Email Booking Confirmations</span>
-                            <input type="checkbox" id="emailNotif" {% if settings.get('email_notifications') != 'false' %}checked{% endif %}>
-                        </div>
-                        <div class="switch-row">
-                            <span>SMS Alerts for Gate Entry / Exit</span>
-                            <input type="checkbox" id="smsNotif" {% if settings.get('sms_notifications') == 'true' %}checked{% endif %}>
-                        </div>
-                        <div class="switch-row">
-                            <span>Low Parking Capacity Alert (&lt; 15% slots)</span>
-                            <input type="checkbox" id="lowAlert" {% if settings.get('low_parking_alert') != 'false' %}checked{% endif %}>
-                        </div>
-                        <div class="switch-row">
-                            <span>Instant UPI Settlement Notifications</span>
-                            <input type="checkbox" id="payNotif" {% if settings.get('payment_notifications') != 'false' %}checked{% endif %}>
-                        </div>
+                    <div class="info-row">
+                        <span>Current Language</span>
+                        <strong>English</strong>
                     </div>
 
-                    <!-- APPEARANCE & SECURITY -->
-                    <div class="set-section">
-                        <h2><i class="fa-solid fa-palette"></i> Appearance & Security</h2>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px;">
-                            <div class="form-group">
-                                <label>UI Theme</label>
-                                <select id="themeSelect" class="form-control">
-                                    <option value="Light Theme" {% if settings.get('theme') == 'Light Theme' %}selected{% endif %}>Light Professional</option>
-                                    <option value="Dark Theme" {% if settings.get('theme') == 'Dark Theme' %}selected{% endif %}>Dark Modern</option>
-                                </select>
-                            </div>
-                            <div class="form-group">
-                                <label>System Language</label>
-                                <select id="languageSelect" class="form-control">
-                                    <option value="English">English</option>
-                                    <option value="Kannada">Kannada</option>
-                                    <option value="Hindi">Hindi</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="switch-row">
-                            <span>QR Code Security Validation at Barrier Gate</span>
-                            <input type="checkbox" id="qrValid" {% if settings.get('qr_validation') != 'false' %}checked{% endif %}>
-                        </div>
-                        <div class="switch-row">
-                            <span>Auto-expire Session after Inactivity</span>
-                            <input type="checkbox" id="autoLogout" {% if settings.get('auto_logout') != 'false' %}checked{% endif %}>
-                        </div>
+                    <div class="info-row">
+                        <span>Kannada Language</span>
+                        <strong>Future update</strong>
                     </div>
 
-                    <!-- SYSTEM INFO -->
-                    <div class="set-section">
-                        <h2><i class="fa-solid fa-laptop-code"></i> Hardware & Engine Diagnostics</h2>
-                        <div class="sys-info">
-                            <strong>Platform:</strong> Smart Parking Management System v1.0<br>
-                            <strong>Core Stack:</strong> Python Flask • SQLite / MySQL • JavaScript ES6<br>
-                            <strong>Hardware Interface:</strong> Raspberry Pi 3B / ESP32 • USB Barcode Scanner • SG90 Barrier Servo<br>
-                            <strong>Telemetry:</strong> Live Slot Sensors (IR / Ultrasonic) Emulation Active<br>
-                            <strong>QR Code Engine:</strong> 256-bit Dynamic Token Generator Enabled
-                        </div>
+                    <div class="info-row">
+                        <span>Hindi Language</span>
+                        <strong>Future update</strong>
                     </div>
 
-                    <!-- FOOTER ACTIONS -->
-                    <div style="display: flex; gap: 14px; justify-content: flex-end;">
-                        <button type="submit" class="btn btn-primary" style="padding: 12px 28px;">
-                            <i class="fa-solid fa-floppy-disk"></i> Save Changes
-                        </button>
-                        <button type="button" class="btn btn-danger" onclick="location.reload()">
-                            <i class="fa-solid fa-rotate-left"></i> Reset
-                        </button>
+                    <div class="info-row">
+                        <span>Dark Mode</span>
+                        <strong>Future update</strong>
                     </div>
-                </form>
+
+                    <div class="info-row">
+                        <span>Email Notifications</span>
+                        <strong>Not configured</strong>
+                    </div>
+
+                    <div class="info-row">
+                        <span>SMS Notifications</span>
+                        <strong>Not configured</strong>
+                    </div>
+
+                    <div class="notice future-notice"
+                         style="margin-top:20px;">
+
+                        Additional languages, themes and
+                        external notifications are planned
+                        upgrades. They are not active in
+                        the current offline prototype.
+
+                    </div>
+
+                </section>
+
+                <!-- SUPPORT -->
+
+                <section class="settings-section">
+
+                    <h2>Help & Support</h2>
+
+                    <p class="section-description">
+
+                        {% if is_admin %}
+
+                            Ask the administrator assistant
+                            about revenue, parking occupancy,
+                            bookings and site approvals.
+
+                        {% else %}
+
+                            Ask ParkSphere Assistant about
+                            your bookings, QR passes, parking
+                            charges and site applications.
+
+                        {% endif %}
+
+                    </p>
+
+                    <div class="actions">
+
+                        <a href="/customer-care"
+                           class="settings-button">
+                            🤖 ParkSphere Assistant
+                        </a>
+
+                        <a href="/dashboard"
+                           class="settings-button secondary">
+                            Back to Dashboard
+                        </a>
+
+                    </div>
+
+                </section>
+
+            {% endif %}
+
+            <div class="footer">
+
+                © 2026 ParkSphere • Smart Parking Management
+
+                <br>
+
+                Academic Project Prototype
+
             </div>
+
         </div>
 
-        <div class="footer">
-            © 2026 Smart Parking Management System • Administrator Control Center
-        </div>
     </div>
 
-    <script src="/static/js/script.js"></script>
     <script>
-        async function saveSettings(e) {
-            e.preventDefault();
-            const alertBox = document.getElementById("saveAlert");
 
-            const payload = {
-                username: document.getElementById("adminName").value,
-                email: document.getElementById("adminEmail").value,
-                phone: document.getElementById("adminPhone").value,
-                total_slots: document.getElementById("totalSlots").value,
-                hourly_rate: document.getElementById("hourlyRate").value,
-                opening_time: document.getElementById("openingTime").value,
-                closing_time: document.getElementById("closingTime").value,
-                email_notifications: document.getElementById("emailNotif").checked,
-                sms_notifications: document.getElementById("smsNotif").checked,
-                low_parking_alert: document.getElementById("lowAlert").checked,
-                payment_notifications: document.getElementById("payNotif").checked,
-                theme: document.getElementById("themeSelect").value,
-                language: document.getElementById("languageSelect").value,
-                qr_validation: document.getElementById("qrValid").checked,
-                auto_logout: document.getElementById("autoLogout").checked
-            };
+        "use strict";
+
+        const element = id => document.getElementById(id);
+
+        // =====================================
+        // CLOCK
+        // =====================================
+
+        function updateClock() {
+
+            element("currentTime").textContent =
+                new Date().toLocaleString("en-IN", {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hour12: true
+                });
+
+        }
+
+        updateClock();
+
+        setInterval(updateClock, 1000);
+
+        // =====================================
+        // PROFILE MENU
+        // =====================================
+
+        const profileButton = element("profileButton");
+
+        const profileDropdown = element("profileDropdown");
+
+        profileDropdown.style.display = "none";
+
+        profileButton.addEventListener("click", () => {
+
+            const open =
+                profileDropdown.style.display === "block";
+
+            profileDropdown.style.display =
+                open ? "none" : "block";
+
+            profileButton.setAttribute(
+                "aria-expanded",
+                String(!open)
+            );
+
+        });
+
+        // =====================================
+        // MOBILE NAVIGATION
+        // =====================================
+
+        const sidebar = element("sidebar");
+
+        const menuButton = element("menuButton");
+
+        menuButton.addEventListener("click", () => {
+
+            const open =
+                sidebar.classList.toggle("mobile-open");
+
+            menuButton.setAttribute(
+                "aria-expanded",
+                String(open)
+            );
+
+        });
+
+        document.addEventListener("click", event => {
+
+            if (!event.target.closest(".profile-container")) {
+
+                profileDropdown.style.display = "none";
+
+                profileButton.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+
+            }
+
+            if (
+                !sidebar.contains(event.target) &&
+                !menuButton.contains(event.target)
+            ) {
+
+                sidebar.classList.remove("mobile-open");
+
+                menuButton.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+
+            }
+
+        });
+
+        {% if user %}
+
+        // =====================================
+        // ALERT MESSAGES
+        // =====================================
+
+        function showAlert(id, message, success) {
+
+            const box = element(id);
+
+            box.className =
+                "alert-box " +
+                (success ? "success" : "error");
+
+            box.textContent = message;
+
+            box.hidden = false;
+
+        }
+
+        function hideAlert(id) {
+
+            element(id).hidden = true;
+
+        }
+
+        // =====================================
+        // API REQUEST
+        // =====================================
+
+        async function sendRequest(url, payload) {
+
+            const controller = new AbortController();
+
+            const timeout = setTimeout(
+                () => controller.abort(),
+                10000
+            );
 
             try {
-                const res = await fetch("/api/settings", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload)
-                });
-                const data = await res.json();
-                if (data.success) {
-                    alertBox.style.display = "block";
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                    setTimeout(() => { alertBox.style.display = "none"; }, 4000);
+
+                const headers = {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                };
+
+                const csrfToken =
+                    {{ csrf_token_value|default('', true)|tojson }};
+
+                if (csrfToken) {
+
+                    headers["X-CSRF-Token"] = csrfToken;
+
                 }
-            } catch (err) {
-                alert("Failed to save settings.");
+
+                const response = await fetch(url, {
+
+                    method: "POST",
+
+                    credentials: "same-origin",
+
+                    cache: "no-store",
+
+                    headers: headers,
+
+                    body: JSON.stringify(payload),
+
+                    signal: controller.signal
+
+                });
+
+                if (response.status === 401) {
+
+                    window.location.replace("/login");
+
+                    throw new Error(
+                        "Your session has expired."
+                    );
+
+                }
+
+                if (response.status === 403) {
+
+                    throw new Error(
+                        "You are not authorized to perform this action."
+                    );
+
+                }
+
+                let data;
+
+                try {
+
+                    data = await response.json();
+
+                } catch (error) {
+
+                    throw new Error(
+                        "Settings service is unavailable."
+                    );
+
+                }
+
+                if (
+                    !response.ok ||
+                    !data ||
+                    data.success !== true
+                ) {
+
+                    throw new Error(
+                        data && typeof data.error === "string"
+                            ? data.error
+                            : "Unable to save changes."
+                    );
+
+                }
+
+                return data;
+
+            } catch (error) {
+
+                if (error.name === "AbortError") {
+
+                    throw new Error(
+                        "Request timed out. Please check your settings before retrying."
+                    );
+
+                }
+
+                throw error;
+
+            } finally {
+
+                clearTimeout(timeout);
+
             }
+
         }
+
+        // =====================================
+        // SAVE PERSONAL PROFILE
+        // =====================================
+
+        element("profileForm").addEventListener(
+
+            "submit",
+
+            async event => {
+
+                event.preventDefault();
+
+                hideAlert("profileAlert");
+
+                const username =
+                    element("username").value.trim();
+
+                const email =
+                    element("email").value.trim();
+
+                const phone =
+                    element("phone").value.trim();
+
+                const currentPassword =
+                    element("profilePassword").value;
+
+                if (!username || !email || !currentPassword) {
+
+                    showAlert(
+                        "profileAlert",
+                        "Please complete all required fields.",
+                        false
+                    );
+
+                    return;
+
+                }
+
+                if (
+                    phone &&
+                    !/^[+0-9 ()-]{7,20}$/.test(phone)
+                ) {
+
+                    showAlert(
+                        "profileAlert",
+                        "Please enter a valid mobile number.",
+                        false
+                    );
+
+                    return;
+
+                }
+
+                const button = element("profileSaveButton");
+
+                button.disabled = true;
+
+                button.textContent = "Saving...";
+
+                try {
+
+                    const data = await sendRequest(
+
+                        "/api/profile",
+
+                        {
+                            username: username,
+                            email: email,
+                            phone: phone,
+                            current_password: currentPassword
+                        }
+
+                    );
+
+                    const savedName =
+                        data.user && data.user.username
+                            ? String(data.user.username)
+                            : username;
+
+                    element("profileName").textContent =
+                        savedName;
+
+                    element("topbarUsername").textContent =
+                        savedName;
+
+                    element("dropdownUsername").textContent =
+                        savedName;
+
+                    element("profileAvatar").textContent =
+                        savedName.charAt(0).toUpperCase();
+
+                    element("username").value = savedName;
+
+                    element("username").defaultValue = savedName;
+
+                    element("email").defaultValue =
+                        element("email").value;
+
+                    element("phone").defaultValue =
+                        element("phone").value;
+
+                    showAlert(
+
+                        "profileAlert",
+
+                        "Profile updated successfully.",
+
+                        true
+
+                    );
+
+                } catch (error) {
+
+                    showAlert(
+
+                        "profileAlert",
+
+                        error.message ||
+                        "Unable to update profile.",
+
+                        false
+
+                    );
+
+                } finally {
+
+                    element("profilePassword").value = "";
+
+                    button.disabled = false;
+
+                    button.textContent = "Save Profile";
+
+                }
+
+            }
+
+        );
+
+        // =====================================
+        // PASSWORD VISIBILITY
+        // =====================================
+
+        document.querySelectorAll(".show-password")
+
+            .forEach(button => {
+
+                button.addEventListener("click", () => {
+
+                    const input =
+                        element(button.dataset.target);
+
+                    const hidden =
+                        input.type === "password";
+
+                    input.type =
+                        hidden ? "text" : "password";
+
+                    button.textContent =
+                        hidden ? "Hide" : "Show";
+
+                });
+
+            });
+
+        // =====================================
+        // CHANGE PASSWORD
+        // =====================================
+
+        element("passwordForm").addEventListener(
+
+            "submit",
+
+            async event => {
+
+                event.preventDefault();
+
+                hideAlert("passwordAlert");
+
+                const currentPassword =
+                    element("currentPassword").value;
+
+                const newPassword =
+                    element("newPassword").value;
+
+                const confirmPassword =
+                    element("confirmPassword").value;
+
+                if (newPassword.length < 12) {
+
+                    showAlert(
+
+                        "passwordAlert",
+
+                        "Use at least 12 characters for your new password.",
+
+                        false
+
+                    );
+
+                    return;
+
+                }
+
+                if (newPassword !== confirmPassword) {
+
+                    showAlert(
+
+                        "passwordAlert",
+
+                        "The new passwords do not match.",
+
+                        false
+
+                    );
+
+                    return;
+
+                }
+
+                if (newPassword === currentPassword) {
+
+                    showAlert(
+
+                        "passwordAlert",
+
+                        "Choose a password different from your current password.",
+
+                        false
+
+                    );
+
+                    return;
+
+                }
+
+                const button =
+                    element("passwordSaveButton");
+
+                button.disabled = true;
+
+                button.textContent = "Updating...";
+
+                try {
+
+                    await sendRequest(
+
+                        "/api/change-password",
+
+                        {
+                            current_password: currentPassword,
+                            new_password: newPassword
+                        }
+
+                    );
+
+                    element("passwordForm").reset();
+
+                    showAlert(
+
+                        "passwordAlert",
+
+                        "Password changed successfully. Please sign in again.",
+
+                        true
+
+                    );
+
+                    setTimeout(() => {
+
+                        window.location.replace("/login");
+
+                    }, 1500);
+
+                } catch (error) {
+
+                    showAlert(
+
+                        "passwordAlert",
+
+                        error.message ||
+                        "Unable to change password.",
+
+                        false
+
+                    );
+
+                } finally {
+
+                    element("currentPassword").value = "";
+
+                    document.querySelectorAll(".password-field input")
+                        .forEach(input => {
+
+                            input.type = "password";
+
+                        });
+
+                    document.querySelectorAll(".show-password")
+                        .forEach(toggle => {
+
+                            toggle.textContent = "Show";
+
+                        });
+
+                    button.disabled = false;
+
+                    button.textContent = "Change Password";
+
+                }
+
+            }
+
+        );
+
+        {% if is_admin %}
+
+        // =====================================
+        // ADMIN FACILITY SETTINGS
+        // =====================================
+
+        element("facilityForm").addEventListener(
+
+            "submit",
+
+            async event => {
+
+                event.preventDefault();
+
+                hideAlert("facilityAlert");
+
+                const rateValue =
+                    element("hourlyRate").value.trim();
+
+                const hourlyRate =
+                    Number(rateValue);
+
+                const openingTime =
+                    element("openingTime").value;
+
+                const closingTime =
+                    element("closingTime").value;
+
+                if (
+                    !rateValue ||
+                    !Number.isFinite(hourlyRate) ||
+                    hourlyRate < 0 ||
+                    hourlyRate > 10000
+                ) {
+
+                    showAlert(
+
+                        "facilityAlert",
+
+                        "Please enter a valid hourly parking rate.",
+
+                        false
+
+                    );
+
+                    return;
+
+                }
+
+                if (
+                    !openingTime ||
+                    !closingTime ||
+                    openingTime === closingTime
+                ) {
+
+                    showAlert(
+
+                        "facilityAlert",
+
+                        "Please enter valid and different operating times.",
+
+                        false
+
+                    );
+
+                    return;
+
+                }
+
+                const button =
+                    element("facilitySaveButton");
+
+                button.disabled = true;
+
+                button.textContent = "Saving...";
+
+                try {
+
+                    await sendRequest(
+
+                        "/api/admin/settings",
+
+                        {
+                            hourly_rate: hourlyRate,
+                            opening_time: openingTime,
+                            closing_time: closingTime
+                        }
+
+                    );
+
+                    [
+                        "hourlyRate",
+                        "openingTime",
+                        "closingTime"
+
+                    ].forEach(id => {
+
+                        element(id).defaultValue =
+                            element(id).value;
+
+                    });
+
+                    showAlert(
+
+                        "facilityAlert",
+
+                        "Facility settings updated successfully.",
+
+                        true
+
+                    );
+
+                } catch (error) {
+
+                    showAlert(
+
+                        "facilityAlert",
+
+                        error.message ||
+                        "Unable to update facility settings.",
+
+                        false
+
+                    );
+
+                } finally {
+
+                    button.disabled = false;
+
+                    button.textContent =
+                        "Save Facility Settings";
+
+                }
+
+            }
+
+        );
+
+        {% endif %}
+
+        {% endif %}
+
     </script>
+
 </body>
 </html>
