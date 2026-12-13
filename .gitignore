@@ -34,3 +34,8 @@ private_qr/
 test_data/
 backups/
 private_qr/
+
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
