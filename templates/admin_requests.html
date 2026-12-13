@@ -1,0 +1,1618 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Site Approvals - ParkSphere</title>
+
+    <link rel="stylesheet" href="/static/css/style.css">
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .content {
+            max-width: 1500px;
+            margin: auto;
+            padding: 24px;
+        }
+
+        .banner {
+            background: linear-gradient(120deg, #14213d, #2454a4);
+            color: white;
+            padding: 28px;
+            border-radius: 16px;
+            margin-bottom: 24px;
+        }
+
+        .banner h1 {
+            font-size: 27px;
+            margin: 0 0 12px;
+        }
+
+        .banner p {
+            color: #dbeafe;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 20px;
+        }
+
+        .stat-card p {
+            color: #64748b;
+            font-size: 13px;
+            margin: 0 0 12px;
+        }
+
+        .stat-card h2 {
+            font-size: 30px;
+            color: #14213d;
+            margin: 0;
+        }
+
+        .approval-panel {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 22px;
+            margin-bottom: 20px;
+        }
+
+        .approval-panel h2 {
+            color: #14213d;
+            font-size: 20px;
+            margin: 0 0 18px;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .toolbar input,
+        .toolbar select,
+        .remarks {
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            background: white;
+            color: #334155;
+            font-size: 13px;
+        }
+
+        .toolbar input {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .request-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 13px;
+            padding: 22px;
+            margin-bottom: 18px;
+        }
+
+        .request-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .request-header h3 {
+            font-size: 20px;
+            color: #14213d;
+            margin: 8px 0;
+            overflow-wrap: anywhere;
+        }
+
+        .request-id {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .request-type {
+            color: #2563eb;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status.pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status.approved {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status.rejected {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .status.unknown {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .section-heading {
+            font-size: 15px;
+            color: #14213d;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 10px;
+            margin: 24px 0 15px;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .detail {
+            padding: 13px;
+            background: #f8fafc;
+            border-radius: 9px;
+            overflow-wrap: anywhere;
+        }
+
+        .detail span {
+            display: block;
+            font-size: 11px;
+            color: #64748b;
+            margin-bottom: 7px;
+        }
+
+        .detail strong {
+            color: #334155;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .address-box {
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 9px;
+            color: #475569;
+            font-size: 13px;
+            line-height: 1.8;
+            margin-bottom: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .notice {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.8;
+            margin-bottom: 20px;
+        }
+
+        .action-btn {
+            display: inline-block;
+            padding: 11px 17px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+        }
+
+        .action-btn.secondary {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .action-btn.approve {
+            background: #15803d;
+        }
+
+        .action-btn.reject {
+            background: #dc2626;
+        }
+
+        .action-btn:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .review-area {
+            padding: 18px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            margin-top: 22px;
+        }
+
+        .review-area label {
+            display: block;
+            color: #334155;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .remarks {
+            width: 100%;
+            min-height: 90px;
+            resize: vertical;
+        }
+
+        .review-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .review-actions button {
+            flex: 1;
+        }
+
+        .review-message {
+            padding: 12px;
+            border-radius: 9px;
+            margin-top: 14px;
+            font-size: 13px;
+            line-height: 1.7;
+            overflow-wrap: anywhere;
+        }
+
+        .review-message.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .review-message.success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .decision-box {
+            background: #f1f5f9;
+            border-radius: 10px;
+            padding: 16px;
+            margin-top: 20px;
+            color: #334155;
+            font-size: 13px;
+            line-height: 1.8;
+            overflow-wrap: anywhere;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 45px 20px;
+            color: #64748b;
+        }
+
+        .empty-state h3 {
+            color: #14213d;
+        }
+
+        .mobile-menu-button {
+            display: none;
+            padding: 8px 12px;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 1000px) {
+            .stats-grid,
+            .detail-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .mobile-menu-button {
+                display: inline-block;
+            }
+
+            .sidebar {
+                display: none !important;
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                width: 250px;
+                height: 100dvh;
+                overflow-y: auto;
+                z-index: 1000;
+            }
+
+            .sidebar.mobile-open {
+                display: block !important;
+            }
+
+            .main {
+                margin-left: 0 !important;
+                width: 100% !important;
+            }
+
+            .topbar {
+                flex-wrap: wrap;
+                gap: 10px;
+                padding: 12px !important;
+            }
+
+            .topbar h2 {
+                font-size: 17px;
+            }
+
+            .content {
+                padding: 12px;
+            }
+
+            .approval-panel,
+            .request-card {
+                padding: 15px;
+            }
+
+            .banner {
+                padding: 20px;
+            }
+
+            .banner h1 {
+                font-size: 23px;
+            }
+
+            .toolbar input,
+            .toolbar select {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+{% set is_admin = user and (user.role|lower == 'admin') %}
+
+<!-- SIDEBAR -->
+
+<div class="sidebar" id="sidebar">
+
+    <div class="logo">
+        🅿<br>ParkSphere
+    </div>
+
+    <div class="menu">
+
+        <a href="/home">⌂ Home</a>
+        <a href="/dashboard">▦ Dashboard</a>
+
+        {% if is_admin %}
+
+            <a href="/parking">🅿 Parking Management</a>
+            <a href="/reports">📊 Revenue & Reports</a>
+            <a href="/history">◷ Booking Records</a>
+            <a href="/scan">▣ QR Scanner</a>
+
+            <a href="/admin/requests" class="active">
+                📋 Site Approvals
+            </a>
+
+        {% elif user %}
+
+            <a href="/find-parking">📍 Find Parking</a>
+            <a href="/slotbooking">📅 Book Parking</a>
+            <a href="/parking">🅿 Available Slots</a>
+            <a href="/payment">₹ My Payments</a>
+            <a href="/qr">▣ My QR Passes</a>
+            <a href="/history">◷ My Bookings</a>
+            <a href="/exit">↗ Checkout</a>
+            <a href="/list-space">🏞 List Your Space</a>
+            <a href="/my-requests">📋 My Site Requests</a>
+
+        {% endif %}
+
+        {% if user %}
+
+            <a href="/customer-care">🤖 ParkSphere Assistant</a>
+            <a href="/settings">⚙ Settings</a>
+            <a href="/logout">↪ Logout</a>
+
+        {% else %}
+
+            <a href="/login">Login</a>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+<!-- MAIN CONTENT -->
+
+<div class="main">
+
+    <div class="topbar">
+
+        <button type="button"
+                id="menuButton"
+                class="mobile-menu-button"
+                aria-label="Toggle navigation"
+                aria-expanded="false">
+            ☰
+        </button>
+
+        <div class="topbar-left">
+
+            <h2>📋 Site Approval Center</h2>
+
+            <div class="topbar-time"
+                 id="currentTime"></div>
+
+        </div>
+
+        <div class="profile-container">
+
+            <button type="button"
+                    class="profile-btn"
+                    id="profileButton"
+                    aria-expanded="false">
+
+                👤 {{ user.username if user else 'Guest' }} ▾
+
+            </button>
+
+            <div class="profile-dropdown"
+                 id="profileDropdown"
+                 style="display:none;">
+
+                <div class="profile-header">
+
+                    <h3>
+                        {{ user.username if user else 'Guest' }}
+                    </h3>
+
+                    <p>
+                        {{ 'Administrator' if is_admin else ('User' if user else 'Guest') }}
+                    </p>
+
+                </div>
+
+                <hr>
+
+                {% if user %}
+
+                    <a href="/settings">Profile Settings</a>
+                    <a href="/logout" style="color:#ef4444;">Logout</a>
+
+                {% else %}
+
+                    <a href="/login">Login</a>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="content">
+
+        {% if not is_admin %}
+
+            <section class="approval-panel">
+
+                <h2>Administrator Access Required</h2>
+
+                <p>
+                    This page is restricted to authorized
+                    ParkSphere administrators.
+                </p>
+
+                <a href="{{ '/dashboard' if user else '/login' }}"
+                   class="action-btn">
+
+                    {{ 'Return to Dashboard' if user else 'Sign In' }}
+
+                </a>
+
+            </section>
+
+        {% else %}
+
+            <section class="banner">
+
+                <h1>Parking Network Approval Center</h1>
+
+                <p>
+                    Review vacant land proposals and existing
+                    parking station applications to support
+                    the expansion of the ParkSphere network.
+                </p>
+
+                <a href="/dashboard"
+                   class="action-btn secondary">
+
+                    ← Administrator Dashboard
+
+                </a>
+
+            </section>
+
+            <!-- STATISTICS -->
+
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <p>Total Applications</p>
+                    <h2 id="totalCount">0</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Pending Review</p>
+                    <h2 id="pendingCount"
+                        style="color:#d97706;">0</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Approved</p>
+                    <h2 id="approvedCount"
+                        style="color:#15803d;">0</h2>
+                </div>
+
+                <div class="stat-card">
+                    <p>Rejected</p>
+                    <h2 id="rejectedCount"
+                        style="color:#dc2626;">0</h2>
+                </div>
+
+            </div>
+
+            <div class="notice">
+
+                <strong>Administrator Review Policy</strong>
+
+                <p>
+                    Review property authorization, location
+                    and submitted details before approval.
+                    Approval is a prototype review decision,
+                    not a binding lease or legal verification.
+                    Vacant land must not be listed as operational
+                    parking until it is developed and verified.
+                </p>
+
+            </div>
+
+            <section class="approval-panel">
+
+                <h2>Submitted Applications</h2>
+
+                <!-- SEARCH AND FILTERS -->
+
+                <div class="toolbar">
+
+                    <input type="search"
+                           id="searchInput"
+                           aria-label="Search applications"
+                           placeholder="Search property, applicant, city or ID">
+
+                    <select id="statusFilter"
+                            aria-label="Filter by status">
+
+                        <option value="ALL">All Statuses</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="APPROVED">Approved</option>
+                        <option value="REJECTED">Rejected</option>
+
+                    </select>
+
+                    <select id="typeFilter"
+                            aria-label="Filter by type">
+
+                        <option value="ALL">All Types</option>
+
+                        <option value="LAND_LEASE">
+                            Vacant Land
+                        </option>
+
+                        <option value="EXISTING_STATION">
+                            Existing Station
+                        </option>
+
+                    </select>
+
+                    <button type="button"
+                            id="refreshButton"
+                            class="action-btn secondary">
+
+                        ↻ Refresh
+
+                    </button>
+
+                </div>
+
+                <!-- APPLICATIONS -->
+
+                <div id="requestList">
+
+                    {% for item in site_requests|default([], true) %}
+
+                    {% set status = item.status|default('UNKNOWN', true)|upper %}
+
+                    {% if status not in ['PENDING', 'APPROVED', 'REJECTED'] %}
+                        {% set status = 'UNKNOWN' %}
+                    {% endif %}
+
+                    <article class="request-card"
+                             data-id="{{ item.request_id }}"
+                             data-status="{{ status }}"
+                             data-type="{{ item.request_type }}"
+                             data-search="{{ item.request_id }} {{ item.property_name }} {{ item.owner_name }} {{ item.city }} {{ item.address }}">
+
+                        <div class="request-header">
+
+                            <div>
+
+                                <div class="request-id">
+                                    Request #{{ item.request_id }}
+                                </div>
+
+                                <h3>{{ item.property_name }}</h3>
+
+                                <div class="request-type">
+
+                                    {% if item.request_type == 'LAND_LEASE' %}
+
+                                        🏞 Vacant Land Leasing
+
+                                    {% elif item.request_type == 'EXISTING_STATION' %}
+
+                                        🅿 Existing Parking Station
+
+                                    {% else %}
+
+                                        Property Application
+
+                                    {% endif %}
+
+                                </div>
+
+                            </div>
+
+                            <span class="status {{ status|lower }}">
+                                {{ status|title }}
+                            </span>
+
+                        </div>
+
+                        <!-- APPLICANT INFORMATION -->
+
+                        <h3 class="section-heading">
+                            Applicant Information
+                        </h3>
+
+                        <div class="detail-grid">
+
+                            <div class="detail">
+
+                                <span>Applicant Name</span>
+
+                                <strong>
+                                    {{ item.owner_name }}
+                                </strong>
+
+                            </div>
+
+                            <div class="detail">
+
+                                <span>Contact Number</span>
+
+                                <strong>
+                                    {{ item.contact_number|default('Not provided', true) }}
+                                </strong>
+
+                            </div>
+
+                            <div class="detail">
+
+                                <span>Account ID</span>
+
+                                <strong>{{ item.user_id }}</strong>
+
+                            </div>
+
+                            <div class="detail">
+
+                                <span>Applicant Relationship</span>
+
+                                <strong>
+                                    {{ item.ownership|default('Unknown', true)|replace('_', ' ')|title }}
+                                </strong>
+
+                            </div>
+
+                            <div class="detail">
+
+                                <span>Submitted On</span>
+
+                                <strong>
+                                    {{ item.created_at|default('—', true) }}
+                                </strong>
+
+                            </div>
+
+                            <div class="detail">
+
+                                <span>Road Accessibility</span>
+
+                                <strong>
+                                    {{ item.road_access|default('—', true)|replace('_', ' ')|title }}
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+                        <!-- PROPERTY LOCATION -->
+
+                        <h3 class="section-heading">
+                            📍 Property Location
+                        </h3>
+
+                        <div class="address-box">
+
+                            {{ item.address }},
+                            {{ item.city }},
+                            {{ item.state }} -
+                            {{ item.pincode }}
+
+                        </div>
+
+                        <div class="detail-grid">
+
+                            <div class="detail">
+
+                                <span>Latitude</span>
+
+                                <strong>
+                                    {{ item.latitude|default('—') }}
+                                </strong>
+
+                            </div>
+
+                            <div class="detail">
+
+                                <span>Longitude</span>
+
+                                <strong>
+                                    {{ item.longitude|default('—') }}
+                                </strong>
+
+                            </div>
+
+                            <div class="detail">
+
+                                <span>Location Verification</span>
+
+                                <strong>
+                                    Submitted by applicant
+                                </strong>
+
+                            </div>
+
+                        </div>
+
+                        <!-- PROPERTY DETAILS -->
+
+                        {% if item.request_type == 'LAND_LEASE' %}
+
+                            <h3 class="section-heading">
+                                Land & Lease Proposal
+                            </h3>
+
+                            <div class="detail-grid">
+
+                                <div class="detail">
+
+                                    <span>Available Land Area</span>
+
+                                    <strong>
+                                        {{ item.land_area_sqft|default('—', true) }}
+                                        sq. ft.
+                                    </strong>
+
+                                </div>
+
+                                <div class="detail">
+
+                                    <span>Proposed Annual Rent</span>
+
+                                    <strong>
+                                        {% if item.proposed_annual_rent is defined and item.proposed_annual_rent is not none %}
+                                            ₹{{ item.proposed_annual_rent }}
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </strong>
+
+                                </div>
+
+                                <div class="detail">
+
+                                    <span>Lease Duration</span>
+
+                                    <strong>
+                                        {{ item.lease_years|default('—', true) }}
+                                        Year(s)
+                                    </strong>
+
+                                </div>
+
+                            </div>
+
+                        {% elif item.request_type == 'EXISTING_STATION' %}
+
+                            <h3 class="section-heading">
+                                Parking Station Details
+                            </h3>
+
+                            <div class="detail-grid">
+
+                                <div class="detail">
+
+                                    <span>Total Parking Capacity</span>
+
+                                    <strong>
+                                        {{ item.parking_capacity|default('—', true) }}
+                                        Spaces
+                                    </strong>
+
+                                </div>
+
+                                <div class="detail">
+
+                                    <span>Hourly Parking Rate</span>
+
+                                    <strong>
+                                        {% if item.hourly_rate is defined and item.hourly_rate is not none %}
+                                            ₹{{ item.hourly_rate }}
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </strong>
+
+                                </div>
+
+                                <div class="detail">
+
+                                    <span>Operating Hours</span>
+
+                                    <strong>
+                                        {{ item.operating_hours|default('—', true) }}
+                                    </strong>
+
+                                </div>
+
+                            </div>
+
+                        {% endif %}
+
+                        {% if item.notes %}
+
+                            <h3 class="section-heading">
+                                Additional Notes
+                            </h3>
+
+                            <div class="address-box">
+                                {{ item.notes }}
+                            </div>
+
+                        {% endif %}
+
+                        <!-- ADMINISTRATOR DECISION -->
+
+                        {% if status == 'PENDING' %}
+
+                            <div class="review-area">
+
+                                <label for="remarks-{{ item.request_id }}">
+                                    Administrator Remarks
+                                </label>
+
+                                <textarea
+                                    class="remarks"
+                                    id="remarks-{{ item.request_id }}"
+                                    maxlength="1000"
+                                    placeholder="Enter feedback or reason for rejection"></textarea>
+
+                                <p style="font-size:12px;color:#64748b;line-height:1.7;">
+
+                                    Remarks will be visible to the applicant.
+                                    Do not include private credentials or
+                                    confidential administrator information.
+
+                                </p>
+
+                                <div class="review-actions">
+
+                                    <button type="button"
+                                            class="action-btn approve"
+                                            data-decision="APPROVED">
+
+                                        ✓ Approve Application
+
+                                    </button>
+
+                                    <button type="button"
+                                            class="action-btn reject"
+                                            data-decision="REJECTED">
+
+                                        × Reject Application
+
+                                    </button>
+
+                                </div>
+
+                                <div class="review-message"
+                                     role="status"
+                                     aria-live="polite"
+                                     hidden></div>
+
+                            </div>
+
+                        {% else %}
+
+                            <div class="decision-box">
+
+                                <strong>
+                                    Decision: {{ status|title }}
+                                </strong>
+
+                                <p>
+                                    Remarks:
+                                    {{ item.admin_remarks|default('No remarks provided.', true) }}
+                                </p>
+
+                                <p>
+                                    Reviewed on:
+                                    {{ item.reviewed_at|default('—', true) }}
+                                </p>
+
+                                {% if status == 'APPROVED' and item.request_type == 'LAND_LEASE' %}
+
+                                    <p>
+                                        Approved for further development
+                                        consideration only.
+                                    </p>
+
+                                {% elif status == 'APPROVED' and item.request_type == 'EXISTING_STATION' %}
+
+                                    <p>
+                                        Directory publication requires
+                                        confirmed operational status.
+                                    </p>
+
+                                {% endif %}
+
+                            </div>
+
+                        {% endif %}
+
+                    </article>
+
+                    {% endfor %}
+
+                </div>
+
+                <div class="empty-state"
+                     id="emptyState"
+                     hidden>
+
+                    <div style="font-size:48px;">📋</div>
+
+                    <h3>No Applications Received</h3>
+
+                    <p>
+                        New property applications will appear here
+                        when users submit their details.
+                    </p>
+
+                </div>
+
+                <div class="empty-state"
+                     id="noResults"
+                     hidden>
+
+                    <h3>No Matching Applications</h3>
+
+                    <p>Try changing the search or filters.</p>
+
+                    <button type="button"
+                            id="clearFilters"
+                            class="action-btn secondary">
+
+                        Clear Filters
+
+                    </button>
+
+                </div>
+
+                <p id="resultCount"
+                   role="status"
+                   style="font-size:12px;color:#64748b;"></p>
+
+            </section>
+
+        {% endif %}
+
+        <div class="footer">
+
+            © 2026 ParkSphere • Administrator Approval Center
+
+            <br>
+
+            Academic Project Prototype
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+"use strict";
+
+const element = id => document.getElementById(id);
+
+// CLOCK
+
+function updateClock() {
+
+    element("currentTime").textContent =
+        new Date().toLocaleString("en-IN", {
+            timeZone: "Asia/Kolkata"
+        });
+
+}
+
+updateClock();
+setInterval(updateClock, 1000);
+
+// MOBILE NAVIGATION
+
+const sidebar = element("sidebar");
+const menuButton = element("menuButton");
+
+menuButton.addEventListener("click", () => {
+
+    const open = sidebar.classList.toggle("mobile-open");
+
+    menuButton.setAttribute(
+        "aria-expanded",
+        String(open)
+    );
+
+});
+
+// PROFILE MENU
+
+const profileButton = element("profileButton");
+const profileDropdown = element("profileDropdown");
+
+profileButton.addEventListener("click", () => {
+
+    const open =
+        profileDropdown.style.display === "block";
+
+    profileDropdown.style.display =
+        open ? "none" : "block";
+
+    profileButton.setAttribute(
+        "aria-expanded",
+        String(!open)
+    );
+
+});
+
+document.addEventListener("click", event => {
+
+    if (!event.target.closest(".profile-container")) {
+
+        profileDropdown.style.display = "none";
+
+        profileButton.setAttribute(
+            "aria-expanded",
+            "false"
+        );
+
+    }
+
+    if (
+        !sidebar.contains(event.target) &&
+        !menuButton.contains(event.target)
+    ) {
+
+        sidebar.classList.remove("mobile-open");
+
+        menuButton.setAttribute(
+            "aria-expanded",
+            "false"
+        );
+
+    }
+
+});
+
+{% if is_admin %}
+
+const csrfToken =
+    {{ csrf_token_value|default('', true)|tojson }};
+
+const cards = Array.from(
+    document.querySelectorAll(".request-card")
+);
+
+const busyRequests = new Set();
+
+// STATISTICS
+
+function updateStatistics() {
+
+    element("totalCount").textContent =
+        cards.length;
+
+    element("pendingCount").textContent =
+        cards.filter(
+            card => card.dataset.status === "PENDING"
+        ).length;
+
+    element("approvedCount").textContent =
+        cards.filter(
+            card => card.dataset.status === "APPROVED"
+        ).length;
+
+    element("rejectedCount").textContent =
+        cards.filter(
+            card => card.dataset.status === "REJECTED"
+        ).length;
+
+}
+
+// SEARCH AND FILTERS
+
+function filterRequests() {
+
+    const query =
+        element("searchInput").value.trim().toLowerCase();
+
+    const status = element("statusFilter").value;
+    const type = element("typeFilter").value;
+
+    let visible = 0;
+
+    cards.forEach(card => {
+
+        const matchesSearch =
+            card.dataset.search.toLowerCase().includes(query);
+
+        const matchesStatus =
+            status === "ALL" ||
+            card.dataset.status === status;
+
+        const matchesType =
+            type === "ALL" ||
+            card.dataset.type === type;
+
+        const show =
+            matchesSearch &&
+            matchesStatus &&
+            matchesType;
+
+        card.hidden = !show;
+
+        if (show) visible++;
+
+    });
+
+    element("emptyState").hidden =
+        cards.length !== 0;
+
+    element("noResults").hidden =
+        cards.length === 0 || visible !== 0;
+
+    element("resultCount").textContent =
+        "Showing " + visible +
+        " of " + cards.length +
+        " application(s)";
+
+}
+
+element("searchInput").addEventListener(
+    "input",
+    filterRequests
+);
+
+element("statusFilter").addEventListener(
+    "change",
+    filterRequests
+);
+
+element("typeFilter").addEventListener(
+    "change",
+    filterRequests
+);
+
+element("clearFilters").addEventListener("click", () => {
+
+    element("searchInput").value = "";
+    element("statusFilter").value = "ALL";
+    element("typeFilter").value = "ALL";
+
+    filterRequests();
+
+});
+
+element("refreshButton").addEventListener("click", () => {
+
+    window.location.reload();
+
+});
+
+// REVIEW MESSAGES
+
+function showMessage(card, message, success = false) {
+
+    const box = card.querySelector(".review-message");
+
+    box.textContent = message;
+
+    box.className =
+        "review-message " +
+        (success ? "success" : "error");
+
+    box.hidden = false;
+
+}
+
+// APPROVE OR REJECT APPLICATION
+
+async function reviewRequest(card, decision) {
+
+    const requestId = Number(card.dataset.id);
+
+    if (
+        !Number.isSafeInteger(requestId) ||
+        requestId <= 0 ||
+        !["APPROVED", "REJECTED"].includes(decision) ||
+        card.dataset.status !== "PENDING" ||
+        busyRequests.has(requestId)
+    ) return;
+
+    const remarks =
+        card.querySelector(".remarks").value.trim();
+
+    if (remarks.length > 1000) {
+
+        showMessage(
+            card,
+            "Remarks must not exceed 1000 characters."
+        );
+
+        return;
+
+    }
+
+    if (decision === "REJECTED" && !remarks) {
+
+        showMessage(
+            card,
+            "Please provide a reason for rejection."
+        );
+
+        return;
+
+    }
+
+    const confirmed = window.confirm(
+
+        decision === "APPROVED"
+
+        ? "Approve this property application? " +
+          "This does not create a legal lease."
+
+        : "Reject this application and share your remarks with the applicant?"
+
+    );
+
+    if (!confirmed) return;
+
+    busyRequests.add(requestId);
+
+    const buttons =
+        card.querySelectorAll("[data-decision]");
+
+    buttons.forEach(button => {
+
+        button.disabled = true;
+
+    });
+
+    card.querySelector(".remarks").disabled = true;
+
+    showMessage(card, "Submitting decision...", true);
+
+    const controller = new AbortController();
+
+    const timeout = setTimeout(
+        () => controller.abort(),
+        15000
+    );
+
+    let keepDisabled = false;
+
+    try {
+
+        const headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+        };
+
+        if (csrfToken) {
+
+            headers["X-CSRF-Token"] = csrfToken;
+
+        }
+
+        const response = await fetch(
+
+            "/api/admin/site-requests/" +
+            requestId +
+            "/review",
+
+            {
+
+                method: "POST",
+
+                credentials: "same-origin",
+
+                headers: headers,
+
+                body: JSON.stringify({
+
+                    status: decision,
+
+                    admin_remarks: remarks
+
+                }),
+
+                signal: controller.signal
+
+            }
+
+        );
+
+        if (response.status === 401) {
+
+            keepDisabled = true;
+
+            window.location.replace("/login");
+
+            return;
+
+        }
+
+        if (response.status === 403) {
+
+            keepDisabled = true;
+
+            showMessage(
+                card,
+                "Administrator authorization is required."
+            );
+
+            return;
+
+        }
+
+        if (response.status === 409) {
+
+            keepDisabled = true;
+
+            showMessage(
+                card,
+                "This application may already have been reviewed. Refresh the page."
+            );
+
+            return;
+
+        }
+
+        if (response.status >= 500) {
+
+            throw new Error("Decision result uncertain.");
+
+        }
+
+        const data = await response.json();
+
+        if (!response.ok || data.success !== true) {
+
+            showMessage(
+                card,
+                data.error ||
+                "Unable to save the decision."
+            );
+
+            return;
+
+        }
+
+        if (data.status !== decision) {
+
+            throw new Error("Decision not confirmed.");
+
+        }
+
+        keepDisabled = true;
+
+        card.dataset.status = decision;
+
+        const badge = card.querySelector(".status");
+
+        badge.className =
+            "status " + decision.toLowerCase();
+
+        badge.textContent =
+            decision === "APPROVED"
+                ? "Approved"
+                : "Rejected";
+
+        updateStatistics();
+
+        showMessage(
+
+            card,
+
+            decision === "APPROVED"
+
+                ? "Application approved successfully."
+
+                : "Application rejected successfully.",
+
+            true
+
+        );
+
+        setTimeout(() => {
+
+            window.location.reload();
+
+        }, 1200);
+
+    } catch (error) {
+
+        keepDisabled = true;
+
+        showMessage(
+            card,
+            "The decision could not be confirmed. " +
+            "Refresh the page before attempting another review."
+        );
+
+    } finally {
+
+        clearTimeout(timeout);
+
+        busyRequests.delete(requestId);
+
+        buttons.forEach(button => {
+
+            button.disabled = keepDisabled;
+
+        });
+
+        card.querySelector(".remarks").disabled =
+            keepDisabled;
+
+    }
+
+}
+
+// REVIEW BUTTON EVENTS
+
+document.querySelectorAll("[data-decision]")
+    .forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            const card =
+                button.closest(".request-card");
+
+            reviewRequest(
+                card,
+                button.dataset.decision
+            );
+
+        });
+
+    });
+
+// INITIAL FILTERS
+
+const params =
+    new URLSearchParams(window.location.search);
+
+const requestedType = params.get("type");
+const requestedStatus = params.get("status");
+
+if (
+    ["LAND_LEASE", "EXISTING_STATION"]
+        .includes(requestedType)
+) {
+
+    element("typeFilter").value = requestedType;
+
+}
+
+if (
+    ["PENDING", "APPROVED", "REJECTED"]
+        .includes(requestedStatus)
+) {
+
+    element("statusFilter").value = requestedStatus;
+
+}
+
+updateStatistics();
+filterRequests();
+
+{% endif %}
+
+</script>
+
+</body>
+</html>

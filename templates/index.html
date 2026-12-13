@@ -1,93 +1,1400 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart Parking System</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#14213d">
+
+    <title>ParkSphere - Smart Parking & Urban Mobility</title>
+
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
         body {
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f8fafc;
+            color: #14213d;
+            min-height: 100vh;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        a:focus-visible {
+            outline: 3px solid #60a5fa;
+            outline-offset: 4px;
+        }
+
+        /* NAVIGATION */
+
+        .navbar {
+            background: #14213d;
+            color: white;
+            padding: 18px 6%;
             display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: white;
+        }
+
+        .brand-icon {
+            width: 43px;
+            height: 43px;
+            display: grid;
+            place-items: center;
+            background: #2563eb;
+            border-radius: 12px;
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .brand-name {
+            font-size: 23px;
+            font-weight: 700;
+        }
+
+        .brand-caption {
+            font-size: 10px;
+            color: #cbd5e1;
+            margin-top: 4px;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 22px;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            color: #e2e8f0;
+            font-size: 13px;
+        }
+
+        .nav-links a:hover {
+            color: #93c5fd;
+        }
+
+        /* HERO SECTION */
+
+        .hero {
+            background: linear-gradient(
+                135deg,
+                #14213d,
+                #1e3a8a,
+                #2563eb
+            );
+
+            color: white;
+            padding: 65px 6% 95px;
+        }
+
+        .hero-container {
+            max-width: 1250px;
+            margin: auto;
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            align-items: center;
+            gap: 55px;
+        }
+
+        .hero-tag {
+            display: inline-block;
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 25px;
+            padding: 8px 15px;
+            font-size: 11px;
+            letter-spacing: 1px;
+            margin-bottom: 22px;
+        }
+
+        .hero h1 {
+            font-size: clamp(36px, 5vw, 62px);
+            line-height: 1.15;
+            margin-bottom: 22px;
+        }
+
+        .hero h1 span {
+            color: #93c5fd;
+        }
+
+        .hero-description {
+            font-size: 16px;
+            line-height: 1.9;
+            color: #dbeafe;
+            max-width: 580px;
+            margin-bottom: 28px;
+        }
+
+        .hero-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .button {
+            display: inline-flex;
             justify-content: center;
             align-items: center;
-            min-height: 100vh;
-            background: linear-gradient(135deg, #1e3a8a, #2563eb, #0284c7);
-            color: #1e293b;
-            padding: 20px;
-        }
-        .container {
-            text-align: center;
-            background: white;
-            padding: 50px 40px;
-            border-radius: 20px;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
-            max-width: 480px;
-            width: 100%;
-        }
-        .icon {
-            font-size: 60px;
-            color: #2563eb;
-            margin-bottom: 20px;
-        }
-        h1 {
-            font-size: 26px;
-            color: #0f172a;
-            margin-bottom: 12px;
-        }
-        p {
-            color: #64748b;
-            font-size: 15px;
-            margin-bottom: 30px;
-            line-height: 1.6;
-        }
-        .btn-start {
-            display: inline-block;
-            width: 100%;
-            padding: 15px 35px;
-            font-size: 16px;
+            gap: 8px;
+            padding: 13px 22px;
+            border-radius: 10px;
+            font-size: 14px;
             font-weight: 600;
-            background: #2563eb;
-            color: white;
-            text-decoration: none;
-            border: none;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: 0.3s;
-            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+            transition: 0.2s;
         }
-        .btn-start:hover {
-            background: #1d4ed8;
+
+        .button:hover {
             transform: translateY(-2px);
         }
-        .badge-bar {
-            margin-top: 25px;
+
+        .button-white {
+            background: white;
+            color: #1d4ed8;
+        }
+
+        .button-outline {
+            border: 1px solid #93c5fd;
+            color: white;
+        }
+
+        .button-blue {
+            background: #2563eb;
+            color: white;
+        }
+
+        .button-dark {
+            background: #14213d;
+            color: white;
+        }
+
+        .button-green {
+            background: #047857;
+            color: white;
+        }
+
+        .button-light {
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+
+        /* PARKING ILLUSTRATION */
+
+        .parking-preview {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 22px;
+            padding: 25px;
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .preview-header h3 {
+            font-size: 16px;
+        }
+
+        .preview-label {
+            font-size: 10px;
+            background: rgba(255,255,255,0.15);
+            padding: 6px 10px;
+            border-radius: 20px;
+        }
+
+        .parking-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .parking-slot {
+            min-height: 90px;
+            border: 1px solid rgba(255,255,255,0.25);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .parking-slot strong {
+            font-size: 12px;
+        }
+
+        .parking-slot span {
+            font-size: 24px;
+        }
+
+        .slot-available {
+            background: #166534;
+        }
+
+        .slot-occupied {
+            background: #991b1b;
+        }
+
+        .slot-reserved {
+            background: #92400e;
+        }
+
+        .parking-road {
+            grid-column: 1 / -1;
+            padding: 15px;
+            text-align: center;
+            color: #bfdbfe;
+            font-size: 12px;
+            border-top: 1px dashed #93c5fd;
+            border-bottom: 1px dashed #93c5fd;
+        }
+
+        .parking-legend {
             display: flex;
             justify-content: center;
+            flex-wrap: wrap;
             gap: 15px;
-            font-size: 12px;
-            color: #94a3b8;
+            margin-top: 20px;
+            font-size: 11px;
+            color: #dbeafe;
         }
+
+        .legend-dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        .green {
+            background: #4ade80;
+        }
+
+        .red {
+            background: #f87171;
+        }
+
+        .orange {
+            background: #fbbf24;
+        }
+
+        .preview-note {
+            font-size: 11px;
+            color: #bfdbfe;
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        /* COMMON SECTIONS */
+
+        .section {
+            max-width: 1250px;
+            margin: auto;
+            padding: 55px 24px;
+        }
+
+        .section-heading {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .section-heading h2 {
+            font-size: 29px;
+            margin-bottom: 12px;
+        }
+
+        .section-heading p {
+            font-size: 14px;
+            color: #64748b;
+            line-height: 1.8;
+            max-width: 650px;
+            margin: auto;
+        }
+
+        /* LOGIN PORTALS */
+
+        .portal-section {
+            position: relative;
+            margin-top: -45px;
+            padding-top: 0;
+        }
+
+        .portal-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 22px;
+        }
+
+        .portal-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 30px rgba(15,23,42,0.07);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .portal-icon {
+            display: grid;
+            place-items: center;
+            width: 62px;
+            height: 62px;
+            background: #eff6ff;
+            border-radius: 16px;
+            font-size: 30px;
+            margin-bottom: 20px;
+        }
+
+        .admin-icon {
+            background: #e2e8f0;
+        }
+
+        .portal-card h2 {
+            font-size: 23px;
+            margin-bottom: 12px;
+        }
+
+        .portal-card p {
+            font-size: 14px;
+            color: #64748b;
+            line-height: 1.8;
+        }
+
+        .portal-features {
+            list-style: none;
+            margin: 20px 0 25px;
+            flex: 1;
+        }
+
+        .portal-features li {
+            padding: 8px 0;
+            font-size: 13px;
+            color: #475569;
+        }
+
+        .portal-features li::before {
+            content: "✓";
+            color: #059669;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .portal-card .button {
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        .portal-note {
+            text-align: center;
+            font-size: 11px !important;
+            margin-top: 15px;
+        }
+
+        /* FEATURES */
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .feature-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 25px;
+        }
+
+        .feature-icon {
+            font-size: 30px;
+            margin-bottom: 17px;
+        }
+
+        .feature-card h3 {
+            font-size: 17px;
+            margin-bottom: 10px;
+        }
+
+        .feature-card p {
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.8;
+        }
+
+        /* PARKING PARTNERSHIP */
+
+        .partner-section {
+            background: #ecfdf5;
+            border-top: 1px solid #d1fae5;
+            border-bottom: 1px solid #d1fae5;
+        }
+
+        .partner-banner {
+            background: linear-gradient(
+                120deg,
+                #064e3b,
+                #047857
+            );
+
+            color: white;
+            padding: 32px;
+            border-radius: 20px;
+            margin-bottom: 22px;
+        }
+
+        .partner-banner h2 {
+            font-size: 29px;
+            margin: 15px 0;
+        }
+
+        .partner-banner p {
+            color: #d1fae5;
+            font-size: 14px;
+            line-height: 1.9;
+            max-width: 800px;
+        }
+
+        .partner-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .partner-card {
+            background: white;
+            border: 1px solid #bbf7d0;
+            border-radius: 16px;
+            padding: 25px;
+        }
+
+        .partner-card h3 {
+            font-size: 20px;
+            margin-bottom: 13px;
+        }
+
+        .partner-card p {
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.8;
+            margin-bottom: 18px;
+        }
+
+        .partner-card ul {
+            padding-left: 20px;
+            color: #475569;
+            font-size: 13px;
+            line-height: 2;
+            margin-bottom: 22px;
+        }
+
+        .partner-notice {
+            margin-top: 20px;
+            color: #475569;
+            font-size: 12px;
+            line-height: 1.8;
+        }
+
+        /* FUTURE ROADMAP */
+
+        .roadmap-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        .roadmap-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 22px;
+        }
+
+        .roadmap-card h3 {
+            font-size: 16px;
+            margin: 12px 0;
+        }
+
+        .roadmap-card p {
+            font-size: 13px;
+            color: #64748b;
+            line-height: 1.8;
+        }
+
+        .planned-label {
+            display: inline-block;
+            background: #f1f5f9;
+            color: #475569;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 10px;
+        }
+
+        /* FOOTER */
+
+        .footer {
+            background: #14213d;
+            color: white;
+            padding: 35px 6%;
+            text-align: center;
+        }
+
+        .footer h3 {
+            font-size: 21px;
+            margin-bottom: 12px;
+        }
+
+        .footer p {
+            color: #cbd5e1;
+            font-size: 12px;
+            line-height: 1.9;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin: 22px 0;
+        }
+
+        .footer-links a {
+            color: #93c5fd;
+            font-size: 13px;
+        }
+
+        .copyright {
+            border-top: 1px solid #334155;
+            padding-top: 20px;
+            margin-top: 20px;
+        }
+
+        /* MOBILE RESPONSIVE DESIGN */
+
+        @media (max-width: 900px) {
+
+            .hero-container {
+                grid-template-columns: 1fr;
+                gap: 30px;
+            }
+
+            .features-grid,
+            .roadmap-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .parking-preview {
+                max-width: 550px;
+            }
+        }
+
+        @media (max-width: 600px) {
+
+            .navbar {
+                padding: 16px;
+            }
+
+            .nav-links {
+                gap: 15px;
+            }
+
+            .hero {
+                padding: 40px 20px 80px;
+            }
+
+            .hero-description {
+                font-size: 14px;
+            }
+
+            .section {
+                padding: 35px 16px;
+            }
+
+            .portal-section {
+                padding-top: 0;
+            }
+
+            .portal-grid,
+            .features-grid,
+            .partner-grid,
+            .roadmap-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .portal-card {
+                padding: 23px;
+            }
+
+            .section-heading h2 {
+                font-size: 24px;
+            }
+
+            .partner-banner {
+                padding: 22px;
+            }
+
+            .partner-banner h2 {
+                font-size: 24px;
+            }
+
+            .parking-preview {
+                padding: 16px;
+            }
+
+            .parking-slot {
+                min-height: 75px;
+            }
+
+            .parking-grid {
+                gap: 7px;
+            }
+
+            .hero-buttons .button {
+                width: 100%;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            html {
+                scroll-behavior: auto;
+            }
+
+            .button {
+                transition: none;
+            }
+
+            .button:hover {
+                transform: none;
+            }
+        }
+
     </style>
 </head>
+
 <body>
-    <div class="container">
-        <div class="icon">
-            <i class="fa-solid fa-square-parking"></i>
-        </div>
-        <h1>Smart Parking System</h1>
-        <p>Real-time slot reservation, automated QR pass authentication, digital payments, and 24×7 smart assistance.</p>
-        <a href="/login" class="btn-start">
-            <i class="fa-solid fa-right-to-bracket"></i> Login to Portal
+
+    <!-- NAVIGATION -->
+
+    <header class="navbar">
+
+        <a href="/" class="brand">
+
+            <div class="brand-icon">P</div>
+
+            <div>
+
+                <div class="brand-name">
+                    ParkSphere
+                </div>
+
+                <div class="brand-caption">
+                    SMART PARKING & URBAN MOBILITY
+                </div>
+
+            </div>
+
         </a>
-        <div class="badge-bar">
-            <span><i class="fa-solid fa-shield-halved"></i> Secure</span>
-            <span>•</span>
-            <span><i class="fa-solid fa-bolt"></i> Real-time</span>
-            <span>•</span>
-            <span><i class="fa-solid fa-qrcode"></i> QR Entry</span>
+
+        <nav class="nav-links" aria-label="Main navigation">
+
+            <a href="#features">Features</a>
+
+            <a href="#partnership">Partner With Us</a>
+
+            <a href="#future">Future Upgrades</a>
+
+            <a href="#portals">Login</a>
+
+        </nav>
+
+    </header>
+
+    <main>
+
+        <!-- HERO SECTION -->
+
+        <section class="hero">
+
+            <div class="hero-container">
+
+                <div>
+
+                    <span class="hero-tag">
+                        SMART PARKING PROJECT
+                    </span>
+
+                    <h1>
+                        Park Smarter.<br>
+                        <span>Travel Better.</span>
+                    </h1>
+
+                    <p class="hero-description">
+
+                        ParkSphere brings parking reservations,
+                        sensor-based slot monitoring, digital QR
+                        passes and guided customer support into
+                        one unified platform.
+
+                        Our vision is to make urban parking more
+                        accessible, organized and sustainable.
+
+                    </p>
+
+                    <div class="hero-buttons">
+
+                        <a href="/login?role=user"
+                           class="button button-white">
+
+                            Find & Book Parking →
+
+                        </a>
+
+                        <a href="#partnership"
+                           class="button button-outline">
+
+                            List Your Parking Space
+
+                        </a>
+
+                    </div>
+
+                </div>
+
+                <!-- ILLUSTRATIVE PARKING LAYOUT -->
+
+                <div class="parking-preview">
+
+                    <div class="preview-header">
+
+                        <h3>Smart Parking Layout</h3>
+
+                        <span class="preview-label">
+                            Illustration
+                        </span>
+
+                    </div>
+
+                    <div class="parking-grid">
+
+                        <div class="parking-slot slot-available">
+                            <span>🅿</span>
+                            <strong>A1</strong>
+                        </div>
+
+                        <div class="parking-slot slot-occupied">
+                            <span>🚗</span>
+                            <strong>A2</strong>
+                        </div>
+
+                        <div class="parking-slot slot-reserved">
+                            <span>◷</span>
+                            <strong>A3</strong>
+                        </div>
+
+                        <div class="parking-slot slot-available">
+                            <span>🅿</span>
+                            <strong>A4</strong>
+                        </div>
+
+                        <div class="parking-road">
+                            ENTRY → PARKING AREA → EXIT
+                        </div>
+
+                        <div class="parking-slot slot-occupied">
+                            <span>🚙</span>
+                            <strong>B1</strong>
+                        </div>
+
+                        <div class="parking-slot slot-available">
+                            <span>🅿</span>
+                            <strong>B2</strong>
+                        </div>
+
+                        <div class="parking-slot slot-available">
+                            <span>🅿</span>
+                            <strong>B3</strong>
+                        </div>
+
+                        <div class="parking-slot slot-reserved">
+                            <span>◷</span>
+                            <strong>B4</strong>
+                        </div>
+
+                    </div>
+
+                    <div class="parking-legend">
+
+                        <span>
+                            <span class="legend-dot green"></span>
+                            Available
+                        </span>
+
+                        <span>
+                            <span class="legend-dot red"></span>
+                            Occupied
+                        </span>
+
+                        <span>
+                            <span class="legend-dot orange"></span>
+                            Reserved
+                        </span>
+
+                    </div>
+
+                    <p class="preview-note">
+
+                        Sample layout for illustration.
+                        Login to view recorded parking availability.
+
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- LOGIN PORTALS -->
+
+        <section class="section portal-section" id="portals">
+
+            <div class="portal-grid">
+
+                <!-- USER PORTAL -->
+
+                <article class="portal-card">
+
+                    <div class="portal-icon">👤</div>
+
+                    <h2>User Portal</h2>
+
+                    <p>
+
+                        Access your personal parking account
+                        and manage your complete parking journey.
+
+                    </p>
+
+                    <ul class="portal-features">
+
+                        <li>Find available parking slots</li>
+
+                        <li>Instant booking and advance reservation</li>
+
+                        <li>Personal ENTRY and EXIT QR passes</li>
+
+                        <li>Demo payments and checkout</li>
+
+                        <li>Personal parking history</li>
+
+                        <li>Submit parking site applications</li>
+
+                        <li>Personal parking assistant</li>
+
+                    </ul>
+
+                    <a href="/login?role=user"
+                       class="button button-blue">
+
+                        User Login →
+
+                    </a>
+
+                    <a href="/register"
+                       class="button button-light">
+
+                        Create New Account
+
+                    </a>
+
+                    <p class="portal-note">
+
+                        For vehicle owners and parking partners.
+
+                    </p>
+
+                </article>
+
+                <!-- ADMIN PORTAL -->
+
+                <article class="portal-card">
+
+                    <div class="portal-icon admin-icon">🛡</div>
+
+                    <h2>Admin Portal</h2>
+
+                    <p>
+
+                        Dedicated management portal for
+                        authorized ParkSphere administrators.
+
+                    </p>
+
+                    <ul class="portal-features">
+
+                        <li>Platform revenue and booking reports</li>
+
+                        <li>Parking occupancy monitoring</li>
+
+                        <li>Customer booking administration</li>
+
+                        <li>ENTRY and EXIT QR verification</li>
+
+                        <li>Parking site application approvals</li>
+
+                        <li>System configuration</li>
+
+                        <li>Administrative assistant</li>
+
+                    </ul>
+
+                    <a href="/login?role=admin"
+                       class="button button-dark">
+
+                        Administrator Login →
+
+                    </a>
+
+                    <p class="portal-note">
+
+                        Authorized personnel only.
+                        Public administrator registration is unavailable.
+
+                    </p>
+
+                </article>
+
+            </div>
+
+        </section>
+
+        <!-- PLATFORM FEATURES -->
+
+        <section class="section" id="features">
+
+            <div class="section-heading">
+
+                <h2>One Platform. Complete Parking Management.</h2>
+
+                <p>
+
+                    Explore the capabilities of the
+                    ParkSphere smart parking prototype.
+
+                </p>
+
+            </div>
+
+            <div class="features-grid">
+
+                <article class="feature-card">
+
+                    <div class="feature-icon">🅿</div>
+
+                    <h3>Smart Slot Monitoring</h3>
+
+                    <p>
+
+                        Sensor-based parking status monitoring
+                        designed to update recorded slot
+                        availability on the web application.
+
+                    </p>
+
+                </article>
+
+                <article class="feature-card">
+
+                    <div class="feature-icon">📅</div>
+
+                    <h3>Advance Booking</h3>
+
+                    <p>
+
+                        Reserve parking immediately or
+                        plan your parking requirements
+                        in advance.
+
+                    </p>
+
+                </article>
+
+                <article class="feature-card">
+
+                    <div class="feature-icon">▣</div>
+
+                    <h3>Dual QR Passes</h3>
+
+                    <p>
+
+                        Separate ENTRY and EXIT QR passes
+                        with booking and payment eligibility
+                        verification.
+
+                    </p>
+
+                </article>
+
+                <article class="feature-card">
+
+                    <div class="feature-icon">₹</div>
+
+                    <h3>Digital Payment Demo</h3>
+
+                    <p>
+
+                        Review parking charges, recorded
+                        demonstration payments and
+                        outstanding checkout balances.
+
+                    </p>
+
+                </article>
+
+                <article class="feature-card">
+
+                    <div class="feature-icon">🤖</div>
+
+                    <h3>ParkSphere Assistant</h3>
+
+                    <p>
+
+                        Guided assistance for parking
+                        reservations, QR passes, payments
+                        and partnership applications.
+
+                    </p>
+
+                </article>
+
+                <article class="feature-card">
+
+                    <div class="feature-icon">📊</div>
+
+                    <h3>Management Analytics</h3>
+
+                    <p>
+
+                        Administrative monitoring of
+                        parking activity, recorded revenue
+                        and booking statistics.
+
+                    </p>
+
+                </article>
+
+            </div>
+
+        </section>
+
+        <!-- PARKING NETWORK PARTNERSHIP -->
+
+        <section class="partner-section" id="partnership">
+
+            <div class="section">
+
+                <div class="partner-banner">
+
+                    <span class="hero-tag">
+                        PROPOSED PARKING NETWORK
+                    </span>
+
+                    <h2>
+                        Your Space. New Opportunities.
+                    </h2>
+
+                    <p>
+
+                        Have unused land in a high-traffic area?
+                        Already operate a parking station?
+
+                        ParkSphere proposes connecting property
+                        owners and existing parking operators
+                        with vehicle owners through a common
+                        parking discovery and reservation platform.
+
+                    </p>
+
+                </div>
+
+                <div class="partner-grid">
+
+                    <article class="partner-card">
+
+                        <div class="feature-icon">🏞</div>
+
+                        <h3>Lease Your Empty Land</h3>
+
+                        <p>
+
+                            Submit unused property for consideration
+                            as a future ParkSphere parking facility.
+
+                        </p>
+
+                        <ul>
+
+                            <li>Proposed yearly lease agreement</li>
+
+                            <li>Potential recurring rental income</li>
+
+                            <li>Property address and GPS submission</li>
+
+                            <li>Administrative review and approval</li>
+
+                        </ul>
+
+                        <a href="/login?role=user"
+                           class="button button-green">
+
+                            Login to Submit Land Details →
+
+                        </a>
+
+                    </article>
+
+                    <article class="partner-card">
+
+                        <div class="feature-icon">🏙</div>
+
+                        <h3>Register Existing Parking</h3>
+
+                        <p>
+
+                            Existing parking operators can apply
+                            to join the proposed ParkSphere network.
+
+                        </p>
+
+                        <ul>
+
+                            <li>Register parking facility details</li>
+
+                            <li>Provide location and GPS coordinates</li>
+
+                            <li>Improve facility discoverability</li>
+
+                            <li>Publication after approval</li>
+
+                        </ul>
+
+                        <a href="/login?role=user"
+                           class="button button-green">
+
+                            Login to Register Station →
+
+                        </a>
+
+                    </article>
+
+                </div>
+
+                <p class="partner-notice">
+
+                    <strong>Proposed business model:</strong>
+
+                    Property owners could earn lease income,
+                    ParkSphere could receive agreed platform fees,
+                    and vehicle owners could benefit from improved
+                    parking availability.
+
+                    Applications are proposals only. No lease,
+                    income, commission or commercial agreement
+                    is created by submitting an application.
+
+                </p>
+
+            </div>
+
+        </section>
+
+        <!-- FUTURE UPGRADES -->
+
+        <section class="section" id="future">
+
+            <div class="section-heading">
+
+                <h2>Building the Future of Urban Parking</h2>
+
+                <p>
+
+                    Our proposed roadmap extends beyond
+                    conventional parking management.
+
+                </p>
+
+            </div>
+
+            <div class="roadmap-grid">
+
+                <article class="roadmap-card">
+
+                    <div class="feature-icon">☀️</div>
+
+                    <span class="planned-label">
+                        Planned
+                    </span>
+
+                    <h3>Solar-Powered Stations</h3>
+
+                    <p>
+
+                        Explore renewable energy for station
+                        electronics, monitoring and lighting
+                        with grid backup when required.
+
+                    </p>
+
+                </article>
+
+                <article class="roadmap-card">
+
+                    <div class="feature-icon">🚲</div>
+
+                    <span class="planned-label">
+                        Proposed Partnership
+                    </span>
+
+                    <h3>Bike-Sharing Integration</h3>
+
+                    <p>
+
+                        Collaborate with bike-sharing companies
+                        so users can park their cars and
+                        continue short journeys by bicycle.
+
+                    </p>
+
+                </article>
+
+                <article class="roadmap-card">
+
+                    <div class="feature-icon">📍</div>
+
+                    <span class="planned-label">
+                        Planned
+                    </span>
+
+                    <h3>GPS Parking Discovery</h3>
+
+                    <p>
+
+                        Help users discover approved parking
+                        stations using registered addresses
+                        and geographic coordinates.
+
+                    </p>
+
+                </article>
+
+                <article class="roadmap-card">
+
+                    <div class="feature-icon">🏞</div>
+
+                    <span class="planned-label">
+                        Planned
+                    </span>
+
+                    <h3>Community Parking Network</h3>
+
+                    <p>
+
+                        Connect suitable unused properties
+                        and existing parking facilities
+                        through verified partnerships.
+
+                    </p>
+
+                </article>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+
+    <footer class="footer">
+
+        <h3>ParkSphere</h3>
+
+        <p>
+
+            Smart Parking • Sustainable Mobility
+            • Community Partnerships
+
+        </p>
+
+        <div class="footer-links">
+
+            <a href="/login?role=user">
+                User Login
+            </a>
+
+            <a href="/login?role=admin">
+                Admin Login
+            </a>
+
+            <a href="#partnership">
+                Partner With Us
+            </a>
+
+            <a href="#future">
+                Future Upgrades
+            </a>
+
         </div>
-    </div>
+
+        <p>
+
+            Academic project prototype developed using
+            Flask, SQLite, JavaScript and Raspberry Pi.
+
+            <br>
+
+            Payments are demonstrations.
+            Commercial partnerships are proposed future services.
+
+        </p>
+
+        <p class="copyright">
+
+            © 2026 ParkSphere. All rights reserved.
+
+        </p>
+
+    </footer>
+
 </body>
 </html>
