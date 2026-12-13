@@ -495,29 +495,14 @@ except (OSError, ValueError, TypeError, AttributeError):
 
 print("\n--- CAMERA CONFIGURATION ---")
 
-camera_source = os.getenv("CAMERA_SOURCE", "0")
+camera_source = os.getenv("CAMERA_SOURCE", "")
 
-if camera_source.isdigit():
-
-    report("OK", "Local camera source configured")
-
+if os.getenv("CAMERA_TYPE", "DISABLED").upper() == "DISABLED":
+    report("OK", "Camera disabled")
+elif urlsplit(camera_source).scheme in ("http", "https") and urlsplit(camera_source).hostname:
+    report("OK", "IP Webcam URL configured")
 else:
-
-    try:
-
-        url = urlsplit(camera_source)
-
-        if url.scheme in ("http", "https") and url.hostname:
-
-            report("OK", "IP Webcam URL configured")
-
-        else:
-
-            report("FAIL", "Invalid camera URL")
-
-    except ValueError:
-
-        report("FAIL", "Invalid camera configuration")
+    report("FAIL", "External camera URL required")
 
 report("WARN", "Actual camera connectivity not tested")
 

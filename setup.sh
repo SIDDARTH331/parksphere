@@ -63,9 +63,10 @@ if [ "$OS" = "Darwin" ]; then
 
     fi
 
-    brew install python zbar
+    brew list --versions python@3.12 >/dev/null 2>&1 || brew install python@3.12
+    brew list --versions zbar >/dev/null 2>&1 || brew install zbar
 
-    PYTHON_BIN="$(brew --prefix)/bin/python3"
+    PYTHON_BIN="$(brew --prefix python@3.12)/bin/python3.12"
 
     export DYLD_FALLBACK_LIBRARY_PATH="$(brew --prefix)/lib:${DYLD_FALLBACK_LIBRARY_PATH:-}"
 
@@ -175,7 +176,8 @@ hardware_key = secrets.token_hex(32)
 content = (
     f"SECRET_KEY={secret_key}\n"
     f"HARDWARE_API_KEY={hardware_key}\n"
-    "CAMERA_SOURCE=0\n"
+    "CAMERA_TYPE=DISABLED\n"
+    "CAMERA_SOURCE=\n"
 )
 
 path = Path(".env")

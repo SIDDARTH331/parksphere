@@ -664,3 +664,17 @@ VALUES (
 -- =====================================================
 -- END OF PARKSPHERE DATABASE SCHEMA
 -- =====================================================
+
+-- Virtual wallet: integer paise, one welcome grant per account.
+CREATE TABLE IF NOT EXISTS user_wallets (
+ user_id INTEGER PRIMARY KEY REFERENCES users(id),
+ balance_paise INTEGER NOT NULL CHECK(balance_paise >= 0),
+ created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS wallet_debits (
+ payment_id INTEGER PRIMARY KEY REFERENCES payments(payment_id),
+ user_id INTEGER NOT NULL REFERENCES user_wallets(user_id),
+ amount_paise INTEGER NOT NULL CHECK(amount_paise > 0)
+);
+
+CREATE TABLE IF NOT EXISTS password_resets (email TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),digest TEXT NOT NULL,created_at INTEGER NOT NULL,attempts INTEGER NOT NULL DEFAULT 0);

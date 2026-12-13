@@ -479,6 +479,7 @@
 </head>
 
 <body>
+{% if user and user.role|lower == 'user' %}<div style="position:fixed;right:18px;bottom:18px;z-index:1000;background:#14213d;color:white;padding:12px 18px;border-radius:12px;box-shadow:0 2px 12px #0003" role="status">Demo wallet: {% if user.wallet_balance is number %}₹{{ '%.2f'|format(user.wallet_balance) }}{% else %}Unavailable{% endif %}</div>{% endif %}
 
     {% set is_admin = user and (user.role|lower == 'admin') %}
 
@@ -1156,7 +1157,7 @@
 
                                         {% if amount_due > 0 %}
 
-                                            Pay ₹{{ "%.2f"|format(amount_due) }} — Demo
+                                            Pay ₹{{ "%.2f"|format(amount_due) }} — Wallet
 
                                         {% else %}
 
@@ -1509,7 +1510,7 @@
 
                         body: JSON.stringify({
                             booking_id: BOOKING_ID,
-                            payment_method: "DEMO"
+                            payment_method: "WALLET"
                         }),
 
                         signal: controller.signal

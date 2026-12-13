@@ -515,6 +515,8 @@ def init_db():
         migrate_database(conn)
 
         migrate_accounts(conn)
+        from config import WELCOME_BONUS_PAISE
+        conn.execute("INSERT OR IGNORE INTO user_wallets(user_id,balance_paise) SELECT id,? FROM users WHERE lower(role)='user'", (WELCOME_BONUS_PAISE,))
 
         seed_parking_slots(conn)
 

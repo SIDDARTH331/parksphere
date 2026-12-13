@@ -120,9 +120,10 @@ GATE_POLL_INTERVAL = 1.0
 # ============================================================
 
 CAMERA_SOURCE = os.getenv(
-    "CAMERA_SOURCE", "0"
+    "CAMERA_SOURCE", ""
 )
 
+CAMERA_TYPE = os.getenv("CAMERA_TYPE", "DISABLED").upper()
 CAMERA_RETRY_INTERVAL = 5
 
 QR_SCAN_COOLDOWN = 7
@@ -246,3 +247,5 @@ validate_config()
 # ============================================================
 # END OF PARKSPHERE CONFIGURATION
 # ============================================================
+
+WELCOME_BONUS_PAISE = 50000

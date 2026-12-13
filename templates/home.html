@@ -688,6 +688,7 @@
 </head>
 
 <body>
+{% if user and user.role|lower == 'user' %}<div style="position:fixed;right:18px;bottom:18px;z-index:1000;background:#14213d;color:white;padding:12px 18px;border-radius:12px;box-shadow:0 2px 12px #0003" role="status">Demo wallet: {% if user.wallet_balance is number %}₹{{ '%.2f'|format(user.wallet_balance) }}{% else %}Unavailable{% endif %}</div>{% endif %}
 
     {% set is_admin = user and (user.role|lower == 'admin') %}
     {% set parking_stats = stats|default({}, true) %}
@@ -1024,14 +1025,14 @@
                             Available Slots
                         </div>
 
-                        <div class="stat-value">
+                        <div class="stat-value" id="availableCount">
 
                             {{ parking_stats.available_slots|default('—') }}
 
                         </div>
 
                         <div class="stat-description">
-                            Latest recorded availability
+                            <span id="availabilityNote">Connecting to live availability…</span>
                         </div>
 
                     </div>
@@ -2386,5 +2387,6 @@
 
     </script>
 
+<script src="/static/js/live-availability.js"></script>
 </body>
 </html>

@@ -4,6 +4,10 @@
 # ============================================================
 
 import os
+import config
+import re
+from decimal import Decimal, ROUND_HALF_UP
+from config import WELCOME_BONUS_PAISE
 import secrets
 import sqlite3
 import math
@@ -21,6 +25,9 @@ def create_user(username, email, phone, password, role="User"):
         raise ValueError("Administrator accounts require private provisioning")
     if not isinstance(password, str) or not 12 <= len(password) <= 128:
         raise ValueError("Password must contain 12–128 characters")
+    if not isinstance(phone,str) or not re.fullmatch(r"\+?[0-9]{10,14}",phone.strip()):
+        raise ValueError("A valid mobile number is required")
+    phone = phone.strip()
     email = email.strip().lower()
     conn = get_connection()
     try:
@@ -29,6 +36,7 @@ def create_user(username, email, phone, password, role="User"):
             return None
         uid = conn.execute("INSERT INTO users(username,email,phone,password,role) VALUES(?,?,?,?, 'User')", (username.strip(),email,phone,generate_password_hash(password))).lastrowid
         conn.execute("INSERT INTO account_security(user_id) VALUES(?)", (uid,))
+        conn.execute("INSERT INTO user_wallets(user_id,balance_paise) VALUES(?,?)", (uid,WELCOME_BONUS_PAISE))
         conn.commit()
         return get_user(uid)
     finally:
@@ -43,7 +51,7 @@ def login_user(email, password):
 
 
 def get_user(user_id):
-    return execute_query("SELECT u.id,u.username,u.email,u.phone,u.role,u.created_at,COALESCE(a.session_version,1) AS session_version FROM users u LEFT JOIN account_security a ON a.user_id=u.id WHERE u.id=? AND COALESCE(a.is_active,1)=1", (user_id,), fetch_one=True)
+    return execute_query("SELECT u.id,u.username,u.email,u.phone,u.role,u.created_at,(SELECT balance_paise/100.0 FROM user_wallets WHERE user_id=u.id) AS wallet_balance,COALESCE(a.session_version,1) AS session_version FROM users u LEFT JOIN account_security a ON a.user_id=u.id WHERE u.id=? AND COALESCE(a.is_active,1)=1", (user_id,), fetch_one=True)
 
 
 def update_user(user_id, username, email, phone, role=None):
@@ -84,16 +92,19 @@ def change_password(user_id, old_password, new_password):
 # ============================================================
 
 def get_available_slots():
+    expire_sensor_state()
     query = "SELECT * FROM parking_slots WHERE status = 'Available' ORDER BY slot_number ASC"
     return execute_query(query, fetch_all=True)
 
 
 def get_all_slots():
+    expire_sensor_state()
     query = "SELECT * FROM parking_slots ORDER BY slot_number ASC"
     return execute_query(query, fetch_all=True)
 
 
 def get_slot_by_id(slot_id):
+    expire_sensor_state()
     query = "SELECT * FROM parking_slots WHERE slot_id = ?"
     return execute_query(query, (slot_id,), fetch_one=True)
 
@@ -147,6 +158,7 @@ def create_booking(
     try:
         conn.execute("BEGIN IMMEDIATE")
 
+        expire_sensor_state(conn)
         slot = conn.execute(
             """
             SELECT status FROM parking_slots
@@ -216,6 +228,10 @@ def create_booking(
             )
         )
 
+        debit_wallet(conn,user_id,booking_id,amount)
+        issue_pass_in_transaction(conn,booking_id,"ENTRY")
+        if booking_type == "PREBOOKING":
+            issue_pass_in_transaction(conn,booking_id,"EXIT")
         conn.commit()
 
         return booking_id
@@ -227,20 +243,28 @@ def create_booking(
     finally:
         conn.close()
 
-def cancel_booking(booking_id):
-    booking = get_booking(booking_id)
-    if not booking:
-        return False
-    execute_query("UPDATE bookings SET booking_status = 'Cancelled' WHERE booking_id = ?", (booking_id,), commit=True)
-    if booking.get("slot_id"):
-        update_slot_status(booking["slot_id"], "Available")
-    log_history(booking_id, f"Booking #{booking_id} cancelled")
-    return True
+def cancel_booking(booking_id, user_id):
+    from database import transaction
+    with transaction() as conn:
+        row=conn.execute("SELECT b.*,l.actual_entry_at FROM bookings b JOIN booking_lifecycle l USING(booking_id) WHERE b.booking_id=? AND b.user_id=?",(booking_id,user_id)).fetchone()
+        if not row or row['booking_status']!='Confirmed' or row['actual_entry_at']:
+            raise ValueError('Only your own unentered confirmed booking can be cancelled')
+        refund=conn.execute("SELECT COALESCE(SUM(w.amount_paise),0) FROM wallet_debits w JOIN payments p USING(payment_id) WHERE p.booking_id=? AND w.user_id=? AND p.payment_status='Success'",(booking_id,user_id)).fetchone()[0]
+        if conn.execute("SELECT 1 FROM payments p LEFT JOIN wallet_debits w USING(payment_id) WHERE p.booking_id=? AND p.payment_status='Success' AND w.payment_id IS NULL",(booking_id,)).fetchone():
+            raise ValueError('Legacy non-wallet payment requires separate review')
+        if refund and conn.execute('UPDATE user_wallets SET balance_paise=balance_paise+? WHERE user_id=?',(refund,user_id)).rowcount!=1:
+            raise ValueError('Wallet unavailable')
+        conn.execute("UPDATE payments SET payment_status='Refunded' WHERE booking_id=? AND payment_status='Success'",(booking_id,))
+        conn.execute("UPDATE bookings SET booking_status='Cancelled' WHERE booking_id=?",(booking_id,))
+        conn.execute("UPDATE booking_passes SET revoked_at=CURRENT_TIMESTAMP WHERE booking_id=?",(booking_id,))
+        conn.execute("INSERT INTO parking_history(booking_id,action) VALUES(?,?)",(booking_id,f'Cancelled; wallet refund INR {refund/100:.2f}'))
+        refresh_slot(conn,row['slot_id'])
+        return refund/100
 
 
 def get_booking(booking_id):
     query = """
-    SELECT b.*, u.username, u.email, u.phone, s.slot_number, s.slot_type
+    SELECT b.*, u.username, u.email, u.phone, s.slot_number, s.slot_type, (SELECT booking_type FROM booking_lifecycle WHERE booking_id=b.booking_id) AS booking_type
     FROM bookings b
     LEFT JOIN users u ON b.user_id = u.id
     LEFT JOIN parking_slots s ON b.slot_id = s.slot_id
@@ -264,7 +288,7 @@ def get_recent_bookings(limit=10):
 
 def get_user_bookings(user_id):
     query = """
-    SELECT b.*, s.slot_number, s.slot_type, p.payment_status, p.payment_method
+    SELECT b.*, s.slot_number, s.slot_type, p.payment_status, p.payment_method, (SELECT booking_type FROM booking_lifecycle WHERE booking_id=b.booking_id) AS booking_type
     FROM bookings b
     LEFT JOIN parking_slots s ON b.slot_id = s.slot_id
     LEFT JOIN payments p ON p.payment_id = (SELECT MAX(p2.payment_id) FROM payments p2 WHERE p2.booking_id=b.booking_id)
@@ -439,8 +463,7 @@ def record_sensor_reading(slot_number, distance_cm, status):
             else:
                 new_status = "Reserved"
 
-        elif slot["status"] == "Reserved":
-            new_status = "Reserved"
+
 
         conn.execute(
             """
@@ -453,6 +476,8 @@ def record_sensor_reading(slot_number, distance_cm, status):
             (new_status, distance_cm, now, slot_number)
         )
 
+        conn.execute("INSERT INTO slot_sensor_state(slot_id,physical_status,distance_cm,last_update,source) VALUES(?,?,?,?,?) ON CONFLICT(slot_id) DO UPDATE SET physical_status=excluded.physical_status,distance_cm=excluded.distance_cm,last_update=excluded.last_update,source=excluded.source",(slot['slot_id'],status,distance_cm,now,'SIMULATION'))
+        refresh_slot(conn,slot['slot_id'])
         conn.commit()
         return True
 
@@ -598,6 +623,7 @@ def get_history(limit=50, user_id=None):
 # ============================================================
 
 def get_dashboard_stats():
+    expire_sensor_state()
     total_slots = execute_query("SELECT COUNT(*) as c FROM parking_slots", fetch_one=True)["c"] or 0
     available_slots = execute_query("SELECT COUNT(*) as c FROM parking_slots WHERE status = 'Available'", fetch_one=True)["c"] or 0
     occupied_slots = execute_query("SELECT COUNT(*) as c FROM parking_slots WHERE status = 'Occupied'", fetch_one=True)["c"] or 0
@@ -1245,3 +1271,55 @@ def get_approved_stations():
 
 def get_user_stats(user_id):
     return execute_query("""SELECT (SELECT COUNT(*) FROM bookings WHERE user_id=? AND booking_status IN ('Confirmed','Active')) AS active_bookings,(SELECT COALESCE(SUM(p.amount),0) FROM payments p JOIN bookings b ON b.booking_id=p.booking_id WHERE b.user_id=? AND p.payment_status='Success') AS total_paid,(SELECT COUNT(*) FROM site_requests WHERE user_id=?) AS site_requests""",(user_id,user_id,user_id),fetch_one=True)
+
+
+class InsufficientWallet(ValueError):
+    pass
+
+def debit_wallet(conn, user_id, booking_id, amount):
+    paise = int((Decimal(str(amount))*100).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
+    if paise < 0: raise ValueError('Invalid charge')
+    if not paise: return None
+    changed = conn.execute('UPDATE user_wallets SET balance_paise=balance_paise-? WHERE user_id=? AND balance_paise>=?', (paise,user_id,paise)).rowcount
+    if changed != 1: raise InsufficientWallet('Insufficient demo wallet balance')
+    pid = conn.execute("INSERT INTO payments(booking_id,amount,payment_method,payment_status) VALUES(?,?,'WALLET','Success')",(booking_id,paise/100)).lastrowid
+    conn.execute('INSERT INTO wallet_debits(payment_id,user_id,amount_paise) VALUES(?,?,?)',(pid,user_id,paise))
+    return pid
+
+def issue_pass_in_transaction(conn, booking_id, pass_type):
+    # Download endpoint renders the stored token directly; no disk image needed.
+    conn.execute('INSERT OR IGNORE INTO booking_passes(booking_id,pass_type,qr_token,qr_path) VALUES(?,?,?,?)',(booking_id,pass_type,secrets.token_hex(32),'generated-on-download'))
+
+
+def expire_sensor_state(conn=None):
+    cutoff=(datetime.now()-timedelta(seconds=config.HARDWARE_OFFLINE_TIMEOUT)).strftime('%Y-%m-%d %H:%M:%S')
+    sql="UPDATE parking_slots SET status='Unknown' WHERE status!='Unknown' AND (last_sensor_update IS NULL OR last_sensor_update<?)"
+    if conn is not None: conn.execute(sql,(cutoff,))
+    else: execute_query(sql,(cutoff,),commit=True)
+
+def refresh_slot(conn,slot_id):
+    cutoff=(datetime.now()-timedelta(seconds=config.HARDWARE_OFFLINE_TIMEOUT)).strftime('%Y-%m-%d %H:%M:%S')
+    sensor=conn.execute('SELECT * FROM slot_sensor_state WHERE slot_id=?',(slot_id,)).fetchone()
+    status='Unknown'
+    if sensor and sensor['last_update'] and sensor['last_update']>=cutoff:
+        status=sensor['physical_status']
+        if status=='Available' and conn.execute("SELECT 1 FROM bookings WHERE slot_id=? AND booking_status IN ('Confirmed','Active')",(slot_id,)).fetchone(): status='Reserved'
+    conn.execute('UPDATE parking_slots SET status=? WHERE slot_id=?',(status,slot_id))
+
+def clear_test_data(admin_id):
+    from database import transaction, backup_database
+    from pathlib import Path
+    if not config.SIMULATION_MODE: raise ValueError('Reset is restricted to the simulation database')
+    backup=Path(config.BACKUP_FOLDER)/('before-reset-'+secrets.token_hex(8)+'.db')
+    backup_database(backup)
+    with transaction() as conn:
+        cutoff=(datetime.now()-timedelta(seconds=config.HARDWARE_OFFLINE_TIMEOUT)).strftime('%Y-%m-%d %H:%M:%S')
+        if conn.execute("SELECT 1 FROM parking_slots p LEFT JOIN slot_sensor_state s USING(slot_id) WHERE s.physical_status IS NULL OR s.physical_status!='Available' OR s.last_update IS NULL OR s.last_update<?",(cutoff,)).fetchone():
+            raise ValueError('Reset requires fresh empty readings for every slot')
+        for table in ('payment_requests','wallet_debits','booking_passes','qr_codes','parking_history','gate_events','booking_details','booking_lifecycle','payments','bookings','sensor_telemetry'):
+            conn.execute('DELETE FROM '+table)
+        conn.execute('UPDATE user_wallets SET balance_paise=?',(WELCOME_BONUS_PAISE,))
+        conn.execute("UPDATE slot_sensor_state SET physical_status='Unknown',last_update=NULL,distance_cm=NULL")
+        conn.execute("UPDATE parking_slots SET status='Unknown',last_sensor_update=NULL,distance_cm=NULL")
+        conn.execute("INSERT INTO admin_audit_logs(admin_id,action,details) VALUES(?,'CLEAR_TEST_DATA',?)",(admin_id,backup.name))
+    return backup.name

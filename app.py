@@ -52,7 +52,7 @@ def protect_routes():
         if not request.is_json: return fail('JSON required',415)
         origin = request.headers.get('Origin')
         if origin and origin.rstrip('/') != request.host_url.rstrip('/'): return fail('Origin denied',403)
-    if request.endpoint in {'index','login','register','api_register','api_login','static'}: return None
+    if request.endpoint in {'index','login','register','api_register','api_login','static','forgot_password','api_reset_request','api_reset_password'}: return None
     user = get_current_user()
     if not user:
         return fail('Authentication required',401) if request.path.startswith('/api/') else redirect(url_for('login'))
@@ -105,19 +105,21 @@ def parking():
 def payment():
     user=get_current_user()
     booking=selected_booking(user)
-    return render_template('payment.html',user=user,booking=booking,bookings=models.get_user_bookings(user['id']),already_paid=models.get_total_paid(booking['booking_id']) if booking else 0)
+    paid = models.get_total_paid(booking['booking_id']) if booking else 0
+    summary = {'total_paid': paid, 'balance_due': round(max(0, float(booking['amount']) - paid), 2)} if booking else {}
+    return render_template('payment.html',user=user,booking=booking,bookings=models.get_user_bookings(user['id']),already_paid=paid,payment_summary=summary)
 
 @app.route("/qr")
 def qr():
     user=get_current_user()
     booking=selected_booking(user)
-    return render_template('qr.html',user=user,booking=booking,bookings=models.get_user_bookings(user['id']),qr_info=None)
+    return render_template('qr.html',user=user,booking=booking,bookings=models.get_user_bookings(user['id']),qr_info=None,total_paid=models.get_total_paid(booking['booking_id']) if booking else 0)
 
 @app.route("/history")
 def history():
     user = get_current_user()
     logs = models.get_history(50, user_id=None if is_admin(user) else user["id"])
-    return render_template("history.html", user=user, history_logs=logs)
+    return render_template("history.html", user=user, history_logs=logs, my_bookings=[] if is_admin(user) else models.get_user_bookings(user["id"]))
 
 @app.route("/reports")
 def reports():
@@ -240,6 +242,8 @@ def api_book_slot():
                 "error": "Invalid entry date or time"
             }), 400
 
+    if data.get("booking_type") == "PREBOOKING" and booking_type != "PREBOOKING":
+        return fail("Choose a future entry time for prebooking")
     exit_dt = entry_dt + timedelta(hours=duration)
 
     entry_time = entry_dt.strftime(
@@ -264,6 +268,8 @@ def api_book_slot():
 
     amount = round(duration * hourly_rate, 2)
 
+    if user.get("wallet_balance") is None or user["wallet_balance"] < amount:
+        return fail("Insufficient demo wallet balance",409)
     try:
         booking_id = models.create_booking(
             user_id=user["id"],
@@ -285,12 +291,28 @@ def api_book_slot():
     return jsonify({
         "success": True,
         "booking_id": booking_id,
+        "paid": True,
         "booking_type": booking_type,
         "amount": amount,
         "entry_time": entry_time,
         "exit_time": exit_time
     })
 
+
+@app.post('/api/bookings/<int:booking_id>/cancel')
+def api_cancel_booking(booking_id):
+    user=get_current_user()
+    if is_admin(user): return fail('User accounts only',403)
+    try: return jsonify(success=True,refund=models.cancel_booking(booking_id,user['id']))
+    except ValueError as exc: return fail(str(exc),409)
+
+@app.post('/api/admin/clear-test-data')
+def api_clear_test_data():
+    user=get_current_user()
+    if not is_admin(user): return fail('Administrator required',403)
+    if payload().get('confirmation')!='CLEAR TEST DATA': return fail('Confirmation required')
+    try: return jsonify(success=True,backup=models.clear_test_data(user['id']))
+    except ValueError as exc: return fail(str(exc),409)
 
 @app.route("/api/payment", methods=["POST"])
 def api_payment():
@@ -342,33 +364,25 @@ def api_payment():
 
     booking_type = lifecycle["booking_type"]
 
-    with database.get_connection() as conn:
+    conn = database.get_connection()
+    try:
         conn.execute('BEGIN IMMEDIATE')
         current=conn.execute('SELECT * FROM bookings WHERE booking_id=?',(booking_id,)).fetchone()
         if not current or current['booking_status']!='Confirmed' or current['user_id']!=user['id']: return fail('Booking unavailable',409)
         paid=conn.execute("SELECT COALESCE(SUM(amount),0) FROM payments WHERE booking_id=? AND payment_status='Success'",(booking_id,)).fetchone()[0]
         balance=round(max(0,float(current['amount'])-float(paid)),2)
-        payment_id=None
-        if balance>0:
-            payment_id=conn.execute("INSERT INTO payments(booking_id,amount,payment_method,payment_status) VALUES(?,?,'DEMO','Success')",(booking_id,balance)).lastrowid
-
-    # Generate entry QR
-    entry_pass = models.generate_booking_pass(
-        booking_id,
-        "ENTRY",
-        QR_FOLDER
-    )
-
-    exit_pass = None
-
-    # Prebooking receives both QR passes
-    if booking_type == "PREBOOKING":
-
-        exit_pass = models.generate_booking_pass(
-            booking_id,
-            "EXIT",
-            QR_FOLDER
-        )
+        payment_id=models.debit_wallet(conn,user['id'],booking_id,balance)
+        models.issue_pass_in_transaction(conn,booking_id,'ENTRY')
+        exit_pass = booking_type == 'PREBOOKING'
+        if exit_pass: models.issue_pass_in_transaction(conn,booking_id,'EXIT')
+        conn.commit()
+    except models.InsufficientWallet as exc:
+        return fail(str(exc),409)
+    except Exception:
+        app.logger.exception("Initial wallet payment failed")
+        return fail("Unable to process wallet payment",500)
+    finally:
+        conn.close()
 
     return jsonify({
         "success": True,
@@ -797,38 +811,14 @@ def api_exit_pay_and_open():
 
         payment_id = None
 
-        if balance > 0:
-
-            cursor = conn.execute(
-                """
-                INSERT INTO payments
-                (
-                    booking_id, amount,
-                    payment_method, payment_status,
-                    payment_time
-                )
-                VALUES (?, ?, 'DEMO', 'Success', ?)
-                """,
-                (booking_id, balance, timestamp)
-            )
-
-            payment_id = cursor.lastrowid
-
-            conn.execute(
-                """
-                INSERT INTO parking_history
-                (booking_id, action, action_time)
-                VALUES (?, ?, ?)
-                """,
-                (
-                    booking_id,
-                    f"Demo exit payment of Rs.{balance}",
-                    timestamp
-                )
-            )
+        payment_id = models.debit_wallet(conn,user['id'],booking_id,balance)
+        models.issue_pass_in_transaction(conn,booking_id,'EXIT')
 
         conn.commit()
 
+    except models.InsufficientWallet as exc:
+        conn.rollback()
+        return fail(str(exc),409)
     except Exception:
         conn.rollback()
         app.logger.exception("Exit payment failed")
@@ -840,18 +830,6 @@ def api_exit_pay_and_open():
 
     finally:
         conn.close()
-
-    exit_pass = models.generate_booking_pass(
-        booking_id,
-        "EXIT",
-        QR_FOLDER
-    )
-
-    if not exit_pass:
-        return jsonify({
-            "success": False,
-            "error": "Unable to generate EXIT QR"
-        }), 500
 
     return jsonify({
         "success": True,
@@ -931,7 +909,7 @@ def selected_booking(user):
 
 def dashboard_page(template):
     user=get_current_user(); admin=is_admin(user)
-    stats=models.get_dashboard_stats() if admin else {}
+    stats=models.get_dashboard_stats() if admin else {"available_slots": len(models.get_available_slots())}
     return render_template(template,user=user,stats=stats,user_stats=models.get_user_stats(user['id']),recent_bookings=models.get_recent_bookings(8) if admin else [],my_bookings=models.get_user_bookings(user['id']),slots=models.get_all_slots())
 
 @app.route('/register')
@@ -942,7 +920,7 @@ def api_register():
     d=payload()
     try:
         name,email,phone,password=(d.get(k,'') for k in ('username','email','phone','password'))
-        if not all(isinstance(v,str) for v in (name,email,phone,password)) or not 2<=len(name.strip())<=100 or len(email)>100 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email) or len(phone)>20: return fail('Invalid account details')
+        if not all(isinstance(v,str) for v in (name,email,phone,password)) or not 2<=len(name.strip())<=100 or len(email)>100 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email) or not re.fullmatch(r"\+?[0-9]{10,14}",phone.strip()): return fail('Invalid account details')
         user=models.create_user(name,email,phone,password)
         return jsonify(success=True) if user else fail('Email already registered',409)
     except ValueError as e: return fail(str(e))
@@ -982,7 +960,7 @@ def api_profile():
     if not models.login_user(u['email'],d.get('current_password','')): return fail('Incorrect password',403)
     try:
         name,email,phone=(d.get(k,'') for k in ('username','email','phone'))
-        if not all(isinstance(v,str) for v in (name,email,phone)) or not 2<=len(name.strip())<=100 or len(email)>100 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email) or len(phone)>20: return fail('Invalid profile')
+        if not all(isinstance(v,str) for v in (name,email,phone)) or not 2<=len(name.strip())<=100 or len(email)>100 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email) or not re.fullmatch(r"\+?[0-9]{10,14}",phone.strip()): return fail('Invalid profile')
         return jsonify(success=True,user=models.update_user(u['id'],name,email,phone))
     except ValueError as e: return fail(str(e))
 
@@ -1015,6 +993,55 @@ def private_response(response):
     response.headers['X-Content-Type-Options']='nosniff'
     return response
 
+
+
+@app.get('/forgot-password')
+def forgot_password():
+    return render_template('forgot_password.html')
+
+@app.post('/api/reset-request')
+def api_reset_request():
+    import time, smtplib, ssl
+    from email.message import EmailMessage
+    d=payload(); email=str(d.get('email','')).strip().lower()[:100]
+    host=os.getenv('SMTP_HOST'); sender=os.getenv('SMTP_FROM')
+    if not host or not sender: return fail('Email recovery is not configured. Contact the administrator.',503)
+    now=int(time.time()); code=f'{secrets.randbelow(1000000):06d}'
+    digest=hmac.new(app.secret_key if isinstance(app.secret_key,bytes) else app.secret_key.encode(),(email+':'+code).encode(),'sha256').hexdigest()
+    with database.transaction() as conn:
+        row=conn.execute('SELECT id FROM users WHERE lower(email)=? AND role=\'User\'',(email,)).fetchone()
+        old=conn.execute('SELECT created_at FROM password_resets WHERE email=?',(email,)).fetchone()
+        if old and now-old[0]<120: return jsonify(success=True,message='If eligible, a code will be sent.')
+        if row: conn.execute('INSERT INTO password_resets(email,user_id,digest,created_at,attempts) VALUES(?,?,?,?,0) ON CONFLICT(email) DO UPDATE SET digest=excluded.digest,created_at=excluded.created_at,attempts=0,user_id=excluded.user_id',(email,row[0],digest,now))
+    if row:
+        try:
+            msg=EmailMessage(); msg['From']=sender; msg['To']=email; msg['Subject']='ParkSphere password reset'; msg.set_content('Your reset code is '+code+'. It expires in 10 minutes.')
+            with smtplib.SMTP(host,int(os.getenv('SMTP_PORT','587')),timeout=10) as smtp:
+                smtp.starttls(context=ssl.create_default_context())
+                if os.getenv('SMTP_USER'): smtp.login(os.environ['SMTP_USER'],os.environ['SMTP_PASSWORD'])
+                smtp.send_message(msg)
+        except Exception:
+            app.logger.warning('Password reset email delivery failed')
+    return jsonify(success=True,message='If eligible, a code will be sent.')
+
+@app.post('/api/reset-password')
+def api_reset_password():
+    import time
+    from werkzeug.security import generate_password_hash
+    d=payload(); email=str(d.get('email','')).strip().lower()[:100]; code=str(d.get('code','')); password=d.get('password')
+    if not isinstance(password,str) or not 12<=len(password)<=128 or not re.fullmatch(r'[0-9]{6}',code): return fail('Invalid code or password format')
+    digest=hmac.new(app.secret_key if isinstance(app.secret_key,bytes) else app.secret_key.encode(),(email+':'+code).encode(),'sha256').hexdigest()
+    with database.transaction() as conn:
+        row=conn.execute('SELECT * FROM password_resets WHERE email=?',(email,)).fetchone()
+        if not row or int(time.time())-row['created_at']>600 or row['attempts']>=5: return fail('Invalid or expired code')
+        conn.execute('UPDATE password_resets SET attempts=attempts+1 WHERE email=?',(email,))
+        if not hmac.compare_digest(digest,row['digest']): return fail('Invalid or expired code')
+        changed=conn.execute("UPDATE users SET password=? WHERE id=? AND lower(email)=? AND role='User'",(generate_password_hash(password),row['user_id'],email)).rowcount
+        conn.execute('DELETE FROM password_resets WHERE email=?',(email,))
+        if not changed: return fail('Invalid or expired code')
+        conn.execute('UPDATE account_security SET session_version=session_version+1,password_changed_at=CURRENT_TIMESTAMP WHERE user_id=?',(row['user_id'],))
+    session.clear()
+    return jsonify(success=True,message='Password updated. Sign in again.')
 
 if __name__ == "__main__":
 

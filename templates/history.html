@@ -426,7 +426,13 @@
                 grid-template-columns: 1fr;
             }
         }
-    </style>
+    
+.cancel-booking-button {border:1px solid #fecaca;background:#fff;color:#b91c1c;border-radius:9px;padding:9px 13px;font:inherit;font-weight:600;cursor:pointer;}
+.cancel-booking-button:hover {background:#fef2f2;}
+.booking-state {display:inline-block;border-radius:7px;padding:5px 9px;font-size:12px;font-weight:600;}
+.booking-cancelled {background:#f1f5f9;color:#475569;}
+.booking-current {background:#eff6ff;color:#1d4ed8;}
+</style>
 </head>
 
 <body>
@@ -738,6 +744,22 @@
                     </div>
 
                 </div>
+
+                {% if not is_admin %}
+                <section class="history-panel" aria-labelledby="ownBookingsHeading">
+                    <div class="section-heading"><h3 id="ownBookingsHeading">My Bookings</h3><a class="primary-button" href="/slotbooking">+ New Reservation</a></div>
+                    <p style="color:#64748b;font-size:13px;margin:0 0 18px">Cancel confirmed bookings before entry. Eligible demo wallet payments are refunded automatically.</p>
+                    <div class="table-wrapper"><table class="history-table">
+                    <thead><tr><th>Booking</th><th>Slot</th><th>Type</th><th>Amount</th><th>Status</th><th>Payment</th><th>Action</th></tr></thead>
+                    <tbody>{% for b in my_bookings %}<tr>
+                    <td><strong>#BK-{{ b.booking_id }}</strong></td><td><span class="slot-label">{{ b.slot_number }}</span></td>
+                    <td>{{ b.booking_type or 'Normal' }}</td><td>₹{{ '%.2f'|format(b.amount|float) }}</td>
+                    <td><span class="booking-state {{ 'booking-cancelled' if b.booking_status == 'Cancelled' else 'booking-current' }}">{{ b.booking_status }}</span></td>
+                    <td>{{ b.payment_status or 'Unpaid' }}</td><td>{% if b.booking_status == 'Confirmed' %}<button class="cancel-booking-button" type="button" data-booking-id="{{ b.booking_id }}">Cancel booking</button>{% else %}<span style="color:#64748b">—</span>{% endif %}</td>
+                    </tr>{% else %}<tr><td colspan="7">No bookings yet.</td></tr>{% endfor %}</tbody></table></div>
+                    <p id="cancelResult" role="status" style="font-size:13px;color:#b91c1c;margin:12px 0 0"></p>
+                </section>
+                {% endif %}
 
                 <!-- ==========================================
                      SEARCH AND FILTERS
@@ -1797,5 +1819,19 @@
 
     </script>
 
+<script>
+document.querySelectorAll('.cancel-booking-button').forEach(button => button.addEventListener('click', async () => {
+ if (!confirm('Cancel this booking and refund eligible demo wallet payments?')) return;
+ const result = document.getElementById('cancelResult');
+ button.disabled = true; result.textContent = ''; button.textContent = 'Cancelling…';
+ try {
+   const response = await fetch('/api/bookings/'+button.dataset.bookingId+'/cancel', {method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+   const data = await response.json();
+   if (!response.ok || !data.success) throw new Error(data.error || 'Cancellation failed');
+   alert('Booking cancelled. Wallet refund: ₹'+Number(data.refund).toFixed(2));
+   location.reload();
+ } catch(error) {result.textContent=error.message;button.disabled=false;button.textContent='Cancel booking';}
+}));
+</script>
 </body>
 </html>

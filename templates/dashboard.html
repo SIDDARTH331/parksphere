@@ -523,6 +523,7 @@
 </head>
 
 <body>
+{% if user and user.role|lower == 'user' %}<div style="position:fixed;right:18px;bottom:18px;z-index:1000;background:#14213d;color:white;padding:12px 18px;border-radius:12px;box-shadow:0 2px 12px #0003" role="status">Demo wallet: {% if user.wallet_balance is number %}₹{{ '%.2f'|format(user.wallet_balance) }}{% else %}Unavailable{% endif %}</div>{% endif %}
 
     {% set is_admin = user and (user.role|lower == 'admin') %}
     {% set personal = user_stats|default({}, true) %}
@@ -773,7 +774,7 @@
                         </div>
 
                         <div class="metric-description">
-                            Currently available
+                            <span id="availabilityNote">Connecting to live availability…</span>
                         </div>
 
                     </div>
@@ -937,7 +938,7 @@
                         </div>
 
                         <div class="metric-description">
-                            Ready for booking
+                            <span id="availabilityNote">Connecting to live availability…</span>
                         </div>
 
                     </div>
@@ -1171,7 +1172,7 @@
 
                                                     <span class="status-badge status-confirmed">
                                                         {{ b.booking_status }}
-                                                    </span>
+                                                    </span>{% if not is_admin and b.booking_status == 'Confirmed' %} <a href='/history'>Cancel booking</a>{% endif %}
 
                                                 {% else %}
 
@@ -2051,5 +2052,6 @@
 
     </script>
 
+<script src="/static/js/live-availability.js"></script>
 </body>
 </html>

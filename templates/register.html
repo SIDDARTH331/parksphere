@@ -382,7 +382,7 @@
             <div class="field">
 
                 <label for="phone">
-                    Mobile Number (Optional)
+                    Mobile Number (Required)
                 </label>
 
                 <input type="tel"
@@ -390,7 +390,7 @@
                        autocomplete="tel"
                        inputmode="tel"
                        maxlength="15"
-                       placeholder="Enter your mobile number">
+                       placeholder="Enter your mobile number" required>
 
             </div>
 
@@ -403,7 +403,7 @@
                     <input type="password"
                            id="password"
                            autocomplete="new-password"
-                           minlength="8"
+                           minlength="12"
                            maxlength="128"
                            placeholder="Create a password"
                            required>
@@ -417,7 +417,7 @@
                 </div>
 
                 <small class="hint">
-                    Use at least 8 characters.
+                    Use at least 12 characters.
                     A longer, unique password is recommended.
                 </small>
 
@@ -567,7 +567,7 @@ form.addEventListener("submit", async event => {
 
     }
 
-    if (phone && !/^\+?[0-9]{10,14}$/.test(phone)) {
+    if (!/^\+?[0-9]{10,14}$/.test(phone)) {
 
         showAlert("Please enter a valid mobile number.");
 
@@ -575,10 +575,10 @@ form.addEventListener("submit", async event => {
 
     }
 
-    if (password.length < 8 || password.length > 128) {
+    if (password.length < 12 || password.length > 128) {
 
         showAlert(
-            "Password must contain 8 to 128 characters."
+            "Password must contain 12 to 128 characters."
         );
 
         return;

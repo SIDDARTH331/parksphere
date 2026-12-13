@@ -327,11 +327,10 @@ def camera_qr_worker():
 
         return
 
-    source = (
-        int(CAMERA_SOURCE)
-        if str(CAMERA_SOURCE).isdigit()
-        else CAMERA_SOURCE
-    )
+    source = CAMERA_SOURCE
+    if config.CAMERA_TYPE != 'IP_WEBCAM' or urlsplit(source).scheme not in ('http','https') or not urlsplit(source).hostname:
+        logging.warning('External IP Webcam URL required; scanner disabled')
+        return
 
     last_scans = {}
 
@@ -601,19 +600,12 @@ def main():
 
     workers = [
 
-        threading.Thread(
-            name="SensorMonitor",
-            target=ultrasonic_sensors_worker,
-            daemon=True
-        ),
-
-        threading.Thread(
-            name="QRScanner",
-            target=camera_qr_worker,
-            daemon=True
-        )
-
+        threading.Thread(name="SensorMonitor", target=ultrasonic_sensors_worker, daemon=True)
     ]
+    if config.CAMERA_TYPE == 'IP_WEBCAM' and urlsplit(CAMERA_SOURCE).scheme in ('http','https') and urlsplit(CAMERA_SOURCE).hostname:
+        workers.append(threading.Thread(name="QRScanner",target=camera_qr_worker,daemon=True))
+    elif config.CAMERA_TYPE != 'DISABLED':
+        logging.warning('Camera configuration unsupported or incomplete; scanner disabled')
 
     for worker in workers:
 
@@ -625,10 +617,7 @@ def main():
 
         while not STOP_EVENT.wait(1):
 
-            if not all(
-                worker.is_alive()
-                for worker in workers
-            ):
+            if not workers[0].is_alive():
 
                 logging.error(
                     "A controller worker has stopped"

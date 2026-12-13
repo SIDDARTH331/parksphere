@@ -1,0 +1,5 @@
+ParkSphere consolidated simulation update
+
+Install over a backed-up existing project; keep .env, .venv and test_data. Run bash run.sh. New bookings debit the demo wallet atomically and redirect to QR. Existing unpaid bookings can use Payment. User cancellation is in History; admin reset is in Settings. Reset requires all four simulated sensors to report empty, backs up the database and resets demo wallets; it never deletes accounts. Slots remain Unknown until fresh readings arrive. Existing non-wallet payments cannot be refunded automatically.
+
+Camera defaults disabled. For the dedicated phone, set CAMERA_TYPE=IP_WEBCAM and CAMERA_SOURCE to the actual HTTP(S) video stream URL in .env. Numeric camera sources are rejected. The scanner is optional; no built-in camera fallback. Pi Camera Module support is not implemented yet. The controller remains software simulation only; physical GPIO, operational reset, LAN hosting and real hardware integration are not included or verified. Email OTP requires SMTP configuration. No real payments.

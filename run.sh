@@ -65,6 +65,9 @@ export DATABASE_PATH="$PROJECT_DIR/test_data/simulation.db"
 export QR_FOLDER="$PROJECT_DIR/test_data/private_qr"
 
 export PYTHONUNBUFFERED=1
+if [[ "$(uname -s)" == Darwin ]] && command -v brew >/dev/null; then
+    export DYLD_FALLBACK_LIBRARY_PATH="$(brew --prefix)/lib:${DYLD_FALLBACK_LIBRARY_PATH:-}"
+fi
 
 if [ -z "${SECRET_KEY:-}" ]; then
 
