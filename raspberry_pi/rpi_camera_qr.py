@@ -12,7 +12,7 @@ import json
 import urllib.request
 
 SERVER_URL = os.environ.get("SERVER_URL", "http://127.0.0.1:5001")
-CAMERA_SOURCE = os.environ.get("CAMERA_SOURCE", "http://10.99.110.249:8080/video")  # '0' for /dev/video0 or URL e.g. 'http://192.168.42.129:8080/video'
+CAMERA_SOURCE = os.environ.get("CAMERA_SOURCE", "http://10.200.49.194:8080/video")  # '0' for /dev/video0 or URL e.g. 'http://192.168.42.129:8080/video'
 
 # Check if OpenCV and Pyzbar are installed
 try:
@@ -95,7 +95,7 @@ def start_camera_scanner():
     if not cap.isOpened():
         print(f"[ERROR] Could not open camera at {CAMERA_SOURCE}.")
         print("Tip: If using USB tethering + IP Webcam app, set:")
-        print("export CAMERA_SOURCE='http://192.168.42.129:8080/video'")
+        print("export CAMERA_SOURCE='http://10.200.49.194:8080/video'")
         return
 
     print("✓ Camera stream connected! Point camera at QR Code pass...")
