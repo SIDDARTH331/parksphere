@@ -39,3 +39,6 @@ private_qr/
 *.db-wal
 *.db-shm
 *.db-journal
+
+# Raspberry Pi prototype runtime data
+hardware_data/

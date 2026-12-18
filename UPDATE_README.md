@@ -1,5 +1,3 @@
-ParkSphere consolidated simulation update
+# Final power-on / LAN update
 
-Install over a backed-up existing project; keep .env, .venv and test_data. Run bash run.sh. New bookings debit the demo wallet atomically and redirect to QR. Existing unpaid bookings can use Payment. User cancellation is in History; admin reset is in Settings. Reset requires all four simulated sensors to report empty, backs up the database and resets demo wallets; it never deletes accounts. Slots remain Unknown until fresh readings arrive. Existing non-wallet payments cannot be refunded automatically.
-
-Camera defaults disabled. For the dedicated phone, set CAMERA_TYPE=IP_WEBCAM and CAMERA_SOURCE to the actual HTTP(S) video stream URL in .env. Numeric camera sources are rejected. The scanner is optional; no built-in camera fallback. Pi Camera Module support is not implemented yet. The controller remains software simulation only; physical GPIO, operational reset, LAN hosting and real hardware integration are not included or verified. Email OTP requires SMTP configuration. No real payments.
+Read START_HERE.md first. This is a complete source release, not a partial patch. It includes the Pi installer, boot service, live sensor freshness, camera setup, all existing booking/payment/QR/user/admin templates and the correct regular-user live slot API. No credentials, databases or QR files are shipped. Run `bash install_pi.sh` once on Raspberry Pi OS. Physical testing is still required.

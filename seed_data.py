@@ -519,6 +519,9 @@ def init_db():
         conn.execute("INSERT OR IGNORE INTO user_wallets(user_id,balance_paise) SELECT id,? FROM users WHERE lower(role)='user'", (WELCOME_BONUS_PAISE,))
 
         seed_parking_slots(conn)
+        conn.execute("UPDATE prototype_gate_cycles SET state='FAILED',finished_at=CURRENT_TIMESTAMP WHERE state='PENDING'")
+        conn.execute("UPDATE parking_slots SET status='Unknown',distance_cm=NULL,last_sensor_update=NULL")
+        conn.execute("UPDATE slot_sensor_state SET physical_status='Unknown',distance_cm=NULL,last_update=NULL")
 
         seed_settings(conn)
 

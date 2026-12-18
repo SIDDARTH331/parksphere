@@ -678,3 +678,14 @@ CREATE TABLE IF NOT EXISTS wallet_debits (
 );
 
 CREATE TABLE IF NOT EXISTS password_resets (email TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(id),digest TEXT NOT NULL,created_at INTEGER NOT NULL,attempts INTEGER NOT NULL DEFAULT 0);
+
+-- One-time physical prototype gate commands and controller acknowledgements.
+CREATE TABLE IF NOT EXISTS prototype_gate_cycles (
+    cycle_id TEXT PRIMARY KEY,
+    booking_id INTEGER NOT NULL REFERENCES bookings(booking_id),
+    pass_type TEXT NOT NULL CHECK(pass_type IN ('ENTRY','EXIT')),
+    state TEXT NOT NULL DEFAULT 'PENDING' CHECK(state IN ('PENDING','COMPLETE','FAILED')),
+    created_at TEXT NOT NULL,
+    finished_at TEXT,
+    UNIQUE(booking_id,pass_type)
+);

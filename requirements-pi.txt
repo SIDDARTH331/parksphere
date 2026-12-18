@@ -14,6 +14,6 @@ pyzbar>=0.1.9,<0.2
 # libzbar0
 # python3-venv
 
-# Physical GPIO integration is pending.
+# RPi.GPIO is installed via Raspberry Pi OS package python3-rpi.gpio.
 # No ESP32 or Arduino dependencies.
 

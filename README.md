@@ -1,3 +1,7 @@
+# Start here: Raspberry Pi deployment
+
+For the complete power-on/LAN release, follow [START_HERE.md](START_HERE.md). On the Pi, run `bash install_pi.sh` once; after installation the web server and physical controller run as a boot service. On a Mac, use the Pi's LAN URL for real hardware monitoring. The Mac-only simulation is a separate optional development mode.
+
 
 # ParkSphere – Smart Parking Management System
 
@@ -76,7 +80,7 @@ The detection threshold is set to 5 cm for our prototype.
 
 The parking information is updated through the Raspberry Pi backend so that changes can be reflected in the web application.
 
-Currently, the software testing version uses simulated sensor readings. Physical sensor integration and testing are still pending.
+The software testing version uses simulated readings. Hardware mode uses the four GPIO sensors; actual readings and wiring still need to be verified on the Raspberry Pi.
 
 ---
 
@@ -309,7 +313,7 @@ The Raspberry Pi is intended to manage sensor information, QR verification and c
 
 Physical hardware integration must be tested separately under laboratory supervision.
 
-The current software controller does not activate GPIO outputs.
+Default simulation does not activate any GPIO outputs. Hardware mode activates the assigned pins only on Raspberry Pi. Refer to HARDWARE_GUIDE.md for wiring and testing.
 
 ---
 
@@ -335,7 +339,7 @@ Our plan is to connect the Raspberry Pi and other devices through the same local
 
 For initial testing, the application runs only on localhost.
 
-Local network access will be enabled after completing the required security and integration testing.
+For trusted local network testing, start with bash run.sh --lan. For Raspberry Pi hardware mode use bash run.sh --hardware --lan after setup.
 
 ---
 
@@ -428,7 +432,7 @@ The application can be accessed at:
 
     http://127.0.0.1:5001
 
-The current startup script launches the web application and software test controller together.
+The startup script launches the web application and the selected controller together. On the Mac use bash run.sh --lan for LAN simulation. On the Raspberry Pi run bash setup.sh --hardware, then bash run.sh --hardware --lan. See HARDWARE_GUIDE.md for the one-time headless startup setup.
 
 ### Stopping ParkSphere
 
@@ -505,7 +509,7 @@ We are currently focusing on:
 - Miniature barrier integration.
 - Improving the overall user experience.
 
-The current version uses simulated sensor readings and demonstration payments.
+The current version supports software simulation and an opt-in Raspberry Pi physical prototype mode. Payments remain demonstration-only. Physical device testing is still required.
 
 ---
 

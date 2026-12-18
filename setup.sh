@@ -35,7 +35,8 @@ for file in \
     requirements.txt \
     run.sh \
     simulation_sensors.json \
-    raspberry_pi/rpi_full_system.py
+    raspberry_pi/rpi_full_system.py \
+    raspberry_pi/gpio_controller.py
 do
 
     if [ ! -f "$file" ]; then
@@ -90,6 +91,10 @@ elif [ "$OS" = "Linux" ]; then
         python3-opencv \
         python3-numpy \
         libzbar0
+
+    if grep -aq "Raspberry Pi" /proc/device-tree/model 2>/dev/null; then
+        sudo apt-get install -y python3-rpi.gpio
+    fi
 
     PYTHON_BIN="python3"
 
@@ -211,22 +216,13 @@ fi
 # ISOLATED TEST CONFIGURATION
 # ============================================================
 
-export HOST="127.0.0.1"
-export PORT=5001
-
-export SERVER_URL="http://127.0.0.1:5001"
-
-export SIMULATION_MODE=true
-
-export DATABASE_PATH="$PROJECT_DIR/test_data/simulation.db"
-
-export QR_FOLDER="$PROJECT_DIR/test_data/private_qr"
+source "$PROJECT_DIR/mode_env.sh" "$@"
 
 # ============================================================
 # DATABASE BACKUP AND INITIALIZATION
 # ============================================================
 
-echo "[6/8] Preparing test database..."
+echo "[6/8] Preparing $MODE database..."
 
 "$VENV_PYTHON" - <<'PYTHON'
 import sqlite3
@@ -351,6 +347,10 @@ print("[OK] Pillow")
 print("[OK] OpenCV")
 print("[OK] Pyzbar")
 print("[OK] SQLite database")
+import config
+if not config.SIMULATION_MODE:
+    import RPi.GPIO
+    print("[OK] Raspberry Pi GPIO library (no pins activated)")
 PYTHON
 
 "$VENV_PYTHON" -m compileall -q \
@@ -361,14 +361,14 @@ PYTHON
     seed_data.py \
     raspberry_pi/rpi_full_system.py
 
-chmod +x run.sh setup.sh
+chmod +x run.sh setup.sh doctor.sh install_autostart.sh raspberry_pi/setup_mobile_cam.sh
 
 echo ""
 echo "======================================================"
 echo "          PARKSPHERE SETUP COMPLETED"
 echo "======================================================"
-echo "Start application : bash run.sh"
-echo "Web application   : http://127.0.0.1:5001"
-echo "Mode              : SOFTWARE SIMULATION"
-echo "Physical GPIO     : DISABLED"
+echo "Start application : bash run.sh $*"
+echo "Web application   : $SERVER_URL"
+echo "Mode              : $MODE"
+echo "Physical GPIO     : not activated by setup"
 echo "======================================================"

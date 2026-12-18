@@ -1105,7 +1105,7 @@
                     its checkout process is completed.
 
                     Current readings may originate from
-                    the simulation controller.
+                    the parking sensor controller.
 
                 {% else %}
 
@@ -1300,6 +1300,7 @@
         function isSensorFresh(slot) {
 
             if (!serverConnected) return false;
+            if (typeof slot.sensor_fresh === "boolean") return slot.sensor_fresh;
 
             const timestamp =
                 parseSensorTimestamp(
@@ -1850,7 +1851,7 @@
             try {
 
                 const response = await fetch(
-                    "/api/sensors/live",
+                    "/api/slots",
                     {
                         method: "GET",
 

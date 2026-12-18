@@ -2230,7 +2230,7 @@
 
     </script>
 
-{% if is_admin %}<section style="margin:24px;padding:24px;background:white;border:1px solid #cbd5e1;border-radius:14px;color:#14213d"><h2>Testing &amp; maintenance</h2><p>Clear simulation bookings, payments and passes; restore demo wallets. All slots must report empty. A database backup is created.</p><button type="button" onclick="clearTestData(this)">Clear Test Data</button><p id="resetResult" role="status"></p></section>
+{% if is_admin %}<section style="margin:24px;padding:24px;background:white;border:1px solid #cbd5e1;border-radius:14px;color:#14213d"><h2>Testing &amp; maintenance</h2><p>Clear bookings, payments and passes in the current demo database; restore demo wallets. All four slots must have fresh empty readings and the gates must be idle. Run only when the miniature parking area is completely empty. A database backup is created.</p><button type="button" onclick="clearTestData(this)">Clear Test Data</button><p id="resetResult" role="status"></p></section>
 <script>async function clearTestData(button){const confirmation=prompt('Type CLEAR TEST DATA to confirm');if(confirmation!=='CLEAR TEST DATA')return;button.disabled=true;try{const r=await fetch('/api/admin/clear-test-data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirmation})});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||'Reset failed');alert('Test data cleared. Backup: '+d.backup);location.reload()}catch(e){document.getElementById('resetResult').textContent=e.message;button.disabled=false}}</script>{% endif %}
 </body>
 </html>

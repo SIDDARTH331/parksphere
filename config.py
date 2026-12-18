@@ -99,6 +99,13 @@ SENSOR_MAX_DISTANCE_CM = 400.0
 
 SENSOR_STABLE_READINGS = 3
 
+# BCM numbering; physical header positions are documented in HARDWARE_GUIDE.md.
+SENSOR_PINS = {"A1": (17, 27), "A2": (22, 23), "A3": (24, 25), "A4": (5, 6)}
+SERVO_PINS = {"ENTRY": 18, "EXIT": 19}
+SERVO_OPEN_SECONDS = 5
+SERVO_CLOSED_DUTY = 2.5
+SERVO_OPEN_DUTY = 7.5
+
 HARDWARE_OFFLINE_TIMEOUT = 10
 
 REQUEST_TIMEOUT = 3
@@ -189,8 +196,10 @@ SITE_REQUEST_STATUSES = (
 # ============================================================
 
 SIMULATION_MODE = os.getenv(
-    "SIMULATION_MODE", "false"
+    "SIMULATION_MODE", "true"
 ).strip().lower() == "true"
+
+SENSOR_SOURCE = "SIMULATION" if SIMULATION_MODE else "RASPBERRY_PI"
 
 SIMULATION_SENSOR_FILE = (
     BASE_DIR / "simulation_sensors.json"

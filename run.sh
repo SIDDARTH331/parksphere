@@ -55,14 +55,7 @@ fi
 # STARTUP VALIDATION
 # ============================================================
 
-export HOST="127.0.0.1"
-export PORT=5001
-export SERVER_URL="http://127.0.0.1:5001"
-export SIMULATION_MODE=true
-
-export DATABASE_PATH="$PROJECT_DIR/test_data/simulation.db"
-
-export QR_FOLDER="$PROJECT_DIR/test_data/private_qr"
+source "$PROJECT_DIR/mode_env.sh" "$@"
 
 export PYTHONUNBUFFERED=1
 if [[ "$(uname -s)" == Darwin ]] && command -v brew >/dev/null; then
@@ -121,13 +114,14 @@ trap 'exit 143' TERM
 
 "$PYTHON_BIN" - <<'PYTHON'
 import socket
+import os
 import sys
 
 with socket.socket() as sock:
     try:
-        sock.bind(("127.0.0.1", 5001))
+        sock.bind((os.environ["HOST"], int(os.environ["PORT"])))
     except OSError:
-        print("[ERROR] Port 5001 is already in use.")
+        print("[ERROR] Server port is already in use or unavailable.")
         sys.exit(1)
 PYTHON
 
@@ -138,12 +132,11 @@ PYTHON
 echo "======================================================"
 echo "             PARKSPHERE SMART PARKING"
 echo "======================================================"
-echo "Mode       : SOFTWARE SIMULATION"
-echo "Server     : http://127.0.0.1:5001"
-echo "Database   : Separate test database"
-echo "Controller : Raspberry Pi software test"
+echo "Mode       : $MODE"
+echo "Server     : http://$HOST:$PORT"
+echo "Database   : $DATABASE_PATH"
 echo "Payments   : DEMO"
-echo "GPIO       : DISABLED"
+if [ "$MODE" = hardware ]; then echo "GPIO       : ENABLED (supervised miniature model)"; else echo "GPIO       : DISABLED"; fi
 echo "======================================================"
 
 # ============================================================
@@ -177,11 +170,12 @@ for attempt in $(seq 1 60); do
 
     if "$PYTHON_BIN" - <<'PYTHON'
 import urllib.request
+import os
 import sys
 
 try:
     with urllib.request.urlopen(
-        "http://127.0.0.1:5001/login",
+        os.environ["SERVER_URL"] + "/login",
         timeout=1
     ) as response:
         sys.exit(0 if response.status == 200 else 1)
@@ -209,7 +203,7 @@ fi
 # START SOFTWARE TEST CONTROLLER
 # ============================================================
 
-echo "[3/3] Starting software test controller..."
+echo "[3/3] Starting $MODE controller..."
 
 "$PYTHON_BIN" raspberry_pi/rpi_full_system.py \
     >> logs/controller_console.log 2>&1 &
@@ -233,14 +227,15 @@ fi
 echo ""
 echo "======================================================"
 echo "ParkSphere services are running."
-echo "Open: http://127.0.0.1:5001"
+echo "Open: $SERVER_URL"
+if [ "$LAN" = true ]; then echo "Other devices: http://<this-device-LAN-IP>:$PORT"; fi
 echo ""
 echo "Press Ctrl+C to stop all services."
 echo "======================================================"
 
 if [ "$(uname -s)" = "Darwin" ]; then
 
-    open "http://127.0.0.1:5001" || true
+    open "$SERVER_URL" || true
 
 fi
 

@@ -363,25 +363,33 @@ def update_slot_by_number(slot_number, status, distance_cm=None):
     return True
 
 
-def record_sensor_reading(slot_number, distance_cm, status):
-
-    if status not in ("Occupied", "Available"):
-        return False
-
-    try:
-        distance_cm = float(distance_cm)
-    except (TypeError, ValueError):
-        return False
-
-    if not 2 <= distance_cm <= 400:
+def record_sensor_reading(slot_number, distance_cm, status, conn=None):
+    if status == "Unknown":
+        if distance_cm is not None:
+            return False
+    elif status in ("Occupied", "Available"):
+        try:
+            if isinstance(distance_cm, bool):
+                return False
+            distance_cm = float(distance_cm)
+        except (TypeError, ValueError):
+            return False
+        if not config.SENSOR_MIN_DISTANCE_CM <= distance_cm <= config.SENSOR_MAX_DISTANCE_CM:
+            return False
+        if status != ("Occupied" if distance_cm <= config.SENSOR_THRESHOLD_CM else "Available"):
+            return False
+    else:
         return False
 
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    conn = get_connection()
+    own_connection = conn is None
+    if own_connection:
+        conn = get_connection()
 
     try:
-        conn.execute("BEGIN IMMEDIATE")
+        if own_connection:
+            conn.execute("BEGIN IMMEDIATE")
 
         slot = conn.execute(
             """
@@ -394,14 +402,15 @@ def record_sensor_reading(slot_number, distance_cm, status):
         if not slot:
             return False
 
-        conn.execute(
-            """
-            INSERT INTO sensor_telemetry
+        if status != "Unknown":
+            conn.execute(
+                """
+                INSERT INTO sensor_telemetry
             (slot_number, distance_cm, status, recorded_at)
             VALUES (?, ?, ?, ?)
             """,
-            (slot_number, distance_cm, status, now)
-        )
+                (slot_number, distance_cm, status, now)
+            )
 
         booking = conn.execute(
             """
@@ -421,7 +430,7 @@ def record_sensor_reading(slot_number, distance_cm, status):
 
         new_status = status
 
-        if booking:
+        if booking and status != "Unknown":
 
             booking_id = booking["booking_id"]
 
@@ -476,17 +485,20 @@ def record_sensor_reading(slot_number, distance_cm, status):
             (new_status, distance_cm, now, slot_number)
         )
 
-        conn.execute("INSERT INTO slot_sensor_state(slot_id,physical_status,distance_cm,last_update,source) VALUES(?,?,?,?,?) ON CONFLICT(slot_id) DO UPDATE SET physical_status=excluded.physical_status,distance_cm=excluded.distance_cm,last_update=excluded.last_update,source=excluded.source",(slot['slot_id'],status,distance_cm,now,'SIMULATION'))
+        conn.execute("INSERT INTO slot_sensor_state(slot_id,physical_status,distance_cm,last_update,source) VALUES(?,?,?,?,?) ON CONFLICT(slot_id) DO UPDATE SET physical_status=excluded.physical_status,distance_cm=excluded.distance_cm,last_update=excluded.last_update,source=excluded.source",(slot['slot_id'],status,distance_cm,now,config.SENSOR_SOURCE))
         refresh_slot(conn,slot['slot_id'])
-        conn.commit()
+        if own_connection:
+            conn.commit()
         return True
 
     except Exception:
-        conn.rollback()
+        if own_connection:
+            conn.rollback()
         raise
 
     finally:
-        conn.close()
+        if own_connection:
+            conn.close()
 
 
 
@@ -870,7 +882,7 @@ def check_exit_eligibility(booking_id):
 # ATOMIC ENTRY QR VERIFICATION
 # ============================================================
 
-def verify_entry_pass(booking_id, received_token):
+def verify_entry_pass(booking_id, received_token, cycle_id=None):
 
     import hmac
 
@@ -901,6 +913,14 @@ def verify_entry_pass(booking_id, received_token):
 
         if booking["actual_entry_at"]:
             return False, "Entry already recorded"
+
+        if not fresh_empty_sensor(conn, booking["slot_id"]):
+            return False, "Slot sensor must report fresh, empty status"
+        if not config.SIMULATION_MODE:
+            if not cycle_id:
+                return False, "Dedicated hardware scanner required"
+            if conn.execute("SELECT 1 FROM prototype_gate_cycles WHERE state='PENDING'").fetchone():
+                return False, "Another gate cycle is pending administrator review or completion"
 
         qr_pass = conn.execute(
             """
@@ -1002,6 +1022,9 @@ def verify_entry_pass(booking_id, received_token):
             )
         )
 
+        if not config.SIMULATION_MODE:
+            conn.execute("INSERT INTO prototype_gate_cycles(cycle_id,booking_id,pass_type,created_at) VALUES(?,?,?,?)", (cycle_id,booking_id,"ENTRY",timestamp))
+
         conn.commit()
 
         return True, "Entry QR verified successfully"
@@ -1017,7 +1040,7 @@ def verify_entry_pass(booking_id, received_token):
 # ATOMIC EXIT QR VERIFICATION
 # ============================================================
 
-def verify_exit_pass(booking_id, received_token):
+def verify_exit_pass(booking_id, received_token, cycle_id=None):
 
     import hmac
     import math
@@ -1064,6 +1087,14 @@ def verify_exit_pass(booking_id, received_token):
 
         if booking["exit_authorized_at"]:
             return False, "Exit already authorized"
+
+        if not fresh_empty_sensor(conn, booking["slot_id"]):
+            return False, "Slot sensor must report fresh, empty status"
+        if not config.SIMULATION_MODE:
+            if not cycle_id:
+                return False, "Dedicated hardware scanner required"
+            if conn.execute("SELECT 1 FROM prototype_gate_cycles WHERE state='PENDING'").fetchone():
+                return False, "Another gate cycle is pending administrator review or completion"
 
         qr_pass = conn.execute(
             """
@@ -1187,6 +1218,14 @@ def verify_exit_pass(booking_id, received_token):
             )
         )
 
+        if config.SIMULATION_MODE:
+            # No physical movement in simulation; the verified exit completes the demo.
+            conn.execute("UPDATE booking_lifecycle SET actual_exit_at=? WHERE booking_id=?", (timestamp,booking_id))
+            conn.execute("UPDATE bookings SET booking_status='Completed',exit_time=? WHERE booking_id=?", (timestamp,booking_id))
+            refresh_slot(conn,booking["slot_id"])
+        else:
+            conn.execute("INSERT INTO prototype_gate_cycles(cycle_id,booking_id,pass_type,created_at) VALUES(?,?,?,?)", (cycle_id,booking_id,"EXIT",timestamp))
+
         conn.commit()
 
         return True, "Exit QR verified successfully"
@@ -1291,32 +1330,75 @@ def issue_pass_in_transaction(conn, booking_id, pass_type):
     conn.execute('INSERT OR IGNORE INTO booking_passes(booking_id,pass_type,qr_token,qr_path) VALUES(?,?,?,?)',(booking_id,pass_type,secrets.token_hex(32),'generated-on-download'))
 
 
+def fresh_empty_sensor(conn, slot_id):
+    cutoff = (datetime.now()-timedelta(seconds=config.HARDWARE_OFFLINE_TIMEOUT)).strftime('%Y-%m-%d %H:%M:%S')
+    return bool(conn.execute("SELECT 1 FROM slot_sensor_state WHERE slot_id=? AND physical_status='Available' AND last_update>=? AND source=?", (slot_id,cutoff,config.SENSOR_SOURCE)).fetchone())
+
+
 def expire_sensor_state(conn=None):
     cutoff=(datetime.now()-timedelta(seconds=config.HARDWARE_OFFLINE_TIMEOUT)).strftime('%Y-%m-%d %H:%M:%S')
-    sql="UPDATE parking_slots SET status='Unknown' WHERE status!='Unknown' AND (last_sensor_update IS NULL OR last_sensor_update<?)"
-    if conn is not None: conn.execute(sql,(cutoff,))
-    else: execute_query(sql,(cutoff,),commit=True)
+    sql="""UPDATE parking_slots SET status='Unknown' WHERE status!='Unknown' AND NOT EXISTS
+        (SELECT 1 FROM slot_sensor_state s WHERE s.slot_id=parking_slots.slot_id AND s.last_update>=? AND s.source=?)"""
+    if conn is not None:
+        conn.execute(sql,(cutoff,config.SENSOR_SOURCE))
+    else:
+        execute_query(sql,(cutoff,config.SENSOR_SOURCE),commit=True)
+
 
 def refresh_slot(conn,slot_id):
     cutoff=(datetime.now()-timedelta(seconds=config.HARDWARE_OFFLINE_TIMEOUT)).strftime('%Y-%m-%d %H:%M:%S')
     sensor=conn.execute('SELECT * FROM slot_sensor_state WHERE slot_id=?',(slot_id,)).fetchone()
     status='Unknown'
-    if sensor and sensor['last_update'] and sensor['last_update']>=cutoff:
+    if sensor and sensor['source']==config.SENSOR_SOURCE and sensor['last_update'] and sensor['last_update']>=cutoff:
         status=sensor['physical_status']
-        if status=='Available' and conn.execute("SELECT 1 FROM bookings WHERE slot_id=? AND booking_status IN ('Confirmed','Active')",(slot_id,)).fetchone(): status='Reserved'
+        if status=='Available' and conn.execute("SELECT 1 FROM bookings WHERE slot_id=? AND booking_status IN ('Confirmed','Active')",(slot_id,)).fetchone():
+            status='Reserved'
     conn.execute('UPDATE parking_slots SET status=? WHERE slot_id=?',(status,slot_id))
+
+
+def finish_gate_cycle(cycle_id, completed):
+    """Record controller command result, not proof of vehicle passage."""
+    from database import transaction
+    with transaction() as conn:
+        cycle=conn.execute("SELECT c.*,b.slot_id,b.vehicle_number FROM prototype_gate_cycles c JOIN bookings b USING(booking_id) WHERE cycle_id=?",(cycle_id,)).fetchone()
+        if not cycle:
+            raise ValueError("Unknown cycle")
+        state="COMPLETE" if completed else "FAILED"
+        if cycle["state"]==state:
+            return True  # Safe retry after a lost acknowledgement.
+        if cycle["state"]!="PENDING":
+            raise ValueError("Gate result already recorded")
+        now=datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        conn.execute("UPDATE prototype_gate_cycles SET state=?,finished_at=? WHERE cycle_id=?",(state,now,cycle_id))
+        conn.execute("INSERT INTO gate_events(gate_type,booking_id,vehicle_number,action,method,triggered_at) VALUES(?,?,?,?,?,?)",
+                     (cycle["pass_type"],cycle["booking_id"],cycle["vehicle_number"],"PROTOTYPE_CYCLE_"+state,"RPI_CAMERA",now))
+        conn.execute("INSERT INTO parking_history(booking_id,action,action_time) VALUES(?,?,?)",(cycle["booking_id"],"Prototype gate command "+state,now))
+        if completed and cycle["pass_type"]=="EXIT":
+            # Academic model: completion of the commanded exit cycle stands in for passage.
+            # Only release the slot if its independent sensor confirms it is empty.
+            if fresh_empty_sensor(conn,cycle["slot_id"]):
+                conn.execute("UPDATE booking_lifecycle SET actual_exit_at=? WHERE booking_id=?",(now,cycle["booking_id"]))
+                conn.execute("UPDATE bookings SET booking_status='Completed',exit_time=? WHERE booking_id=?",(now,cycle["booking_id"]))
+                refresh_slot(conn,cycle["slot_id"])
+            else:
+                conn.execute("INSERT INTO parking_history(booking_id,action) VALUES(?,?)",(cycle["booking_id"],"Exit requires administrator review: slot reading unavailable or occupied"))
+        return True
+
 
 def clear_test_data(admin_id):
     from database import transaction, backup_database
     from pathlib import Path
-    if not config.SIMULATION_MODE: raise ValueError('Reset is restricted to the simulation database')
+    # Both databases are demo-only; physical-mode reset also requires fresh empty sensors.
     backup=Path(config.BACKUP_FOLDER)/('before-reset-'+secrets.token_hex(8)+'.db')
-    backup_database(backup)
     with transaction() as conn:
         cutoff=(datetime.now()-timedelta(seconds=config.HARDWARE_OFFLINE_TIMEOUT)).strftime('%Y-%m-%d %H:%M:%S')
-        if conn.execute("SELECT 1 FROM parking_slots p LEFT JOIN slot_sensor_state s USING(slot_id) WHERE s.physical_status IS NULL OR s.physical_status!='Available' OR s.last_update IS NULL OR s.last_update<?",(cutoff,)).fetchone():
+        if conn.execute("SELECT 1 FROM prototype_gate_cycles WHERE state='PENDING'").fetchone():
+            raise ValueError('Reset blocked while a gate cycle is pending')
+        if conn.execute("SELECT 1 FROM parking_slots p LEFT JOIN slot_sensor_state s USING(slot_id) WHERE s.physical_status IS NULL OR s.physical_status!='Available' OR s.last_update IS NULL OR s.last_update<? OR s.source!=?",(cutoff,config.SENSOR_SOURCE)).fetchone():
             raise ValueError('Reset requires fresh empty readings for every slot')
-        for table in ('payment_requests','wallet_debits','booking_passes','qr_codes','parking_history','gate_events','booking_details','booking_lifecycle','payments','bookings','sensor_telemetry'):
+        # Hold the write reservation so the backup matches the data about to be reset.
+        backup_database(backup)
+        for table in ('prototype_gate_cycles','payment_requests','wallet_debits','booking_passes','qr_codes','parking_history','gate_events','booking_details','booking_lifecycle','payments','bookings','sensor_telemetry'):
             conn.execute('DELETE FROM '+table)
         conn.execute('UPDATE user_wallets SET balance_paise=?',(WELCOME_BONUS_PAISE,))
         conn.execute("UPDATE slot_sensor_state SET physical_status='Unknown',last_update=NULL,distance_cm=NULL")

@@ -1,658 +1,248 @@
-
 #!/usr/bin/env python3
-
-# ============================================================
-# PARKSPHERE - SOFTWARE TEST CONTROLLER
-# Raspberry Pi 3B | Single Camera | Simulated Sensor Telemetry
-# ============================================================
-
-import sys
-import time
+"""ParkSphere combined sensor monitor and dedicated IP Webcam QR controller."""
 import json
+import logging
 import math
 import re
-import logging
+import signal
+import sys
 import threading
+import time
 import urllib.request
 import urllib.error
-
 from pathlib import Path
 from urllib.parse import urlsplit
 
-sys.path.insert(
-    0, str(Path(__file__).resolve().parents[1])
-)
-
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import config
 
-
-SERVER_URL = config.SERVER_URL.rstrip("/")
-CAMERA_SOURCE = config.CAMERA_SOURCE
-HARDWARE_API_KEY = config.HARDWARE_API_KEY
-
 STOP_EVENT = threading.Event()
+QR_PATTERN = re.compile(r"SMART-PARK:TYPE=(ENTRY|EXIT):ID=(\d{1,12}):TOKEN=([a-f0-9]{64})")
+CAMERA_STATE = {"last_frame": None}
+CAMERA_LOCK = threading.Lock()
 
-QR_PATTERN = re.compile(
-    r"SMART-PARK:TYPE=(ENTRY|EXIT):"
-    r"ID=(\d{1,12}):"
-    r"TOKEN=([a-f0-9]{64})"
-)
-
-
-# ============================================================
-# LOGGING
-# ============================================================
-
-def setup_logging():
-
-    config.LOG_FOLDER.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-    logging.basicConfig(
-        level=logging.INFO,
-        format="%(asctime)s [%(levelname)s] %(message)s",
-        handlers=[
-            logging.StreamHandler(),
-            logging.FileHandler(
-                config.CONTROLLER_LOG,
-                encoding="utf-8"
-            )
-        ]
-    )
-
-
-# ============================================================
-# LOCAL BACKEND COMMUNICATION
-# ============================================================
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
-
     def redirect_request(self, *args, **kwargs):
-
         return None
 
 
-HTTP_CLIENT = urllib.request.build_opener(
-    urllib.request.ProxyHandler({}),
-    NoRedirect()
-)
+HTTP_CLIENT = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
 
 
-def api_request(path, payload=None):
-
-    headers = {
-        "X-Hardware-Key": HARDWARE_API_KEY,
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-        "User-Agent": "ParkSphere-Controller/3.0"
-    }
-
-    body = None
-
-    if payload is not None:
-
-        body = json.dumps(
-            payload,
-            allow_nan=False
-        ).encode("utf-8")
-
-    req = urllib.request.Request(
-        SERVER_URL + path,
-        data=body,
-        headers=headers
-    )
-
+def api_request(path, payload):
+    request = urllib.request.Request(
+        config.SERVER_URL.rstrip("/") + path,
+        data=json.dumps(payload, allow_nan=False).encode(),
+        headers={"X-Hardware-Key": config.HARDWARE_API_KEY,
+                 "Content-Type": "application/json", "Accept": "application/json"},
+        method="POST")
     try:
-
-        with HTTP_CLIENT.open(
-            req,
-            timeout=config.REQUEST_TIMEOUT
-        ) as response:
-
-            result = json.loads(
-                response.read().decode("utf-8")
-            )
-
-            return result if isinstance(result, dict) else None
-
-    except urllib.error.HTTPError as error:
-
-        logging.warning(
-            "Backend rejected request: HTTP %s",
-            error.code
-        )
-
-        return {
-            "success": False,
-            "verified": False,
-            "http_status": error.code
-        }
-
-    except (
-        urllib.error.URLError,
-        TimeoutError,
-        OSError,
-        ValueError
-    ):
-
-        logging.warning(
-            "Local backend unavailable"
-        )
-
-        return None
+        with HTTP_CLIENT.open(request, timeout=config.REQUEST_TIMEOUT) as response:
+            result = json.load(response)
+            return result if isinstance(result, dict) else {}
+    except (urllib.error.URLError, OSError, ValueError):
+        return {}
 
 
-# ============================================================
-# SOFTWARE AUTHORIZATION MONITOR
-# No physical GPIO outputs are activated.
-# ============================================================
+class SensorFilter:
+    """Require consecutive valid observations. Never treat timeout as empty."""
+    def __init__(self):
+        self.previous = {}
+        self.count = {}
 
-def authorization_test(pass_type, duration, booking_id):
+    def update(self, readings):
+        result = {}
+        for slot in config.MONITORED_SLOTS:
+            try:
+                raw = readings.get(slot)
+                if isinstance(raw, bool):
+                    raise ValueError()
+                distance = float(raw)
+                if not math.isfinite(distance) or not config.SENSOR_MIN_DISTANCE_CM <= distance <= config.SENSOR_MAX_DISTANCE_CM:
+                    raise ValueError()
+            except (TypeError, ValueError):
+                self.previous.pop(slot, None)
+                self.count.pop(slot, None)
+                result[slot] = {"distance_cm": None, "status": "Unknown"}
+                continue
+            status = "Occupied" if distance <= config.SENSOR_THRESHOLD_CM else "Available"
+            self.count[slot] = min(self.count.get(slot, 0) + 1, config.SENSOR_STABLE_READINGS) if self.previous.get(slot) == status else 1
+            self.previous[slot] = status
+            if self.count[slot] < config.SENSOR_STABLE_READINGS:
+                result[slot] = {"distance_cm": None, "status": "Unknown"}
+            else:
+                result[slot] = {"distance_cm": round(distance, 2), "status": status}
+        return result
 
-    logging.info(
-        "[SIMULATION] %s QR accepted | Booking %s | %s seconds",
-        pass_type,
-        booking_id,
-        duration
-    )
 
-    if not STOP_EVENT.wait(duration):
-
-        logging.info(
-            "[SIMULATION] %s authorization window ended",
-            pass_type
-        )
-
-
-# ============================================================
-# SIMULATED PARKING SENSOR MONITOR
-# ============================================================
-
-def ultrasonic_sensors_worker():
-
-    logging.info(
-        "Simulated parking sensor monitor started"
-    )
-
-    previous_status = {}
-    stable_count = {}
-
-    connection_ok = None
-
+def sensors_worker(hardware):
+    filter_state = SensorFilter()
+    connected = None
     while not STOP_EVENT.is_set():
-
-        sensor_data = {}
-
+        start = time.monotonic()
         try:
-
-            readings = json.loads(
-                config.SIMULATION_SENSOR_FILE.read_text(
-                    encoding="utf-8"
-                )
-            )
-
-            if not isinstance(readings, dict):
-
-                raise ValueError(
-                    "Invalid simulation file format"
-                )
-
-            for slot in config.MONITORED_SLOTS:
-
-                raw_distance = readings.get(slot)
-
-                try:
-
-                    if isinstance(raw_distance, bool):
-
-                        raise ValueError()
-
-                    distance = float(raw_distance)
-
-                except (TypeError, ValueError):
-
-                    stable_count[slot] = 0
-
-                    previous_status.pop(slot, None)
-
-                    continue
-
-                if (
-                    not math.isfinite(distance)
-                    or not (
-                        config.SENSOR_MIN_DISTANCE_CM
-                        <= distance
-                        <= config.SENSOR_MAX_DISTANCE_CM
-                    )
-                ):
-
-                    stable_count[slot] = 0
-
-                    previous_status.pop(slot, None)
-
-                    continue
-
-                status = (
-                    "Occupied"
-                    if distance <= config.SENSOR_THRESHOLD_CM
-                    else "Available"
-                )
-
-                if previous_status.get(slot) == status:
-
-                    stable_count[slot] = min(
-                        stable_count.get(slot, 0) + 1,
-                        config.SENSOR_STABLE_READINGS
-                    )
-
-                else:
-
-                    previous_status[slot] = status
-
-                    stable_count[slot] = 1
-
-                if (
-                    stable_count[slot]
-                    >= config.SENSOR_STABLE_READINGS
-                ):
-
-                    sensor_data[slot] = {
-                        "distance_cm": round(distance, 2),
-                        "status": status
-                    }
-
-            if sensor_data:
-
-                result = api_request(
-                    "/api/sensors/update",
-                    {
-                        "slots": sensor_data,
-                        "source": "SIMULATION"
-                    }
-                )
-
-                connected = bool(
-                    result and result.get("success")
-                )
-
-                if connected != connection_ok:
-
-                    if connected:
-
-                        logging.info(
-                            "Sensor telemetry synchronized"
-                        )
-
-                    else:
-
-                        logging.warning(
-                            "Sensor synchronization unavailable"
-                        )
-
-                    connection_ok = connected
-
-        except (OSError, ValueError, TypeError):
-
-            stable_count.clear()
-
-            previous_status.clear()
-
-            logging.warning(
-                "Simulation sensor data unavailable or invalid"
-            )
-
-        STOP_EVENT.wait(
-            config.SENSOR_INTERVAL
-        )
+            if hardware is None:
+                readings = json.loads(config.SIMULATION_SENSOR_FILE.read_text())
+                if not isinstance(readings, dict):
+                    readings = {}
+            else:
+                readings = hardware.read_all(STOP_EVENT)
+        except (OSError, ValueError, RuntimeError):
+            logging.warning("Sensor readings unavailable")
+            readings = {}
+        with CAMERA_LOCK:
+            last = CAMERA_STATE["last_frame"]
+        result = api_request("/api/sensors/update", {
+            "source": config.SENSOR_SOURCE, "slots": filter_state.update(readings),
+            "camera_online": last is not None and time.monotonic() - last < config.HARDWARE_OFFLINE_TIMEOUT
+        })
+        ok = result.get("success") is True
+        if ok != connected:
+            logging.info("Sensor synchronization: %s", "online" if ok else "offline")
+            connected = ok
+        STOP_EVENT.wait(max(0, config.SENSOR_INTERVAL - (time.monotonic() - start)))
 
 
-# ============================================================
-# SINGLE IP WEBCAM QR SCANNER
-# ============================================================
-
-def camera_qr_worker():
-
+def gate_cycle(hardware, pass_type, booking_id, cycle_id):
+    if hardware is None:
+        logging.info("Simulated %s authorization for booking %s", pass_type, booking_id)
+        return
+    # This controls a miniature barrier only; there is no vehicle passage sensor.
+    completed = False
     try:
+        if STOP_EVENT.is_set():
+            return
+        hardware.move(pass_type, config.SERVO_OPEN_DUTY)
+        logging.info("%s miniature gate open command, booking %s", pass_type, booking_id)
+        if not STOP_EVENT.wait(config.SERVO_OPEN_SECONDS):
+            hardware.move(pass_type, config.SERVO_CLOSED_DUTY)
+            completed = True
+    except Exception:
+        logging.exception("Prototype gate command failed")
+    finally:
+        for attempt in range(3):
+            result = api_request("/api/rpi/gate-result", {
+                "cycle_id": cycle_id, "completed": completed
+            })
+            if result.get("success"):
+                break
+            if STOP_EVENT.wait(0.5):
+                break
+        else:
+            logging.error("Gate result not synchronized; administrator review required")
 
+
+def camera_worker(hardware):
+    try:
         import cv2
         from pyzbar.pyzbar import decode
-
     except (ImportError, OSError):
-
-        logging.error(
-            "OpenCV, Pyzbar or ZBar is unavailable"
-        )
-
+        logging.error("IP Webcam decoder dependencies missing")
         return
-
-    source = CAMERA_SOURCE
-    if config.CAMERA_TYPE != 'IP_WEBCAM' or urlsplit(source).scheme not in ('http','https') or not urlsplit(source).hostname:
-        logging.warning('External IP Webcam URL required; scanner disabled')
-        return
-
     last_scans = {}
-
     while not STOP_EVENT.is_set():
-
         cap = None
-
         try:
-
-            cap = cv2.VideoCapture(source)
-
+            # FFmpeg-backed HTTP stream, with bounded connection/read waits.
+            cap = cv2.VideoCapture(config.CAMERA_SOURCE, cv2.CAP_FFMPEG,
+                                   [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, 5000,
+                                    cv2.CAP_PROP_READ_TIMEOUT_MSEC, 5000])
             if not cap.isOpened():
-
-                logging.warning(
-                    "Camera unavailable. Retrying..."
-                )
-
+                logging.warning("IP Webcam unavailable; retrying")
             else:
-
-                logging.info(
-                    "Single QR camera connected"
-                )
-
-                failures = 0
-
+                logging.info("Dedicated IP Webcam connected")
                 while not STOP_EVENT.is_set():
-
-                    ret, frame = cap.read()
-
-                    if not ret:
-
-                        failures += 1
-
-                        if failures >= 10:
-
-                            logging.warning(
-                                "Camera connection interrupted"
-                            )
-
-                            break
-
-                        STOP_EVENT.wait(0.2)
-
-                        continue
-
-                    failures = 0
-
+                    ok, frame = cap.read()
+                    if not ok:
+                        break
                     now = time.monotonic()
-
-                    last_scans = {
-                        key: value
-                        for key, value in last_scans.items()
-                        if (
-                            now - value
-                            < config.QR_SCAN_COOLDOWN
-                        )
-                    }
-
+                    with CAMERA_LOCK:
+                        CAMERA_STATE["last_frame"] = now
+                    last_scans = {key: t for key, t in last_scans.items() if now - t < config.QR_SCAN_COOLDOWN}
                     for barcode in decode(frame):
-
-                        if STOP_EVENT.is_set():
-
-                            break
-
                         if barcode.type != "QRCODE":
-
                             continue
-
                         try:
-
-                            qr_text = barcode.data.decode(
-                                "utf-8"
-                            ).strip()
-
+                            code = barcode.data.decode("utf-8").strip()
                         except UnicodeDecodeError:
-
                             continue
-
-                        match = QR_PATTERN.fullmatch(
-                            qr_text
-                        )
-
-                        if not match:
-
+                        match = QR_PATTERN.fullmatch(code)
+                        if not match or code in last_scans:
                             continue
-
-                        if qr_text in last_scans:
-
-                            continue
-
-                        last_scans[qr_text] = (
-                            time.monotonic()
-                        )
-
-                        result = api_request(
-                            "/api/rpi/camera-scan",
-                            {
-                                "qr_data": qr_text,
-                                "method": "RPI_CAMERA"
-                            }
-                        )
-
-                        if not result:
-
-                            continue
-
-                        if not (
-                            result.get("success") is True
-                            and result.get("verified") is True
-                            and result.get("test_mode") is True
-                        ):
-
-                            logging.warning(
-                                "QR verification rejected"
-                            )
-
-                            continue
-
-                        pass_type = result.get(
-                            "pass_type"
-                        )
-
-                        booking_id = result.get(
-                            "booking_id"
-                        )
-
-                        if (
-                            pass_type != match.group(1)
-                            or booking_id != int(match.group(2))
-                        ):
-
-                            logging.warning(
-                                "Invalid authorization response"
-                            )
-
-                            continue
-
-                        expected_duration = (
-                            config.EXIT_AUTHORIZATION_SECONDS
-                            if pass_type == "EXIT"
-                            else config.ENTRY_AUTHORIZATION_SECONDS
-                        )
-
-                        duration = result.get(
-                            "authorization_duration"
-                        )
-
-                        if duration != expected_duration:
-
-                            logging.warning(
-                                "Authorization duration mismatch"
-                            )
-
-                            continue
-
-                        threading.Thread(
-                            target=authorization_test,
-                            args=(
-                                pass_type,
-                                duration,
-                                booking_id
-                            ),
-                            daemon=True
-                        ).start()
-
+                        last_scans[code] = now
+                        result = api_request("/api/rpi/camera-scan", {"qr_data": code})
+                        if (result.get("success") is True and result.get("verified") is True
+                            and result.get("test_mode") is config.SIMULATION_MODE
+                            and result.get("pass_type") == match.group(1)
+                            and result.get("booking_id") == int(match.group(2))
+                            and (hardware is None or isinstance(result.get("cycle_id"), str))):
+                            gate_cycle(hardware, match.group(1), int(match.group(2)), result.get("cycle_id"))
+                        else:
+                            logging.warning("QR rejected or authorization unavailable")
+                        break  # Never move both gates from a single frame.
                     STOP_EVENT.wait(0.05)
-
-        except Exception as error:
-
-            logging.warning(
-                "Camera processing error: %s",
-                type(error).__name__
-            )
-
+        except Exception as exc:
+            logging.warning("IP Webcam processing error: %s", type(exc).__name__)
         finally:
-
+            with CAMERA_LOCK:
+                CAMERA_STATE["last_frame"] = None
             if cap is not None:
-
                 cap.release()
-
-        STOP_EVENT.wait(
-            config.CAMERA_RETRY_INTERVAL
-        )
+        STOP_EVENT.wait(config.CAMERA_RETRY_INTERVAL)
 
 
-# ============================================================
-# STARTUP VALIDATION
-# ============================================================
+def valid_camera():
+    url = urlsplit(config.CAMERA_SOURCE)
+    return config.CAMERA_TYPE == "IP_WEBCAM" and url.scheme in ("http", "https") and bool(url.hostname)
 
-def validate_startup():
-
-    if not config.SIMULATION_MODE:
-
-        logging.error(
-            "SIMULATION_MODE must be enabled"
-        )
-
-        return False
-
-    if not HARDWARE_API_KEY:
-
-        logging.error(
-            "Hardware API key is missing"
-        )
-
-        return False
-
-    url = urlsplit(SERVER_URL)
-
-    if (
-        url.scheme != "http"
-        or url.hostname != "127.0.0.1"
-        or url.username
-        or url.password
-        or url.query
-        or url.fragment
-        or url.path not in ("", "/")
-    ):
-
-        logging.error(
-            "Controller requires a local backend URL"
-        )
-
-        return False
-
-    if not config.SIMULATION_SENSOR_FILE.is_file():
-
-        logging.error(
-            "simulation_sensors.json is missing"
-        )
-
-        return False
-
-    if config.DATABASE_PATH == (
-        config.BASE_DIR / "smart_parking.db"
-    ).resolve():
-
-        logging.error(
-            "Use a separate test database for simulation"
-        )
-
-        return False
-
-    return True
-
-
-# ============================================================
-# MAIN PROGRAM
-# ============================================================
 
 def main():
-
-    setup_logging()
-
-    print("=" * 55)
-    print("PARKSPHERE - SOFTWARE TEST CONTROLLER")
-    print("=" * 55)
-    print(f"Backend: {SERVER_URL}")
-    print(f"Threshold: {config.SENSOR_THRESHOLD_CM} cm")
-    print("Mode: SOFTWARE SIMULATION")
-    print("Physical GPIO outputs: DISABLED")
-    print("=" * 55)
-
-    if not validate_startup():
-
+    config.LOG_FOLDER.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+    url = urlsplit(config.SERVER_URL)
+    if not config.HARDWARE_API_KEY or url.scheme != "http" or url.hostname != "127.0.0.1" or url.username or url.password or url.path not in ("", "/") or url.query or url.fragment:
+        logging.error("Controller requires private key and local server URL")
         return 1
-
-    workers = [
-
-        threading.Thread(name="SensorMonitor", target=ultrasonic_sensors_worker, daemon=True)
-    ]
-    if config.CAMERA_TYPE == 'IP_WEBCAM' and urlsplit(CAMERA_SOURCE).scheme in ('http','https') and urlsplit(CAMERA_SOURCE).hostname:
-        workers.append(threading.Thread(name="QRScanner",target=camera_qr_worker,daemon=True))
-    elif config.CAMERA_TYPE != 'DISABLED':
-        logging.warning('Camera configuration unsupported or incomplete; scanner disabled')
-
+    hardware = None
+    if not config.SIMULATION_MODE:
+        model_path = Path("/proc/device-tree/model")
+        if not model_path.is_file() or b"Raspberry Pi" not in model_path.read_bytes():
+            logging.error("GPIO mode is available only on Raspberry Pi")
+            return 1
+        try:
+            import RPi.GPIO as GPIO
+            from gpio_controller import PrototypeGPIO
+            hardware = PrototypeGPIO(GPIO)
+        except Exception:
+            logging.exception("GPIO initialization failed; no simulated fallback")
+            return 1
+    signal.signal(signal.SIGTERM, lambda *_: STOP_EVENT.set())
+    signal.signal(signal.SIGINT, lambda *_: STOP_EVENT.set())
+    logging.info("Mode: %s; threshold: %.1f cm", config.SENSOR_SOURCE, config.SENSOR_THRESHOLD_CM)
+    workers = [threading.Thread(target=sensors_worker, args=(hardware,), name="SensorMonitor", daemon=True)]
+    if valid_camera():
+        workers.append(threading.Thread(target=camera_worker, args=(hardware,), name="QRScanner", daemon=True))
+    else:
+        logging.info("Scanner disabled; configure dedicated IP Webcam in .env")
     for worker in workers:
-
         worker.start()
-
-    exit_code = 0
-
+    code = 0
     try:
-
         while not STOP_EVENT.wait(1):
-
             if not workers[0].is_alive():
-
-                logging.error(
-                    "A controller worker has stopped"
-                )
-
-                exit_code = 1
-
+                logging.error("Sensor worker stopped")
+                code = 1
                 break
-
-    except KeyboardInterrupt:
-
-        logging.info(
-            "Controller shutdown requested"
-        )
-
     finally:
-
         STOP_EVENT.set()
-
+        # GPIO must not be cleaned up while a worker is still manipulating it.
         for worker in workers:
-
-            worker.join(timeout=3)
-
-        logging.info(
-            "Controller shutdown completed"
-        )
-
-    return exit_code
+            worker.join(timeout=12)
+        if hardware is not None and not any(w.is_alive() for w in workers):
+            hardware.close()
+    return code
 
 
 if __name__ == "__main__":
-
     sys.exit(main())
-
-
-# ============================================================
-# END OF PARKSPHERE SOFTWARE TEST CONTROLLER
-# ============================================================

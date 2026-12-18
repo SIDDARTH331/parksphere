@@ -4,10 +4,14 @@
 # ============================================================
 
 import os
+import posixpath
 import re
 import hmac
 import math
 import secrets
+import threading
+import time
+from collections import deque
 from datetime import datetime, timedelta
 from flask import abort, g, Flask, render_template, request, jsonify, session, redirect, url_for, send_file
 from io import BytesIO
@@ -43,7 +47,9 @@ def get_current_user():
 @app.before_request
 def protect_routes():
     if request.endpoint is None: return None
-    hardware = {"/api/sensors/update", "/api/gate/poll", "/api/rpi/entry-gate-poll", "/api/gate/exit-poll", "/api/rpi/exit-gate-poll", "/api/rpi/camera-scan", "/api/rpi/exit-trigger"}
+    if request.endpoint == "static" and posixpath.normpath(str((request.view_args or {}).get("filename", ""))).startswith("qr_codes/"):
+        abort(404)
+    hardware = {"/api/sensors/update", "/api/gate/poll", "/api/rpi/entry-gate-poll", "/api/gate/exit-poll", "/api/rpi/exit-gate-poll", "/api/rpi/camera-scan", "/api/rpi/exit-trigger", "/api/rpi/gate-result"}
     if request.path in hardware:
         key = config.HARDWARE_API_KEY
         if key and request.remote_addr == '127.0.0.1' and hmac.compare_digest(key.encode(),request.headers.get('X-Hardware-Key','').encode()): return None
@@ -52,11 +58,11 @@ def protect_routes():
         if not request.is_json: return fail('JSON required',415)
         origin = request.headers.get('Origin')
         if origin and origin.rstrip('/') != request.host_url.rstrip('/'): return fail('Origin denied',403)
-    if request.endpoint in {'index','login','register','api_register','api_login','static','forgot_password','api_reset_request','api_reset_password'}: return None
+    if request.endpoint in {'index','login','register','api_register','api_login','static','forgot_password','api_reset_request','api_reset_password','healthz'}: return None
     user = get_current_user()
     if not user:
         return fail('Authentication required',401) if request.path.startswith('/api/') else redirect(url_for('login'))
-    if request.endpoint in {'reports','scan','admin_requests','api_review','api_admin_settings','api_operational','api_sensors_live'} or request.path == '/api/gate/scan':
+    if request.endpoint in {'reports','scan','admin_requests','api_review','api_admin_settings','api_operational','api_sensors_live','api_scanner_status'} or request.path == '/api/gate/scan':
         if not is_admin(user): abort(403)
     return None
 
@@ -141,7 +147,7 @@ def settings():
 
 # Global flags for Raspberry Pi Hardware Barrier Gate Polling
 rpi_entry_gate_open = False     # Entry Gate Servo (Raspberry Pi GPIO 18)
-rpi_exit_gate_open = False      # Exit Gate Servo (Raspberry Pi GPIO 13)
+rpi_exit_gate_open = False      # Legacy polling disabled for GPIO controller
 
 @app.route("/scan")
 def scan():
@@ -178,10 +184,59 @@ def api_logout():
     session.clear()
     return jsonify({"success": True})
 
+def live_snapshot():
+    """Server-timed freshness, independent of the Mac's clock/time zone."""
+    slots = models.get_all_slots()
+    now = datetime.now()
+    for slot in slots:
+        try:
+            stamp = datetime.fromisoformat(slot["last_sensor_update"])
+            age = (now - stamp).total_seconds()
+            slot["last_sensor_update"] = stamp.astimezone().isoformat()
+            slot["sensor_fresh"] = (
+                0 <= age <= config.HARDWARE_OFFLINE_TIMEOUT
+                and slot["status"] != "Unknown"
+                and slot["distance_cm"] is not None
+            )
+        except (ValueError, TypeError, KeyError):
+            slot["sensor_fresh"] = False
+        if not slot["sensor_fresh"]:
+            slot["distance_cm"] = None
+            slot["status"] = "Unknown"
+    with scanner_lock:
+        heartbeat = scanner_status["heartbeat"]
+        online = heartbeat is not None and time.monotonic() - heartbeat < config.HARDWARE_OFFLINE_TIMEOUT
+        camera_online = online and scanner_status["camera_online"]
+    return {
+        "slots": slots,
+        "mode": "SIMULATION" if config.SIMULATION_MODE else "HARDWARE",
+        "controller_online": online,
+        "camera_online": camera_online,
+        "camera_configured": config.CAMERA_TYPE == "IP_WEBCAM" and bool(config.CAMERA_SOURCE),
+        "fresh_sensors": sum(s["sensor_fresh"] for s in slots),
+        "server_time": now.astimezone().isoformat()
+    }
+
+
 @app.route("/api/slots", methods=["GET"])
 def api_slots():
-    slots = models.get_all_slots()
-    return jsonify({"slots": slots})
+    result = live_snapshot()
+    response = jsonify(result)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.get("/healthz")
+def healthz():
+    # The installer's local-only readiness probe never exposes private records.
+    if request.remote_addr != "127.0.0.1":
+        abort(403)
+    result = live_snapshot()
+    result.pop("slots")
+    result["success"] = True
+    response = jsonify(result)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.route("/api/book-slot", methods=["POST"])
@@ -536,7 +591,16 @@ def download_booking_pass(booking_id, pass_type):
 @app.route("/api/dashboard-stats", methods=["GET"])
 def api_dashboard_stats():
     user=get_current_user()
-    return jsonify(models.get_dashboard_stats() if is_admin(user) else models.get_user_stats(user['id']))
+    if is_admin(user):
+        result = models.get_dashboard_stats()
+        result["pending_requests"] = database.execute_query("SELECT COUNT(*) AS c FROM site_requests WHERE status='PENDING'",fetch_one=True)["c"]
+        result["approved_locations"] = database.execute_query("SELECT COUNT(*) AS c FROM site_requests WHERE status='APPROVED'",fetch_one=True)["c"]
+    else:
+        result = models.get_user_stats(user["id"])
+        result["wallet_balance"] = user.get("wallet_balance")
+    response = jsonify(result)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.route("/api/gate/entry/<int:booking_id>", methods=["POST"])
@@ -571,10 +635,12 @@ def api_gate_poll():
 @app.route("/api/rpi/camera-scan", methods=["POST"])
 def api_rpi_camera_scan():
 
-    if not config.SIMULATION_MODE: return fail("Only software simulation is enabled",409)
+    if not config.SIMULATION_MODE and request.path != "/api/rpi/camera-scan":
+        return fail("Use the dedicated authenticated QR scanner",403)
     data = request.get_json(silent=True)
 
     def reject(message, status=400):
+        remember_scan({"verified":False,"message":message})
         return jsonify({
             "success": False,
             "verified": False,
@@ -606,6 +672,7 @@ def api_rpi_camera_scan():
     booking_id = int(match.group(2))
     received_token = match.group(3)
 
+    cycle_id = None if config.SIMULATION_MODE else secrets.token_hex(24)
     try:
 
         booking = models.get_booking(booking_id)
@@ -618,7 +685,7 @@ def api_rpi_camera_scan():
 
             verified, message = models.verify_entry_pass(
                 booking_id,
-                received_token
+                received_token, cycle_id
             )
 
         # EXIT QR verification
@@ -626,7 +693,7 @@ def api_rpi_camera_scan():
 
             verified, message = models.verify_exit_pass(
                 booking_id,
-                received_token
+                received_token, cycle_id
             )
 
         if not verified:
@@ -645,19 +712,22 @@ def api_rpi_camera_scan():
             method
         )
 
-        return jsonify({
+        result = {
             "success": True,
             "verified": True,
-            "test_mode": True,
+            "test_mode": config.SIMULATION_MODE,
+            "cycle_id": cycle_id,
             "pass_type": pass_type,
             "booking_id": booking_id,
             "vehicle_number": booking["vehicle_number"],
             "slot_number": booking["slot_number"],
             "authorization_duration": (
-                60 if pass_type == "EXIT" else 5
+                config.EXIT_AUTHORIZATION_SECONDS if pass_type == "EXIT" else config.ENTRY_AUTHORIZATION_SECONDS
             ),
             "message": message
-        })
+        }
+        remember_scan(result)
+        return jsonify(result)
 
     except Exception:
 
@@ -674,26 +744,84 @@ def api_rpi_camera_scan():
 # ============================================================
 @app.route("/api/sensors/update", methods=["POST"])
 def api_sensors_update():
-    if not config.SIMULATION_MODE: return fail('Only software simulation is enabled',409)
-    slots=payload().get('slots')
-    if not isinstance(slots,dict): return fail('Invalid slots')
+    data=payload()
+    if data.get('source') != config.SENSOR_SOURCE:
+        return fail('Incorrect sensor source for current mode',409)
+    slots=data.get('slots')
+    if not isinstance(slots,dict) or not slots: return fail('Invalid slots')
     readings=[]
     for name,val in slots.items():
-        if name not in {'A1','A2','A3','A4'} or not isinstance(val,dict): return fail('Invalid sensor')
-        try: dist=float(val['distance_cm'])
+        if name not in config.MONITORED_SLOTS or not isinstance(val,dict): return fail('Invalid sensor')
+        if val.get('status')=='Unknown' and val.get('distance_cm') is None:
+            readings.append((name,None,'Unknown'))
+            continue
+        try:
+            if isinstance(val['distance_cm'],bool): raise ValueError()
+            dist=float(val['distance_cm'])
         except (KeyError,ValueError,TypeError): return fail('Invalid distance')
-        if not 2<=dist<=400: return fail('Invalid distance')
+        if not config.SENSOR_MIN_DISTANCE_CM<=dist<=config.SENSOR_MAX_DISTANCE_CM: return fail('Invalid distance')
         status='Occupied' if dist<=config.SENSOR_THRESHOLD_CM else 'Available'
         if val.get('status')!=status: return fail('Inconsistent reading')
         readings.append((name,dist,status))
-    count=sum(bool(models.record_sensor_reading(*r)) for r in readings)
+    with database.transaction() as conn:
+        count=sum(bool(models.record_sensor_reading(*r,conn=conn)) for r in readings)
+    if count==len(readings):
+        with scanner_lock:
+            scanner_status["heartbeat"]=time.monotonic()
+            scanner_status["camera_online"]=data.get("camera_online") is True
     return jsonify(success=count==len(readings),updated_count=count)
+
+
+@app.post("/api/rpi/gate-result")
+def api_gate_result():
+    if config.SIMULATION_MODE: return fail("Physical gate results not accepted in simulation",409)
+    data=payload()
+    cycle_id=data.get("cycle_id")
+    completed=data.get("completed")
+    if not isinstance(cycle_id,str) or not re.fullmatch(r"[a-f0-9]{48}",cycle_id) or type(completed) is not bool:
+        return fail("Invalid gate result")
+    try:
+        models.finish_gate_cycle(cycle_id,completed)
+        return jsonify(success=True)
+    except ValueError as exc:
+        return fail(str(exc),409)
+
+
+scanner_lock=threading.Lock()
+scanner_status={"heartbeat":None,"camera_online":False,"day":None,"verified":0,"rejected":0}
+recent_scans=deque(maxlen=20)
+
+
+def remember_scan(result):
+    now=datetime.now()
+    with scanner_lock:
+        today=now.date()
+        if scanner_status["day"]!=today:
+            scanner_status.update(day=today,verified=0,rejected=0)
+        scanner_status["verified" if result.get("verified") else "rejected"]+=1
+        # Never retain QR tokens, private key, or cycle identifier in UI data.
+        record={k:result[k] for k in ("verified","message","pass_type","booking_id","vehicle_number","slot_number","authorization_duration") if k in result}
+        record["scanned_at"]=now.strftime("%Y-%m-%d %H:%M:%S")
+        recent_scans.appendleft(record)
+
+
+@app.get("/api/admin/scanner-status")
+def api_scanner_status():
+    with scanner_lock:
+        heartbeat=scanner_status["heartbeat"]
+        online=heartbeat is not None and time.monotonic()-heartbeat<config.HARDWARE_OFFLINE_TIMEOUT
+        today=scanner_status["day"]==datetime.now().date()
+        scans=list(recent_scans)
+        return jsonify(success=True,controller_online=online,
+                       camera_online=online and scanner_status["camera_online"],
+                       verified_today=scanner_status["verified"] if today else 0,
+                       rejected_today=scanner_status["rejected"] if today else 0,
+                       latest_scan=scans[0] if scans else None,recent_scans=scans)
 
 @app.route("/api/sensors/live", methods=["GET"])
 def api_sensors_live():
     """Returns live ultrasonic sensor distances and occupancy status for real-time frontend dashboard."""
-    slots = models.get_all_slots()
-    return jsonify({"slots": slots})
+    return api_slots()
 
 # ============================================================
 # VEHICLE EXIT & RASPBERRY PI EXIT GATE SERVO (GPIO 13) APIS
@@ -1045,8 +1173,8 @@ def api_reset_password():
 
 if __name__ == "__main__":
 
-    # Keep access local until security changes are completed.
-    host = "127.0.0.1"
+    # The launcher explicitly selects localhost or a trusted LAN.
+    host = config.HOST
 
     print("=" * 55)
     print("ParkSphere - Smart Parking Management System")

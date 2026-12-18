@@ -32,13 +32,7 @@ set -a
 source "$PROJECT_DIR/.env"
 set +a
 
-export HOST="127.0.0.1"
-export PORT=5001
-export SERVER_URL="http://127.0.0.1:5001"
-export SIMULATION_MODE=true
-
-export DATABASE_PATH="$PROJECT_DIR/test_data/simulation.db"
-export QR_FOLDER="$PROJECT_DIR/test_data/private_qr"
+source "$PROJECT_DIR/mode_env.sh" "$@"
 
 if [ "$(uname -s)" = "Darwin" ]; then
 
@@ -309,7 +303,12 @@ try:
 
     else:
 
-        report("FAIL", "Unexpected application mode")
+        report("OK", "Physical Raspberry Pi mode selected")
+        try:
+            import RPi.GPIO
+            report("OK", "GPIO library available (pins not activated)")
+        except (ImportError, RuntimeError):
+            report("FAIL", "GPIO library unavailable")
 
 except Exception as error:
 
@@ -455,39 +454,43 @@ else:
 # SIMULATED SENSOR DATA
 # ============================================================
 
-print("\n--- SENSOR SIMULATION ---")
+if config is not None and config.SIMULATION_MODE:
+    print("\n--- SENSOR SIMULATION ---")
 
-try:
+    try:
 
-    readings = json.loads(
-        Path("simulation_sensors.json").read_text(
-            encoding="utf-8"
+        readings = json.loads(
+            Path("simulation_sensors.json").read_text(
+                encoding="utf-8"
+            )
         )
-    )
 
-    for slot in ("A1", "A2", "A3", "A4"):
+        for slot in ("A1", "A2", "A3", "A4"):
 
-        raw = readings.get(slot)
+            raw = readings.get(slot)
 
-        if isinstance(raw, bool):
+            if isinstance(raw, bool):
 
-            report("FAIL", f"{slot}: Invalid reading")
-            continue
+                report("FAIL", f"{slot}: Invalid reading")
+                continue
 
-        distance = float(raw)
+            distance = float(raw)
 
-        if math.isfinite(distance) and 2 <= distance <= 400:
+            if math.isfinite(distance) and 2 <= distance <= 400:
 
-            report("OK", f"{slot}: {distance} cm")
+                report("OK", f"{slot}: {distance} cm")
 
-        else:
+            else:
 
-            report("FAIL", f"{slot}: Invalid distance")
+                report("FAIL", f"{slot}: Invalid distance")
 
-except (OSError, ValueError, TypeError, AttributeError):
+    except (OSError, ValueError, TypeError, AttributeError):
 
-    report("FAIL", "Invalid simulation sensor file")
+        report("FAIL", "Invalid simulation sensor file")
 
+
+else:
+    report("WARN", "Physical distances require live sensor testing")
 
 # ============================================================
 # CAMERA CONFIGURATION
@@ -520,7 +523,7 @@ try:
     )
 
     with client.open(
-        "http://127.0.0.1:5001/login",
+        os.environ["SERVER_URL"] + "/login",
         timeout=3
     ) as response:
 
